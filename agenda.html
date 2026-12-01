@@ -5522,12 +5522,12 @@ Object.assign(ACT,{
     xlsxBaixar(`aprovacao_lpu_gtd_${tab}_${(ui.gaIni||'inicio')}_a_${(ui.gaFim||'hoje')}`,[['LPUs',R],['Itens',xLpuItens(L,ref)],['Filtros',xFiltros({'Tela':'Aprovação de LPU · GTD Manutenção','Situação':xTabN[tab]||tab,'Período':xPerTxt('ga'),'LPUs exportadas':R.length,'Valor total (R$)':xR(L.reduce((s,l)=>s+(+l.total||0),0))})]],R.length+(R.length===1?' LPU exportada.':' LPUs exportadas.'))},
   /* Painel de KPIs · Visão geral (Implantação) */
   pgXlsx:()=>{const b=pBase(),vv=verValor()&&!S.semValor;
-    const A=b.all.slice().sort((x,y)=>x.data.localeCompare(y.data)).map(a=>{const p=pPor(a.etiqueta),t=a.ts||{},l=S.lpus.filter(x=>x.ag===a.id).pop();
+    const A=b.all.slice().sort((x,y)=>x.data.localeCompare(y.data)).map(a=>{const p=pPor(a.etiqueta),t=a.ts||{},LA=S.lpus.filter(x=>x.ag===a.id),l=LA[LA.length-1];
       const o={'Data':dBR(a.data),'Etiqueta':a.etiqueta,'Cliente':cliN(a.etiqueta)||'','Cidade':p.cidade||'','Topologia':p.topologia||'','Fases':fasesN(a),'Técnico':tecN(a.tec),'Vínculo':vinc(a.tec),'Situação':(ST[a.status]||[a.status])[0],
         'Retrabalho (validação de link em cliente ativo)':vlRetrab(a)?'Sim':'Não','Improdutiva':kdImprod(a)?'Sim':'Não','Atrasada':a.data<b.T&&!FIM.includes(a.status)&&a.status!=='cancelada'?'Sim':'Não','Dentro da previsão':a.status==='concluida'?(dentroPrev(a)?'Sim':'Não'):'','Aguardando reagendamento':a.pendReag?'Sim':'Não',
         'Saída':xHr(t.desloc),'Chegada':xHr(t.chegada),'Início':xHr(t.inicio),'Conclusão':xHr(t.conclusao),'Relatórios enviados':xHr(t.relatorios),'Encerramento':xHr(t.encerramento),
-        'Motivo (não concluída)':a.motivo||'','Cabo no relatório (m)':metrosAg(a)??'','LPU':l?(LST[l.status]||[l.status])[0]:''};
-      if(vv)o['Valor da LPU (R$)']=l?xR(l.total):'';return o});
+        'Motivo (não concluída)':a.motivo||'','Cabo no relatório (m)':metrosAg(a)??'','LPU':LA.length?[...new Set(LA.map(x=>(LST[x.status]||[x.status])[0]))].join(' + ')+(LA.length>1?` (${LA.length} LPUs)`:''):''};
+      if(vv)o['Valor da LPU (R$)']=LA.length?xR(LA.reduce((s,x)=>s+(+x.total||0),0)):'';return o});
     const E=b.efi.map(({p,f,tot,ia})=>{const o={'Data da ativação':dBR(f.data),'Etiqueta':p.etiqueta,'Cliente':p.cliente||'','Cidade':p.cidade||'','Topologia':p.topologia||'','POP':p.pop||'','Equipamento de acesso':p.equip||'','Dias de execução (todas as fases)':tot,'Dias de execução (interno + ativação)':ia,'Ativado por':tecN(f.tec)};if(!S.semValor)o['Valor mensal (R$)']=xR(p.valor);return o}).sort((x,y)=>x['Data da ativação'].split('/').reverse().join('').localeCompare(y['Data da ativação'].split('/').reverse().join('')));
     const K=[['Agendamentos realizados (dias de atividade até hoje, sem canceladas)',agReal(ui.pIni,ui.pFim).real],['Previstos no restante do período',agReal(ui.pIni,ui.pFim).prev],['Improdutivas',agReal(ui.pIni,ui.pFim).imp.length],['Retrabalho (validação de link em cliente já ativo)',b.ags.filter(vlRetrab).length],['Circuitos entregues',b.ent.length],['Valor mensal entregue (R$)',S.semValor?'—':xR(b.ent.reduce((s,x)=>s+(+x.p.valor||0),0))],['Concluídas dentro da previsão (%)',pct(b.dentro.length,b.conc.length)],['Dias de execução por circuito',b.mTot==null?'':+b.mTot.toFixed(1)],['Atividades em atraso',b.atras.length],['Aguardando reagendamento',S.ags.filter(a=>a.pendReag).length],['Atividades canceladas no período',b.canc],['Atividades não concluídas no período',b.nao.length]].map(([Indicador,Valor])=>({Indicador,Valor}));
     xlsxBaixar(`visao_geral_implantacao_${ui.pIni}_a_${ui.pFim}`,[['Indicadores',K],['Atividades',A],['Entregas',E],['Filtros',xFiltros({'Tela':'Painel de KPIs · Visão geral (Implantação)','Período':dBR(ui.pIni)+' a '+dBR(ui.pFim),'Atividades exportadas':A.length,'Entregas':E.length})]],A.length+' atividades exportadas.')},
@@ -24887,16 +24887,23 @@ function ikLinha(K,fora){const L=K.filter(x=>!fora.some(f=>x.l.toLowerCase().sta
 
 /* ---------- Visão geral ---------- */
 function ikAtivDias(e){const A=pdAgs().filter(a=>a.etiqueta===e&&a.status!=='cancelada'&&!a.improd&&fasesOf(a).some(k=>k==='interno'||k==='ativ')).map(a=>a.data).sort(),f=faseFim(e,'ativ');return A.length&&f?Math.max(0,pdDias(A[0],f.data)):null}
+/* 30/11: M.O. aprovada = LPUs de terceiros aprovadas no período, pelo mês do fechamento (mesBud: se a NF do mês já foi
+   pedida antes da aprovação, a LPU vai para o mês seguinte), para conversar com o Budget e o Solicitar NF. */
+const ikApT=l=>l.status==='aprovada'&&!l.chamado&&!l._cfi&&tecT(l.tec)==='TERC'&&(typeof finAreaL!=='function'||finAreaL(l)==='impl');
+function ikApData(l){const a=aprovEm(l);if(!a)return null;const d=isoD(new Date(a)),m=typeof mesBud==='function'?mesBud(l):d.slice(0,7);return m&&m!==d.slice(0,7)?m+'-01':d}
+const ikApNoPer=l=>{const d=ikApData(l);return !!d&&d>=ui.pIni&&d<=ui.pFim};
+/* circuito não entregue até o fim do período (sem ativação, ou ativado depois) */
+const ikNaoEnt=e=>{if(!e)return false;const f=faseFim(e,'ativ');return !f||f.data>ui.pFim};
 function ikGeralD(){const b=pBase(),E=b.ent.map(x=>x.p.etiqueta),set=new Set(E),D=pdDemanda(),R=agReal(ui.pIni,ui.pFim);
-  const apT=l=>l.status==='aprovada'&&!l.chamado&&tecT(l.tec)==='TERC',LT=S.lpus.filter(l=>set.has(l.etiqueta)&&apT(l)),mo=ifSoma(LT);
-  let U=[];try{U=pdAtuadas().map(x=>x.e).filter(e=>!set.has(e))}catch(e){}const uS=new Set(U),moA=ifSoma(S.lpus.filter(l=>uS.has(l.etiqueta)&&apT(l)));
+  const LP=S.lpus.filter(l=>ikApT(l)&&ikApNoPer(l)),LT=LP.filter(l=>set.has(l.etiqueta)),mE=ifSoma(LT),mo=ifSoma(LP);
+  const LA=LP.filter(l=>!set.has(l.etiqueta)&&ikNaoEnt(l.etiqueta)),U=[...new Set(LA.map(l=>l.etiqueta))],moA=ifSoma(LA),moO=Math.max(0,mo-mE-moA);
   let mR=0,roi=0;E.forEach(e=>{const r=ifRoiMO(pPor(e));if(r!=null){roi+=r;mR+=ifSoma(LT.filter(l=>l.etiqueta===e))}});
   const dem=D.length,ent=D.filter(x=>x.sit==='ok').length;
   const dS=new Set(D.map(x=>x.e)),nDem=E.filter(e=>dS.has(e)).length;
-  return{b,nDem,nAnt:E.length-nDem,nA:U.length,moA,n:E.length,val:b.ent.reduce((s,x)=>s+(+x.p.valor||0),0),mo,moC:E.length?mo/E.length:null,roiP:roi?Math.round(mR/roi*100):null,D,dem,ent,ef:dem?Math.round(ent/dem*100):null,at:b.mTot!=null?b.mTot:null,imp:R.imp.length,real:R.real,impP:R.real?Math.round(R.imp.length/R.real*1000)/10:0}}
+  return{b,nDem,nAnt:E.length-nDem,nA:U.length,moA,moO,mE,n:E.length,val:b.ent.reduce((s,x)=>s+(+x.p.valor||0),0),mo,moC:E.length?mE/E.length:null,roiP:roi?Math.round(mR/roi*100):null,D,dem,ent,ef:dem?Math.round(ent/dem*100):null,at:b.mTot!=null?b.mTot:null,imp:R.imp.length,real:R.real,impP:R.real?Math.round(R.imp.length/R.real*1000)/10:0}}
 function ikGeralCards(){const c=ikGeralD(),a=ikAnt(ikGeralD),sv=S.semValor;
   return `<div class="gfk ik5">${ikCard('Circuitos entregues',c.n,sv?'&nbsp;':brl(c.val)+' de valor mensal',ikDl(c.n,a.n,'n'),c.n?`<span class="ikext"><b>${c.nDem}</b> da demanda ${ikPerN()} · <b>${c.nAnt}</b> de ${ikPerN()==='do período'?'antes do período':'meses anteriores'}<small>${c.nAnt?'começaram antes e foram ativados agora':'todos começaram no período'}</small></span>`:'')}
-   ${sv?'':ikCard('M.O. aprovada',brl(c.mo),c.n?`${c.n} ${c.n===1?'entregue':'entregues'} · ${brl(c.moC)}/circuito${c.roiP!=null?' · '+c.roiP+'% do ROI':''}`:'dos circuitos entregues',c.moC!=null&&a.moC!=null?(d=>d&&[d[0]+'/circuito',d[1]])(ikDl(c.moC,a.moC,'r',true)):null,`<span class="ikext"><b>${brl(c.moA)}</b> em andamento · ${c.nA} ${c.nA===1?'circuito':'circuitos'}<small>trabalhados no período e ainda não entregues</small></span>`)}
+   ${sv?'':ikCard('M.O. aprovada',brl(c.mo),'aprovadas no período (Budget)',c.moC!=null&&a.moC!=null?(d=>d&&[d[0]+'/circuito',d[1]])(ikDl(c.moC,a.moC,'r',true)):null,`<span class="ikext ikmo"><span><b>${brl(c.mE)}</b> ${c.n===1?'do circuito entregue':`dos ${c.n} circuitos entregues`}${c.n?` · ${brl(c.moC)}/circuito${c.roiP!=null?' · '+c.roiP+'% do ROI':''}`:''}</span><span><b>${brl(c.moA)}</b> de ${c.nA} ${c.nA===1?'circuito não entregue':'circuitos não entregues'}</span>${c.moO?`<span><b>${brl(c.moO)}</b> de outros circuitos (entregues antes ou sem etiqueta)</span>`:''}</span>`)}
    ${ikCard('Eficiência de entrega',c.ef==null?'—':c.ef+'%',`<span class="ikmeta"><i style="width:${Math.min(c.ef||0,100)}%"></i><em style="left:${PD_META}%"></em></span> meta ${PD_META}%`,ikDl(c.ef,a.ef,'p'))}
    ${ikCard('Tempo de ativação',c.at==null?'—':ikF.d(c.at),'todas as fases · por circuito entregue',ikDl(c.at,a.at,'d',true))}
    ${ikCard('Improdutivas',String(c.impP).replace('.',',')+'%',`${c.imp} de ${c.real} atividades`,ikDl(c.impP,a.impP,'p',true))}</div>`}
@@ -24993,7 +25000,7 @@ function pEquipesIk(){const c=ikEqD(),p=ikAnt(ikEqD),F=ui.eqF||'all',T=c.T,pc=x=
 Object.assign(ACT,{ikDm:el=>{ui.ikDm=el.dataset.v;ui.ikWk=null;render()},ikWk:el=>{ui.ikWk=+el.dataset.i;render()}});
 document.head.insertAdjacentHTML('beforeend',`<style>
 .gfk.ik5{grid-template-columns:repeat(5,minmax(0,1fr))}@media(max-width:1100px){.gfk.ik5{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:700px){.gfk.ik5{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.ikwrap .gfc .v{font-size:26px}.ikwrap .gfk .gfc{align-content:start}.ikext{display:block;margin-top:10px;padding-top:9px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}.ikext b{color:var(--ink);font-size:15px}.ikext small{display:block;font-size:11.5px}.ikmeta{display:inline-block;position:relative;width:60px;height:5px;border-radius:3px;background:var(--line);vertical-align:middle;margin-right:4px}.ikmeta i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--ink)}.ikmeta em{position:absolute;top:-3px;width:2px;height:11px;background:var(--muted)}
+.ikwrap .gfc .v{font-size:26px}.ikwrap .gfk .gfc{align-content:start}.ikext{display:block;margin-top:10px;padding-top:9px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}.ikext b{color:var(--ink);font-size:15px}.ikext small{display:block;font-size:11.5px}.ikmo>span{display:block}.ikmo>span+span{margin-top:4px}.ikmeta{display:inline-block;position:relative;width:60px;height:5px;border-radius:3px;background:var(--line);vertical-align:middle;margin-right:4px}.ikmeta i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--ink)}.ikmeta em{position:absolute;top:-3px;width:2px;height:11px;background:var(--muted)}
 .ikline{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:baseline;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 18px;margin-bottom:14px}.ikline>div{display:flex;gap:7px;align-items:baseline}.ikline b{font-size:18px}.ikline span{color:var(--muted);font-size:13.5px}
 .ikline.ikin{border:0;padding:4px 0 12px;border-bottom:1px solid var(--line);border-radius:0;justify-content:space-between}.ikdot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;vertical-align:middle}
 .ikbars{display:flex;gap:10px;align-items:flex-end;height:240px;margin:16px 0 8px}.ikwk{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;border:1px solid transparent;background:none;border-radius:10px;padding:6px 4px;cursor:pointer;font:inherit;color:var(--ink)}
@@ -25008,12 +25015,42 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 /* 28/11: etiqueta que já tinha a ativação concluída antes do primeiro interno/ativação do período não é demanda nova
    (é atividade em cliente já ativo, como validação de link); sai da demanda, da eficiência e das semanas */
 {const _d=pdDemanda;pdDemanda=function(){return _d.apply(this,arguments).filter(x=>!(x.f&&x.f.data&&x.f.data<x.rec))}}
+/* 30/11: circuito ativado sem nenhum agendamento de interno ou ativação (marcado fora da ferramenta) entra na demanda do mês da ativação, já entregue */
+{const _d=pdDemanda;pdDemanda=function(){const L=_d.apply(this,arguments);try{const ja=new Set(L.map(x=>x.e));
+  (S.previsao||[]).forEach(p=>{const e=p.etiqueta;if(!e||ja.has(e))return;const f=faseFim(e,'ativ');if(!f||!f.data||f.data<ui.pIni||f.data>ui.pFim||ikRecDe(e))return;
+    ja.add(e);L.push({e,p:pPor(e),rec:f.data,fase:'ativ',f,sit:'ok',dias:0,fora:true})});L.sort((a,b)=>a.rec.localeCompare(b.rec))}catch(e){console.warn('pdDem fora',e)}return L}}
 /* 28/11: planilha da Visão geral — aba Entregas com a data da demanda e a origem (bate com o quadro Circuitos entregues) */
 function ikRecDe(e){const A=pdAgs().filter(a=>a.etiqueta===e&&a.status!=='cancelada'&&!a.improd&&fasesOf(a).some(k=>k==='interno'||k==='ativ')).map(a=>a.data).sort();return A[0]||''}
 {const _x=ACT.pgXlsx;ACT.pgXlsx=function(el){const orig=xlsxBaixar,dS=new Set(pdDemanda().map(x=>x.e)),pn=ikPerN();
-  xlsxBaixar=function(arq,abas,msg){try{abas.forEach(a=>{if(a[0]!=='Entregas'||!Array.isArray(a[1]))return;a[1]=a[1].map(r=>{if(!r||typeof r!=='object'||!('Etiqueta' in r))return r;const e=r['Etiqueta'],rec=ikRecDe(e),o={};
-      const orig2=dS.has(e)?'Demanda '+pn:rec&&rec<ui.pIni?(pn==='do período'?'Demanda de antes do período':'Demanda de meses anteriores'):!rec?'Sem agendamento de interno ou ativação (ativado fora da ferramenta)':'Atividade em cliente já ativo';
+  xlsxBaixar=function(arq,abas,msg){try{abas.forEach(a=>{if(a[0]!=='Entregas'||!Array.isArray(a[1]))return;a[1]=a[1].map(r=>{if(!r||typeof r!=='object'||!('Etiqueta' in r))return r;const e=r['Etiqueta'],rec0=ikRecDe(e),ff=faseFim(e,'ativ'),rec=rec0||(ff&&ff.data)||'',o={};
+      const orig2=!rec0?'Ativado fora da ferramenta (sem agendamento de interno ou ativação): demanda no mês da ativação':dS.has(e)?'Demanda '+pn:rec&&rec<ui.pIni?(pn==='do período'?'Demanda de antes do período':'Demanda de meses anteriores'):!rec?'Sem agendamento de interno ou ativação (ativado fora da ferramenta)':'Atividade em cliente já ativo';
       Object.keys(r).forEach(k=>{o[k]=r[k];if(k==='Data da ativação'){o['Demanda recebida em']=rec?dBR(rec):'—';o['Origem da entrega']=orig2}});return o})})}catch(e){console.warn('ikXlsx',e)}return orig.call(this,arq,abas,msg)};
+  try{return _x.apply(this,arguments)}finally{xlsxBaixar=orig}}}
+
+/* 30/11: planilha da Visão geral — abas "M.O. entregues", "M.O. não entregues", "M.O. outros" (por circuito) e "M.O. por LPU": as LPUs aprovadas no período (fechamento) e as dos circuitos entregues
+   e em andamento (da agenda e as lançadas em PDF no Financeiro, que não têm agendamento), dizendo se entram na M.O. aprovada e por quê. */
+function ikMoLinhas(){const b=pBase(),E=new Set(b.ent.map(x=>x.p.etiqueta));let U=[];try{U=pdAtuadas().map(x=>x.e).filter(e=>!E.has(e))}catch(e){}const uS=new Set(U);
+  const grp=l=>E.has(l.etiqueta)?'Entregue no período':ikNaoEnt(l.etiqueta)?'Não entregue':'Outros (entregue antes ou sem etiqueta)';
+  const mot=l=>l.status!=='aprovada'?'Não: '+((LST[l.status]||[l.status])[0]||'').toLowerCase():l.chamado?'Não: é de chamado':l._cfi?'Não: baixa de contrato fixo':typeof finAreaL==='function'&&finAreaL(l)!=='impl'?'Não: conta de outra área ('+String(l.conta||'').slice(0,15)+')':tecT(l.tec)!=='TERC'?(l.tec?'Não: técnico CLT':'Não: sem prestador terceiro vinculado'):!ikApNoPer(l)?'Não: fechamento de '+(ikApData(l)||'').slice(0,7).split('-').reverse().join('/'):'Sim';
+  return S.lpus.filter(l=>l.status!=='reprovada'&&((ikApT(l)&&ikApNoPer(l))||(l.etiqueta&&(E.has(l.etiqueta)||uS.has(l.etiqueta))))).sort((x,y)=>String(x.etiqueta||'').localeCompare(String(y.etiqueta||''))||String(x.data).localeCompare(String(y.data))).map(l=>{const ap=aprovEm(l),d=ikApData(l);
+    return {'Etiqueta':l.etiqueta||'','Cliente':(l.etiqueta&&cliN(l.etiqueta))||l.cliente||'','Circuito':grp(l),'Origem':l._fb?'PDF lançado no Financeiro':'Agenda','Data da atividade':dBR(l.data),'Aprovada em':ap?dBR(isoD(new Date(ap))):'',
+      'Mês do fechamento':d?d.slice(5,7)+'/'+d.slice(0,4):'','Prestador':tecN(l.tec)||'','Conta contábil':l.conta||'','Situação':(LST[l.status]||[l.status])[0],'Valor (R$)':xR(l.total),'Entra na M.O. aprovada':mot(l)}})}
+/* 30/11: planilha — M.O. aprovada no período por circuito, separada em entregues e não entregues (e outros) */
+function ikMoCirc(){const b=pBase(),fE=new Map(b.ent.map(x=>[x.p.etiqueta,x.f])),LP=S.lpus.filter(l=>ikApT(l)&&ikApNoPer(l));let U=[];try{U=pdAtuadas().map(x=>x.e)}catch(e){}const uS=new Set(U);
+  const by=new Map();LP.forEach(l=>{const k=l.etiqueta||'';if(!by.has(k))by.set(k,[]);by.get(k).push(l)});
+  const ult=e=>{const A=S.ags.filter(a=>a.etiqueta===e&&trabOk(a)&&a.status!=='cancelada'&&a.data<=ui.pFim).map(a=>a.data).sort();return A.length?dBR(A[A.length-1]):''};
+  const lin=(e,L,extra)=>{const p=e?pPor(e):{},roi=e&&typeof ifRoiMO==='function'?ifRoiMO(p):null,v=ifSoma(L);
+    return Object.assign({'Etiqueta':e||'(sem etiqueta)','Cliente':(e&&(cliN(e)||p.cliente))||(L[0]&&L[0].cliente)||'','Cidade':p.cidade||'','Topologia':p.topologia||''},extra,{'LPUs aprovadas no período':L.length,'M.O. aprovada no período (R$)':xR(v),'M.O. no ROI (R$)':roi==null?'Sem ROI':xR(roi),'% do ROI':roi&&L.length?+(v/roi*100).toFixed(1):'','Prestadores':[...new Set(L.map(l=>tecN(l.tec)||''))].filter(Boolean).join(', ')||(L.length?'':'Sem LPU aprovada no período'),'Lançadas em PDF no Financeiro':L.filter(l=>l._fb).length||''})};
+  const tot=(R,rot)=>{if(!R.length)return R;const t={};Object.keys(R[0]).forEach(k=>t[k]='');t['Etiqueta']=rot;t['LPUs aprovadas no período']=R.reduce((s,r)=>s+r['LPUs aprovadas no período'],0);t['M.O. aprovada no período (R$)']=xR(R.reduce((s,r)=>s+r['M.O. aprovada no período (R$)'],0));return R.concat([t])};
+  [...fE.keys()].forEach(e=>{if(!by.has(e))by.set(e,[])});
+  const ent=[],nao=[],out=[];[...by.keys()].sort().forEach(e=>{const L=by.get(e);
+    if(e&&fE.has(e))ent.push(lin(e,L,{'Data da ativação':dBR(fE.get(e).data)}));
+    else if(ikNaoEnt(e))nao.push(lin(e,L,{'Situação':uS.has(e)?'Em andamento (trabalhado no período)':faseFim(e,'ativ')?'Ativado depois do período':'Sem atividade no período','Última atividade':ult(e)}));
+    else out.push(lin(e,L,{'Situação':e?'Entregue antes do período ('+dBR(faseFim(e,'ativ').data)+')':'LPU sem etiqueta'}))});
+  return {ent:tot(ent,`TOTAL · ${ent.length} ${ent.length===1?'circuito entregue':'circuitos entregues'}`),nao:tot(nao,`TOTAL · ${nao.length} ${nao.length===1?'circuito não entregue':'circuitos não entregues'}`),out:tot(out,'TOTAL · outros'),
+    total:xR(ifSoma(LP))}}
+{const _x=ACT.pgXlsx;ACT.pgXlsx=function(el){const orig=xlsxBaixar;
+  xlsxBaixar=function(arq,abas,msg){try{if(verValor()&&!S.semValor){const L=ikMoLinhas(),C=ikMoCirc();let i=abas.findIndex(a=>a[0]==='Entregas');i=i<0?abas.length-1:i+1;const N=[['M.O. entregues',C.ent],['M.O. não entregues',C.nao],['M.O. outros',C.out],['M.O. por LPU',L]].filter(a=>a[1].length);abas.splice(i,0,...N)}}catch(e){console.warn('ikMo',e)}return orig.call(this,arq,abas,msg)};
   try{return _x.apply(this,arguments)}finally{xlsxBaixar=orig}}}
 
 /* 28/11: dica ao passar o mouse nas barras por semana (quanto tem de cada parte) */
@@ -25250,6 +25287,89 @@ function gAreaCom(fn){if(ui.cat!=='gtd'||gTecPerfil())return fn();const at=ui.gA
   const F=all.filter(ok),FL=allL.filter(l=>{const c=id.get(l.chamado);return c?ok(c):at==='gtd'});G.ch=F;G.lpus=FL;
   try{return areaModo(at,fn)}finally{if(G.ch===F)G.ch=all;if(G.lpus===FL)G.lpus=allL}}
 Object.keys(ACT).filter(k=>/Xlsx$/i.test(k)).forEach(k=>{const _x=ACT[k];ACT[k]=function(){const a=arguments,t=this;return gAreaCom(()=>_x.apply(t,a))}});
+
+/* ---------- 29/11: menu no topo (computador, gestão) ----------
+   Substitui o menu lateral de grupos: barra do topo com a área, a busca de telas (Ctrl K), avisos e conta; abaixo, uma aba
+   por grupo (Acompanhamento, Operação, Estoque...) que abre a lista das telas com o número de pendências e a estrela para fixar.
+   Os fixados ficam à direita da barra. A barra fica no fluxo da página (nada fica por baixo dela); a lista fecha ao escolher.
+   As seções do Painel de KPIs aparecem como abas dentro da página. Celular e técnicos continuam como antes. */
+/* por enquanto só na Implantação (teste); as outras áreas seguem com o menu lateral */
+const TN_AREAS=['impl'];
+const tnOn=()=>!!ME&&NAV_GEST()&&TN_AREAS.includes(ui.cat)&&!navCel()&&!!NAVD&&ui.tab!=='semAcesso';
+const TN_AV={sino:'Avisos',conta:'Minha conta',logout:'Sair'};
+function tnArea(){try{const c=(arCats()||[]).find(a=>a.on);if(c)return {k:c.k,n:(AR_D[c.k]||[c.n])[0]}}catch(e){}return {k:ui.cat,n:CATN[ui.cat]||'Ferramenta de Gestão O&M'}}
+function tnHtml(){const o=NAVD,todas=navTodas(),grupos=[...new Set(o.vis.map(t=>o.GRP[t]))],gAt=o.GRP[ui.tab],A=tnArea(),dd=ui.tnDrop;
+  const seta='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  let nav='';
+  if(todas.length<=5)nav=o.vis.map(t=>`<button class="tng" data-act="navGo" data-t="${t}" aria-current="${t===ui.tab}">${esc(tabLabel(t))}${navBd(navNum(t))}</button>`).join('');
+  else nav=grupos.map(g=>{const its=o.vis.filter(t=>o.GRP[t]===g),n=its.reduce((s,t)=>s+navNum(t),0),um=its.length===1;
+    return `<div class="tngw"><button class="tng ${dd===g?'open':''}" ${um?`data-act="navGo" data-t="${its[0]}"`:`data-act="tnDrop" data-g="${esc(g)}" aria-haspopup="true" aria-expanded="${dd===g}"`} aria-current="${g===gAt}">${esc(g)}${n&&dd!==g?navBd(n):''}${um?'':seta}</button>${dd===g?tnDropHtml(g,its):''}</div>`}).join('');
+  const pins=todas.length>5?NAVS.pins.filter(t=>o.vis.includes(t)):[];
+  const wb=$('whoBox'),cp=s=>{const b=wb&&wb.querySelector(s);return b?b.outerHTML:''};
+  const ini=String(ME.nome||'?').trim().split(/\s+/).filter(Boolean),sig=((ini[0]||'?')[0]+(ini.length>1?ini[ini.length-1][0]:'')).toUpperCase();
+  return `<div class="tntop"><span class="tnapp a-${A.k}">${typeof arSvg==='function'&&AR_IC[A.k]?arSvg(A.k,17):''}</span><b class="tnname">${esc(A.n)}</b>
+    ${todas.length>5?`<button class="tnsr" data-act="navPal" aria-label="Ir para uma tela (Ctrl K)">${NAV_SVG.busca}<span>Ir para uma tela</span><kbd>Ctrl K</kbd></button>`:'<span class="tnsp"></span>'}
+    <span class="tnic">${cp('.sino')}${cp('[data-act="conta"]')}${cp('[data-act="logout"]')}</span>
+    <span class="tnwho"><span class="tnavt">${esc(sig)}</span><span class="tnwn"><b>${esc(ME.nome)}</b><small>${esc(PERFIS[ui.perfil].n)}</small></span></span></div>
+   <div class="tnnav"><nav class="tngs" aria-label="Telas">${nav}</nav>${pins.length?`<span class="tnfx"><span class="tnfl">Fixados</span>${pins.map(t=>`<button class="tnpin" data-act="navGo" data-t="${t}" aria-current="${t===ui.tab}">${navIc(t)}${esc(tabLabel(t))}${navBd(navNum(t))}</button>`).join('')}</span>`:''}</div>`}
+function tnDropHtml(g,its){return `<div class="tndrop" role="menu"><div class="tndh">${esc(g)}</div>${its.map(t=>{const on=NAVS.pins.includes(t),lb=esc(tabLabel(t));
+    return `<div class="tnrow ${t===ui.tab?'on':''}"><button class="tni" role="menuitem" data-act="navGo" data-t="${t}">${navIc(t)}<span>${lb}</span>${navBd(navNum(t))}</button><button class="tnst ${on?'on':''}" data-act="tnPin" data-t="${t}" aria-label="${on?'Tirar dos fixados':'Fixar na barra'}: ${lb}" title="${on?'Tirar dos fixados':'Fixar na barra'}">${navStar(on)}</button></div>`}).join('')}</div>`}
+{const _r=render;render=function(){const o=_r.apply(this,arguments);try{const on=tnOn();document.body.classList.toggle('tnav',on);
+  let el=$('tnbar');if(!on){if(el)el.remove();ui.tnDrop=null;return o}
+  const sh=document.querySelector('.shell');if(!el){el=document.createElement('header');el.id='tnbar';sh.insertBefore(el,sh.firstChild)}
+  if(ui.tnDrop&&!NAVD.vis.some(t=>NAVD.GRP[t]===ui.tnDrop))ui.tnDrop=null;tnPaint()}catch(e){console.warn('tnav',e)}return o}}
+{const _g=ACT.navGo;ACT.navGo=function(){ui.tnDrop=null;return _g.apply(this,arguments)}}
+Object.assign(ACT,{tnDrop:el=>{const g=el.dataset.g;ui.tnDrop=ui.tnDrop===g?null:g;tnPaint()},
+  tnPin:el=>{const t=el.dataset.t,on=NAVS.pins.includes(t);NAVS.pins=on?NAVS.pins.filter(x=>x!==t):NAVS.pins.concat([t]);navGrava('pins',NAVS.pins);navNuvemSalvar();render();toast(on?'Tela tirada dos fixados.':'Tela fixada na barra.')}});
+/* fecha a lista sem remontar a tela (não tira o foco de campos) */
+function tnPaint(){const el=$('tnbar');if(!el||!tnOn())return;el.innerHTML=tnHtml();el.querySelectorAll('.tnic button').forEach(b=>{b.classList.remove('wbb');b.removeAttribute('data-l');const a=b.dataset.act;b.title=TN_AV[a==='avisos'?'sino':a]||b.title})}
+document.addEventListener('click',e=>{if(!ui.tnDrop||e.target.closest('.tngw'))return;ui.tnDrop=null;tnPaint()},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui.tnDrop){ui.tnDrop=null;tnPaint()}});
+document.head.insertAdjacentHTML('beforeend',`<style>
+#tnbar{display:none}
+@media(min-width:901px){
+ body.tnav .side{display:none}
+ body.tnav .shell{margin-left:0}
+ body.tnav.arail .shell{margin-left:76px}
+ body.tnav #tnbar{display:block;position:sticky;top:0;z-index:24;background:var(--surface);border-bottom:1px solid var(--line);box-shadow:0 1px 0 rgba(0,0,0,.02)}
+ body.tnav .npwrap{display:block;margin-bottom:6px}
+ body.tnav .npchips{flex-wrap:wrap;overflow:visible;align-items:center}
+ body.tnav .npchips:not(.sub)>.cfigl{display:none}
+ body.tnav .npchips.sub>.cfigl{align-self:center;white-space:nowrap}
+ body.tnav .npchips.sub>.cfigl:not(:first-child){margin-left:10px;padding-left:14px;border-left:1px solid var(--line)}
+ .tntop{display:flex;align-items:center;gap:12px;height:52px;padding:0 20px;border-bottom:1px solid var(--line)}
+ .tnapp{width:30px;height:30px;border-radius:8px;background:#2f5a12;color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+ .tnname{font-size:16px;white-space:nowrap}
+ .tnsr{all:unset;box-sizing:border-box;cursor:pointer;margin:0 auto;width:min(440px,40vw);display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:6px 12px;color:var(--muted);font-size:13.5px;background:var(--bg)}
+ .tnsr:hover{border-color:var(--muted)}.tnsr svg{width:16px;height:16px}.tnsr kbd{margin-left:auto;font:600 11px/1 Barlow,sans-serif;border:1px solid var(--line);border-radius:4px;padding:3px 5px;background:var(--surface)}
+ .tnsp{flex:1}
+ .tnic{display:flex;gap:2px}.tnic button{position:relative;width:36px;height:36px;margin:0;padding:0;display:flex;align-items:center;justify-content:center;border-radius:8px;color:var(--muted);background:none;border:0;cursor:pointer}
+ .tnic button:hover{background:var(--bg);color:var(--ink)}.tnic button svg{width:20px;height:20px}.tnic .sinon{top:0;right:-2px}
+ .tnwho{display:flex;align-items:center;gap:8px;padding-left:8px;border-left:1px solid var(--line);min-width:0}
+ .tnavt{width:32px;height:32px;border-radius:50%;background:#2f5a12;color:#fff;display:flex;align-items:center;justify-content:center;font:700 12px/1 Barlow,sans-serif;flex:none}
+ .tnwn{display:flex;flex-direction:column;line-height:1.15;max-width:170px}.tnwn b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tnwn small{font-size:11.5px;color:var(--muted)}
+ .tnnav{display:flex;align-items:center;gap:12px;height:44px;padding:0 12px;border-bottom:3px solid #2f5a12;margin-bottom:-1px}
+ .tngs{display:flex;align-items:stretch;height:100%;min-width:0}
+ .tngw{position:relative;display:flex}
+ .tng{all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;padding:0 14px;font-size:14px;color:var(--ink);border-bottom:3px solid transparent;margin-bottom:-3px;white-space:nowrap}
+ .tng svg{color:var(--muted)}.tng:hover{background:var(--bg)}
+ .tng[aria-current="true"]{font-weight:700;color:#2f5a12;border-bottom-color:#7cb342;background:#f1f7e8}
+ .tng.open{background:#f1f7e8}
+ .tng .nbadge{margin:0}
+ .tndrop{position:absolute;top:calc(100% + 3px);left:0;min-width:320px;background:var(--surface);border:1px solid var(--line);border-radius:0 0 10px 10px;box-shadow:0 12px 28px rgba(0,0,0,.16);padding:8px 0;z-index:40}
+ .tndh{padding:4px 16px 8px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+ .tnrow{display:flex;align-items:center}.tnrow:hover,.tnrow.on{background:#f1f7e8}
+ .tni{all:unset;cursor:pointer;flex:1;display:flex;align-items:center;gap:10px;padding:8px 6px 8px 16px;font-size:14px;color:var(--ink)}.tnrow.on .tni{font-weight:700;color:#2f5a12}
+ .tni .nic{display:flex;color:#3f6b2f}.tni .nic svg{width:18px;height:18px}.tni .nbadge{margin-left:auto}
+ .tnst{all:unset;cursor:pointer;padding:8px 14px 8px 8px;color:var(--muted);display:flex}.tnst:hover,.tnst.on{color:#c58a00}
+ .tnfx{margin-left:auto;display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden}
+ .tnfl{font-size:12px;color:var(--muted)}
+ .tnpin{all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--line);border-radius:999px;font-size:12.5px;white-space:nowrap}
+ .tnpin:hover{background:var(--bg)}.tnpin[aria-current="true"]{border-color:#7cb342;background:#f1f7e8;font-weight:700}
+ .tnpin .nic{display:flex;color:#3f6b2f}.tnpin .nic svg{width:15px;height:15px}
+}
+@media(prefers-color-scheme:dark){@media(min-width:901px){.tng[aria-current="true"],.tng.open,.tnrow:hover,.tnrow.on,.tnpin[aria-current="true"]{background:color-mix(in srgb,#7cb342 18%,transparent)}.tng[aria-current="true"],.tnrow.on .tni{color:#9ccc65}}}
+</style>`);
 
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
    Tudo o que a ferramenta lê e grava no Supabase passa por aqui (createClient com global.fetch = OFF.fetch).
