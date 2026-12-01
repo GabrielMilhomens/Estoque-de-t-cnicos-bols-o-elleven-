@@ -1242,6 +1242,8 @@ Terceira área de manutenção, sobre o mesmo motor do GTD (`ag_chamados` com `d
 - **Planilha da Visão geral (30/11, `mod/impkpi.js`, patch1):** abas novas "M.O. entregues" e "M.O. não entregues" (um circuito por linha, LPUs e M.O. aprovada no período, M.O. do ROI, % do ROI, prestadores, quantas vieram de PDF do Financeiro, linha TOTAL igual ao quadro), "M.O. outros" (quando houver) e "M.O. por LPU" (cada LPU com origem Agenda/PDF do Financeiro, aprovada em, mês do fechamento e se entra na M.O. aprovada, com o motivo). Na aba Atividades, agendamento com mais de uma LPU passa a somar todas (antes mostrava só a última).
 - **Demanda de circuito ativado fora da ferramenta (30/11, `mod/impkpi.js`):** circuito ativado sem nenhum agendamento de interno ou ativação entra na demanda do mês da ativação, já como entregue (conta na eficiência de entrega e em "da demanda do mês" nos Circuitos entregues). Na planilha, aba Entregas, "Demanda recebida em" mostra a data da ativação e a origem diz que foi ativado fora da ferramenta.
 
+- **Improdutiva abre a demanda (01/12, patch1 e `mod/impkpi.js`):** na Implantação, a demanda de um circuito nasce no primeiro agendamento de lançamento interno ou ativação, agora contando também os improdutivos (só os cancelados ficam de fora). Se o técnico foi ao cliente, a demanda já existia: o circuito entra na demanda do mês dessa visita e fica como não entregue até a ativação. A data "Demanda recebida em" da planilha segue a mesma regra.
+
 ## 8. Publicação
 
 **Atual (piloto):** GitHub Pages, servindo os arquivos estáticos da raiz do repositório. Uma alteração publicada chega aos usuários em alguns minutos, sem reinstalar o app.
@@ -1306,6 +1308,7 @@ Registro das mudanças no código. A cada alteração, este README é atualizado
 
 | Data | Alteração | Arquivos e passos |
 |---|---|---|
+| 01/12/2026 | Demanda da Implantação: agendamento improdutivo de interno ou ativação também abre a demanda (cancelados continuam fora) | `agenda.html` (`patch1.py`, `mod/impkpi.js`). Sem SQL novo. |
 | 30/11/2026 | M.O. aprovada da Visão geral (Implantação) pelas LPUs aprovadas no período, igual ao Budget, com divisão entregues × não entregues; planilha com abas M.O. entregues, M.O. não entregues, M.O. outros e M.O. por LPU; aba Atividades soma todas as LPUs do agendamento; circuito ativado fora da ferramenta entra na demanda do mês da ativação | `agenda.html` (`mod/impkpi.js`, `patch1.py`). Sem SQL novo. |
 | 29/11/2026 | Menu no topo (abas por grupo com lista das telas, busca e fixados) na Implantação, em teste; demais áreas seguem com o menu lateral | `agenda.html` (`mod/topnav.js`). Sem SQL novo. |
 | 28/11/2026 | Dica ao passar o mouse nas barras por semana da Visão geral (Implantação e GTD) com a quantidade de cada parte | `agenda.html` (`mod/impkpi.js`, `mod/gtdkpi.js`). Sem SQL novo. |

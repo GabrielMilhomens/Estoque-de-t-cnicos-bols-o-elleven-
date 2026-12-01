@@ -7952,7 +7952,7 @@ const PD_META=90,PD_PARADA=7,PD_ORD=['rua','interno','ext','ativ'];
 const pdAgs=()=>S.agsExt&&S.agsExt.length?S.ags.concat(S.agsExt):S.ags;
 const pdAberta=a=>['agendada','deslocamento','no_local','execucao'].includes(a.status);
 const pdDias=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5);
-function pdDemanda(){const rec={};pdAgs().forEach(a=>{if(a.status==='cancelada'||a.improd)return;if(!fasesOf(a).some(k=>k==='interno'||k==='ativ'))return;if(!rec[a.etiqueta]||a.data<rec[a.etiqueta].data)rec[a.etiqueta]={data:a.data,fase:fasesOf(a).includes('interno')?'interno':'ativ'}});
+function pdDemanda(){const rec={};pdAgs().forEach(a=>{if(a.status==='cancelada')return;/* 01/12: improdutiva também abre a demanda */if(!fasesOf(a).some(k=>k==='interno'||k==='ativ'))return;if(!rec[a.etiqueta]||a.data<rec[a.etiqueta].data)rec[a.etiqueta]={data:a.data,fase:fasesOf(a).includes('interno')?'interno':'ativ'}});
   const L=Object.entries(rec).filter(([,r])=>r.data>=ui.pIni&&r.data<=ui.pFim).map(([e,r])=>{const f=faseFim(e,'ativ'),A=pdAgs().filter(a=>a.etiqueta===e);
     const sit=f?'ok':A.some(pdAberta)?'and':'ag';return{e,p:pPor(e),rec:r.data,fase:r.fase,f,sit,dias:f?Math.max(0,pdDias(r.data,f.data)):null}}).sort((a,b)=>a.rec.localeCompare(b.rec));
   return L}
@@ -24921,7 +24921,7 @@ function ikDemanda(){const D=pdDemanda(),b=pBase(),md=ui.ikDm==='ent'?'ent':'rec
    ${W.some(w=>w.X.length)?`<div class="ikbars">${W.map(bar).join('')}</div>
    <div class="ikleg">${md==='rec'?Object.entries(nm).reverse().map(([k,n])=>`<span><i style="background:${cor[k]}"></i>${n}</span>`).join('')+'<span>% = entregues da demanda da semana</span>':'<span><i style="background:'+cor.ok+'"></i>Circuitos com a ativação finalizada na semana</span>'}</div>
    ${S0&&S0.X.length?`<div class="iklist"><div class="ikhd"><b>Semana de ${dBR(S0.d).slice(0,5)} a ${dBR(S0.f).slice(0,5)}</b> <span class="mu">· ${S0.X.length} ${md==='rec'?(S0.X.length===1?'etiqueta recebida':'etiquetas recebidas'):(S0.X.length===1?'circuito entregue':'circuitos entregues')}</span></div><div class="tablewrap"><table class="gft"><tbody>${S0.X.map(x=>{const p=x.p||pPor(x.e)||{};return `<tr><td><b>${esc(x.e)}</b></td><td>${esc(p.cliente||cliN(x.e)||'')}${p.cidade?' · '+esc(String(p.cidade).toLowerCase().replace(/(^|\s)\S/g,y=>y.toUpperCase())):''}</td><td><span class="ikdot" style="background:${cor[x.sit]}"></span><b class="${x.sit==='ag'?'dn':''}">${nm[x.sit]}</b></td><td class="mu">${x.sit==='ok'&&x.f?'ativação '+dBR(x.f.data).slice(0,5):prox(x.e)}</td></tr>`}).join('')}</tbody></table></div></div>`:''}`:'<p class="muted">Nenhuma demanda no período.</p>'}
-   <p class="gfnote">Demanda: etiquetas com o primeiro agendamento de lançamento interno ou ativação no período (sem cancelados e improdutivas). Eficiência: da demanda do período, quantas já tiveram a ativação finalizada.</p></section>`}
+   <p class="gfnote">Demanda: etiquetas com o primeiro agendamento de lançamento interno ou ativação no período (improdutiva conta; cancelado não). Eficiência: da demanda do período, quantas já tiveram a ativação finalizada.</p></section>`}
 let IK_G0=null;
 {const _g=pGeral;IK_G0=_g;pGeral=function(){const h=_g.apply(this,arguments);if(!ikOn())return h;try{const F=ikDom(h),N=[...F.childNodes].filter(n=>n.nodeType===1);
   const tools=N.find(n=>n.matches('.tools')),k1=N.find(n=>n.matches('.kpis'));
@@ -25020,7 +25020,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
   (S.previsao||[]).forEach(p=>{const e=p.etiqueta;if(!e||ja.has(e))return;const f=faseFim(e,'ativ');if(!f||!f.data||f.data<ui.pIni||f.data>ui.pFim||ikRecDe(e))return;
     ja.add(e);L.push({e,p:pPor(e),rec:f.data,fase:'ativ',f,sit:'ok',dias:0,fora:true})});L.sort((a,b)=>a.rec.localeCompare(b.rec))}catch(e){console.warn('pdDem fora',e)}return L}}
 /* 28/11: planilha da Visão geral — aba Entregas com a data da demanda e a origem (bate com o quadro Circuitos entregues) */
-function ikRecDe(e){const A=pdAgs().filter(a=>a.etiqueta===e&&a.status!=='cancelada'&&!a.improd&&fasesOf(a).some(k=>k==='interno'||k==='ativ')).map(a=>a.data).sort();return A[0]||''}
+function ikRecDe(e){const A=pdAgs().filter(a=>a.etiqueta===e&&a.status!=='cancelada'&&fasesOf(a).some(k=>k==='interno'||k==='ativ')).map(a=>a.data).sort();return A[0]||''}
 {const _x=ACT.pgXlsx;ACT.pgXlsx=function(el){const orig=xlsxBaixar,dS=new Set(pdDemanda().map(x=>x.e)),pn=ikPerN();
   xlsxBaixar=function(arq,abas,msg){try{abas.forEach(a=>{if(a[0]!=='Entregas'||!Array.isArray(a[1]))return;a[1]=a[1].map(r=>{if(!r||typeof r!=='object'||!('Etiqueta' in r))return r;const e=r['Etiqueta'],rec0=ikRecDe(e),ff=faseFim(e,'ativ'),rec=rec0||(ff&&ff.data)||'',o={};
       const orig2=!rec0?'Ativado fora da ferramenta (sem agendamento de interno ou ativação): demanda no mês da ativação':dS.has(e)?'Demanda '+pn:rec&&rec<ui.pIni?(pn==='do período'?'Demanda de antes do período':'Demanda de meses anteriores'):!rec?'Sem agendamento de interno ou ativação (ativado fora da ferramenta)':'Atividade em cliente já ativo';
