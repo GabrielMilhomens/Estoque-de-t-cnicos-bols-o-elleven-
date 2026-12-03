@@ -4951,7 +4951,7 @@ function viewGAgenda(){if(G.erro)return `<h2>Agenda · GTD Manutenção</h2>${gE
 function gBarras(L,tot){const mx=Math.max(1,...L.map(x=>x[1]));return L.map(([n,q,ex])=>`<div class="gbar"><span>${esc(n)}</span><div><i style="width:${Math.round(q/mx*100)}%"></i></div><b>${q}</b>${ex!==undefined?`<small>${ex}</small>`:''}</div>`).join('')||'<p class="muted">Sem dados no período.</p>'}
 const GSEC=[['geral','Visão geral'],['tempos','Tempos de atendimento'],['fin','Financeiro']],GFSUB=[['budget','Budget e consumo','gf_budget'],['prest','Totais por prestador','gf_prest'],['det','Detalhamento das LPUs','gf_det'],['aprov','Aprovação de LPU','gAprov']];
 const gSubsOk=()=>GFSUB.filter(x=>pode(x[2])),gSecsOk=()=>{const L=GSEC.filter(([k])=>k==='geral'||(k==='tempos'&&pode('g_tempos'))||k==='fin'&&(pode('g_fin')&&gSubsOk().length));if(typeof reAt==='function'&&reAt()){if(typeof reLadoP==='function'&&reLadoP())return [['prev','KPIs da preventiva']].concat(L.some(x=>x[0]==='fin')?[['fin','Financeiro']]:[]);L[0]=['geral','Corretiva']}return L};
-const gNAprov=()=>pode('a_gAprovar')?G.lpus.filter(l=>l.status==='aguardando').length+(typeof plNPend==='function'?plNPend():0):0;
+const gNAprov=()=>pode('a_gAprovar')?(typeof reAt==='function'&&typeof reLadoLpus==='function'&&ui.cat==='gtd'&&reAt()?reLadoLpus(G.lpus,false):G.lpus).filter(l=>l.status==='aguardando').length+(typeof plNPend==='function'?plNPend():0):0;
 /* item "Painel de KPIs" do menu do GTD, com Visão geral e Financeiro (Budget, Detalhamento, Aprovação), como na Implantação */
 function gNavPainel(){const open=ui.tab==='gPainel'&&!ui.gpFech,n=gNAprov(),bAp=n?`<span class="nbadge">${n}</span>`:'',ch=o=>`<span class="nch">${o?ICN.up:ICN.dn}</span>`;
   let h=`<button class="nit ${open?'pai':''}" data-act="tab" data-t="gPainel" aria-current="${ui.tab==='gPainel'&&!open}"><span class="nt">Painel de KPIs</span>${(open?'':bAp)+ch(open)}</button>`;
@@ -5027,7 +5027,7 @@ function gFinDet(){const sit=ui.gdSit||'ap',pres=ui.gdPres||'',cls=ui.gdClasse||
 function viewGRel(){if(G.erro)return `<h2>Histórico · GTD Manutenção</h2>${gErroBox()}`;
   const q=normK(ui.grQ||''),cat=ui.grCat||'',tec=ui.grTec||'',ini=ui.grIni||addD(hoje(),-30),fim=ui.grFim||hoje();ui.grOpen=ui.grOpen||{};
   const L=G.ch.filter(c=>gDiaDe(c)>=ini&&gDiaDe(c)<=fim&&(!cat||c.categoria===cat)&&(!tec||c.tec===tec)&&(!q||normK([c.cliente,c.etiqueta,c.pom,c.pnoc].join(' ')).includes(q)));
-  const SITF={ab:c=>GTD_ABERTOS.includes(c.status),enc:c=>['rfo','lpu','aprov','concl'].includes(c.status),can:c=>c.status==='cancelado',rei:c=>c.status!=='cancelado'&&gReinc(c).length>0,imp:c=>c.desfecho==='Improdutivo',pend:c=>['rfo','lpu'].includes(c.status)};
+  const SITF={ab:c=>GTD_ABERTOS.includes(c.status),enc:c=>['rfo','lpu','aprov','concl'].includes(c.status),can:c=>c.status==='cancelado',rei:c=>c.status!=='cancelado'&&gReinc(c).length>0,imp:c=>c.desfecho==='Improdutivo',pend:c=>['rfo','lpu'].includes(c.status),rfo:c=>c.status==='rfo',lpu:c=>c.status==='lpu'};
   const sit=SITF[ui.grSit]?ui.grSit:'',LF=sit?L.filter(SITF[sit]):L,nCli=new Set(L.map(c=>c.etiqueta||normK(c.cliente||''))).size;
   G.histUlt={LF,sit,ini,fim,cat,tec,q};
   const M={};LF.forEach(c=>{const k=c.etiqueta||normK(c.cliente||'');(M[k]=M[k]||[]).push(c)});
@@ -5038,10 +5038,10 @@ function viewGRel(){if(G.erro)return `<h2>Histórico · GTD Manutenção</h2>${g
    <select class="inp" data-ch="grCat"><option value="">Todas as categorias</option>${GTD_CATS.map(x=>`<option ${x===cat?'selected':''}>${esc(x)}</option>`).join('')}</select>
    <select class="inp" data-ch="grTec"><option value="">Todos os técnicos</option>${tecs.map(t=>`<option value="${t.id}" ${t.id===tec?'selected':''}>${esc(t.nome)}</option>`).join('')}</select>
    <label class="f inline"><span>De</span><input type="date" class="inp" data-ch="grIni" value="${ini}"></label><label class="f inline"><span>Até</span><input type="date" class="inp" data-ch="grFim" value="${fim}"></label></div>
-  ${(()=>{const n=k=>L.filter(SITF[k]).length,SN={ab:'Em aberto',enc:'Validados / encerrados',can:'Cancelados',rei:'Reincidentes',imp:'Improdutivos',pend:'RFO ou LPU pendente'};
+  ${(()=>{const n=k=>L.filter(SITF[k]).length,SN={ab:'Em aberto',enc:'Validados / encerrados',can:'Cancelados',rei:'Reincidentes',imp:'Improdutivos',pend:'RFO ou LPU pendente',rfo:'RFO pendente',lpu:'LPU pendente'};
     const kb=(v,lab,cl,k)=>`<button type="button" class="kpi kbtn ${cl}" data-act="grSit" data-v="${k}" aria-pressed="${sit===k}" title="${k?'Mostrar só: '+lab:'Mostrar todos'}"><b>${v}</b><span>${lab}</span></button>`;
     const ab=n('ab'),rei=n('rei'),imp=n('imp');
-    return `<div class="kpis ghist" role="group" aria-label="Resumo do período (toque para filtrar)">${kb(L.length,'Chamados no período','','')}<div class="kpi"><b>${nCli}</b><span>Clientes</span></div>${kb(n('enc'),'Validados / encerrados','ok','enc')}${kb(ab,'Em aberto',ab?'warn':'','ab')}${kb(n('can'),'Cancelados','','can')}${kb(rei,'Reincidentes',rei?'bad':'','rei')}${kb(imp,'Improdutivos',imp?'warn':'','imp')}${kb(n('pend'),'RFO ou LPU pendente',n('pend')?'warn':'','pend')}</div>
+    return `<div class="kpis ghist" role="group" aria-label="Resumo do período (toque para filtrar)">${kb(L.length,'Chamados no período','','')}<div class="kpi"><b>${nCli}</b><span>Clientes</span></div>${kb(n('enc'),'Validados / encerrados','ok','enc')}${kb(ab,'Em aberto',ab?'warn':'','ab')}${kb(n('can'),'Cancelados','','can')}${kb(rei,'Reincidentes',rei?'bad':'','rei')}${kb(imp,'Improdutivos',imp?'warn':'','imp')}${kb(n('rfo'),'RFO pendente',n('rfo')?'warn':'','rfo')}${kb(n('lpu'),'LPU pendente',n('lpu')?'warn':'','lpu')}</div>
     <p class="muted ghistp">${dBR(ini)} a ${dBR(fim)}${cat||tec||q?' · com os filtros aplicados':''}. ${sit?`Mostrando só <b>${SN[sit]}</b> (${LF.length}). <button type="button" class="linkbtn" data-act="grSit" data-v="">Mostrar todos</button>`:'Toque em um número para filtrar a lista.'}</p>
     ${sit&&!LF.length?'<p class="muted">Nenhum chamado nesta situação no período.</p>':''}`})()}
   ${cls.map(Lc=>{const c0=Lc[0],k=c0.etiqueta||normK(c0.cliente||''),o=ui.grOpen[k]!==undefined?ui.grOpen[k]:cls.length===1||!!sit,re=Lc.filter(c=>c.status!=='cancelado'&&gReinc(c).length).length,nCan=Lc.filter(c=>c.status==='cancelado').length;
@@ -13513,7 +13513,7 @@ const PR_RE=['Rede Externa Corretiva',[['re_painel','Painel de KPIs da Rede Exte
   ['re_agenda','Agenda da Rede Externa','t'],['re_novo','Criar chamado','t'],['re_hist','Histórico da Rede Externa','t'],['re_aprov','Aprovação de LPU da Rede Externa','t',[['re_a_aprovar','Aprovar, reprovar e devolver LPUs da Rede Externa','a']]]]];
 /* 08/11 (fim): Rede Externa Preventiva com o próprio grupo de permissões (rp_*): o que vê e o que aprova */
 const PR_RP=['Rede Externa Preventiva',[['rp_painel','Painel de KPIs da preventiva (km, caixas, postes, plaquetas)','t',[['rp_fin','Financeiro da preventiva · budget de serviços preventivos (3.1.1.2.05.0101)','t',[['rp_a_budget','Definir o budget de preventiva','a'],['rp_prest','Totais por prestador da preventiva','t'],['rp_det','Detalhamento das LPUs da preventiva','t'],['rp_aprovLpu','Aprovação de LPU da preventiva (chamados de preventiva e de companhia elétrica)','t',[['rp_a_aprovar','Aprovar, reprovar e devolver LPUs da preventiva','a']]]]]]],
-  ['rp_est','Esteira das programadas','t'],['rp_t_prev','Preventiva (rotas aéreas e subterrâneas)','t'],['rp_t_mel','Melhoria de rede','t',[['rp_aprov','Aprovar projetos de melhoria','a']]],['rp_t_ret','Retirada de cabo','t'],['rp_t_cia','Companhia elétrica','t'],
+  ['rp_est','Esteira das programadas','t'],['rp_t_prev','Preventiva (rotas aéreas e subterrâneas)','t'],['rp_t_mel','Melhoria de rede','t',[['rp_aprov','Aprovar projetos de melhoria','a']]],['rp_t_ret','Retirada','t'],['rp_t_cia','Companhia elétrica','t'],
   ['rp_plan','Planejar, editar e despachar as programadas','a'],['rp_rev','Revisão de campo (apontamentos e fotos)','t',[['rp_a_rev','Aprovar, rejeitar e reabrir apontamentos','a']]]]];
 const PR_ON=typeof reVe==='function';
 /* telas que liberam o GTD (as chaves novas que permDe acrescenta sozinho, como Totais por prestador, não contam) */
@@ -14135,7 +14135,7 @@ viewKanban=typeof pvSo==='function'?pvSo(kbView):kbView;
    → LPU sugerida só com o que foi aprovado. Registros em ag_re_prog (código PRV-, MEL-, OBR-, RET-, CIA-, PRJ-).
    Base de caixas subterrâneas e configurações em ag_config (rp_cs_base, rp_cfg). */
 const RP_PROG=[['prev','Preventiva','PRV','3.1.1.2.05.0101 - Serviços Preventivos'],['mel','Melhoria de rede','MEL','3.1.1.2.05.0103 - Melhoria de rede (reparo programado)'],
-  ['ret','Retirada de cabo','RET','3.1.1.2.05.0102 - Serviços de retirada'],['cia','Companhia elétrica','CIA','3.1.1.2.05.0008 - Reparo emergencial de rede']];
+  ['ret','Retirada','RET','3.1.1.2.05.0102 - Serviços de retirada'],['cia','Companhia elétrica','CIA','3.1.1.2.05.0008 - Reparo emergencial de rede']];
 const rpProg=k=>RP_PROG.find(p=>p[0]===k)||RP_PROG[0];
 const RP_ST={plan:['Planejada','ag'],desp:['Despachada','info'],campo:['Em campo','warn'],concl:['Concluída','ok'],canc:['Cancelada','']};
 const RP_AP={rev:['Aguardando revisão','warn'],ok:['Aprovada','ok'],rej:['Rejeitada · refazer','bad']};
@@ -14144,7 +14144,7 @@ const RP_SOLIC=['CPFL Paulista','CPFL Piratininga','CPFL Santa Cruz','NOC','Enel
 const RP_REJ=[['foto_falta','Foto obrigatória faltando'],['foto_ileg','Foto ilegível ou escura'],['foto_susp','Foto suspeita (data ou origem)'],['gps','GPS divergente sem justificativa'],
   ['prof','Profundidade sem foto da trena'],['cabo','Cabo divergente sem foto da plaqueta'],['nabriu','Caixa não aberta sem motivo válido'],['num','Números não batem com as fotos'],['outro','Outro']];
 const RP_TABS=['rpEst','rpPrev','rpMel','rpRet','rpCia','rpRev'];
-const RP_TL={rpPrev:'Preventiva',rpMel:'Melhoria de rede',rpRet:'Retirada de cabo',rpCia:'Companhia elétrica',rpEst:'Esteira das programadas',rpRev:'Revisão de campo'};
+const RP_TL={rpPrev:'Preventiva',rpMel:'Melhoria de rede',rpRet:'Retirada',rpCia:'Companhia elétrica',rpEst:'Esteira das programadas',rpRev:'Revisão de campo'};
 const RP_TT={rpPrev:'prev',rpMel:'mel',rpRet:'ret',rpCia:'cia'};
 const RP={rows:[],ok:false,bus:false,err:'',cfg:{},carr:0};
 const RP_CFG0={meta:78000,profMin:60,gpsMax:30,metas:{},operadoras:['Net Turbo','Vivo','Claro','TIM','Algar','Não identificado'],tampas:['Ferro fundido','Concreto','Polímero']};
@@ -14197,7 +14197,7 @@ function rpEtapa(x){const j=x.jor||{};if(x.status==='desp')return!j.aceite?'Agua
 function rpAnd(x){const A=rpAps(x).filter(a=>a.st!=='rej'),ok=rpAps(x).filter(a=>a.st==='ok');
   if(x.tipo==='prev'&&x.seg==='sub'){const n=(x.cs||[]).length,e=new Set(A.map(a=>a.cs)).size,o=new Set(ok.map(a=>a.cs)).size;return `${e}/${n} caixas · ${o} aprovada${o===1?'':'s'}`}
   if(x.tipo==='prev'){const m=A.reduce((s,a)=>s+rpN(a.v.metros),0);return `${rpM(m)} de ${rpM(x.metros||0)}${x.metros?` (${Math.round(m/x.metros*100)}%)`:''}`}
-  if(x.tipo==='ret'){const m=A.reduce((s,a)=>s+rpN(a.v.metros),0),c=A.reduce((s,a)=>s+rpN(a.v.ceo),0);return `${rpM(m)} retirados${x.metros?' de '+rpM(x.metros):''} · ${c} CEO/CTO`}
+  if(x.tipo==='ret'){const m=A.reduce((s,a)=>s+rpN(a.v.metros),0),c=A.reduce((s,a)=>s+rpN(a.v.ceo),0),q=A.reduce((s,a)=>s+rpN(a.v.equip),0);return `${rpM(m)} retirados${x.metros?' de '+rpM(x.metros):''} · ${c} CEO/CTO · ${q}${x.equip?' de '+rpN(x.equip):''} ${q===1&&!x.equip?'equipamento':'equipamentos'}`}
   if(x.tipo==='mel'){const n=A.reduce((s,a)=>s+(a.v.itens||[]).length,0);return A.length?`${A.length} apontamento${A.length>1?'s':''} · ${n} serviço${n===1?'':'s'}`:'Sem apontamento'}
   if(x.tipo==='cia'){const a=A[A.length-1];return a?({prev:'Preventiva (efetivação direta)',imp:'Improdutiva (companhia não compareceu)',acomp:'Acompanhamento'}[a.v.res]||'—'):'Sem resultado'}return ''}
 const rpPendRev=x=>rpAps(x).filter(a=>a.st==='rev').length;
@@ -14247,7 +14247,7 @@ function rpApLinha(x,a){const s=RP_AP[a.st]||['—',''],t=x.tipo==='prev'&&x.seg
    ${rpRvV()?`<button class="btn sm" data-act="rpRevAbrir" data-id="${x.id}" data-a="${a.id}">${a.st==='rev'&&rpRv()?'Revisar':'Ver'}</button>`:''}</div>`}
 function rpApResumo(x,a){const v=a.v||{};if(x.tipo==='prev'&&x.seg!=='sub')return [v.metros?rpM(v.metros)+' percorridos':'',v.postes?v.postes+' postes':'',v.cord?rpM(v.cord)+' de cordoalha':'',v.plaq?v.plaq+' plaquetas':'',v.sobra?v.sobra+' sobras':''].filter(Boolean).join(' · ')||'Sem produção';
   if(x.tipo==='prev')return v.abriu==='nao'?`Não abriu: ${v.motNao||'—'}`:`${({conf:'Conforme',ress:'Conforme com ressalva',nconf:'Não conforme'})[v.conc]||'—'}${v.prio?' · prioridade '+v.prio:''}`;
-  if(x.tipo==='ret')return `${rpM(rpN(v.metros))} de cabo · ${rpN(v.ceo)} CEO/CTO`;
+  if(x.tipo==='ret')return `${rpM(rpN(v.metros))} de cabo · ${rpN(v.ceo)} CEO/CTO · ${rpN(v.equip)} ${rpN(v.equip)===1?'equipamento':'equipamentos'}`;
   if(x.tipo==='mel')return (v.itens||[]).map(i=>`${i.cod} × ${rpFmt(i.qtd,1)}`).join(' · ')||'Sem serviço';
   if(x.tipo==='cia')return ({prev:'Preventiva (efetivação direta)',imp:'Improdutiva (companhia não compareceu)',acomp:'Acompanhamento'}[v.res]||'—')+(v.obs?' · '+v.obs:'');return ''}
 function rpLpuHtml(x){const L=rpLpuSug(x);if(!L.length)return '';const tot=L.reduce((s,i)=>s+i.qtd*(rpLpuIt(i.cod).valor||0),0),lp=x.lpu;
@@ -14258,9 +14258,9 @@ function rpLpuHtml(x){const L=rpLpuSug(x);if(!L.length)return '';const tot=L.red
 function rpDetHtml(x){const p=rpProg(x.tipo),j=x.jor||{},ap=rpAps(x),pj=x.prj&&rpGet(x.prj);
   const L=[['Programa',esc(p[1])+(x.tipo==='prev'?` · ${x.seg==='sub'?'Subterrânea':'Aérea'}`:'')],['Cidade',esc(x.cidade)],['Endereço',esc(x.end||'')],['Serviço',esc(x.servico||'')],['POP',esc(x.pop||'')],
     ['Motivo',esc(x.motivo||'')],['Solicitante',esc(x.solicitante||'')],['Notificação / protocolo',esc(x.notif||(x.cia||{}).prot||'')],['Técnico',esc(rpTecN(x.tec))],['Data',x.data?dBR(x.data):''],['Data-limite',x.lim?dBR(x.lim):''],
-    ['Metros previstos',x.metros?rpM(x.metros):''],['KMZ',x.kmz?`${esc(x.kmz.nome)} · ${rpM(x.kmz.m)}${typeof rpTemRota==='function'&&rpTemRota(x)?` <button class="btn sm" data-act="rpKmzBaixar" data-id="${x.id}">Baixar KMZ</button>`:''}`:''],['Cluster',esc(x.cluster||'')],['Caixas planejadas',(x.cs||[]).length?esc(x.cs.join(' → ')):''],
+    ['Metros previstos',x.metros?rpM(x.metros):''],['Equipamentos previstos',x.tipo==='ret'&&x.equip?String(rpN(x.equip)):''],['KMZ',x.kmz?`${esc(x.kmz.nome)} · ${rpM(x.kmz.m)}${typeof rpTemRota==='function'&&rpTemRota(x)?` <button class="btn sm" data-act="rpKmzBaixar" data-id="${x.id}">Baixar KMZ</button>`:''}`:''],['Cluster',esc(x.cluster||'')],['Caixas planejadas',(x.cs||[]).length?esc(x.cs.join(' → ')):''],
     ['Extensão prevista',x.ext?rpFmt(x.ext,2)+' km':''],['Cenário esperado',x.cen?esc([x.cen.dono&&'Duto: '+x.cen.dono,(x.cen.ops||[]).join(', ')].filter(Boolean).join(' · ')):''],
-    ['Projeto',pj?`${esc(pj.cod)} · ${esc(pj.nome||'')}`:''],['Conta',esc(p[3])],['Observação',esc(x.obs||'')]];
+    ['Projeto',pj?`${esc(pj.cod)} · ${esc(pj.nome||'')}`:''],['Conta',esc(typeof rpContaTx==='function'&&x.tipo==='prev'?rpContaTx(x):p[3])+(typeof rpC08==='function'&&rpC08(x)?'<span class=rpc08>0008</span>':'')],['Observação',esc(x.obs||'')]];
   if(x.tipo==='cia'){const c=x.cia||{};L.splice(1,0,['Tipo',esc(c.tipo||'')],['Horário da companhia',c.hora?esc(c.hora):''],['Clientes afetados',c.cli?`${c.cli}${c.cli>=3?' · <b>massiva</b>':''}`:''])}
   const tl=[...(x.hist||[])].sort((a,b)=>a.em-b.em).map(h=>`<div><b>${rpDH(h.em)}</b> ${esc(h.acao)}${h.por?' · '+esc(h.por):''}</div>`).join('');
   const B=[];const st=x.status;
@@ -14469,7 +14469,7 @@ function viewRpRet(){const e=rpEstado(),sub=rpSubDe('rpRet','ativ');const segs=r
   return `<section class="panel">${rpTopo('rpRet',segs)}${sub==='nova'?rpSimplesNova('ret'):sub==='painel'?rpRetPainel():rpLista('ret')}</section>`}
 function rpSimplesNova(t){const mel=t==='mel';
   return `<div class="rpform"><div class="rpgrid">${rpInp(t,'cidade','Cidade',{req:true,cid:true})}${mel?rpInp(t,'pop','POP',{req:true}):''}${rpInp(t,'end','Endereço',{req:true,cls:'rpw2'})}
-    ${rpInp(t,'servico',mel?'Serviço':'O que retirar',{req:true,ph:mel?'Ex.: alívio de CTO, troca de trecho':'Ex.: cabo 12FO desativado entre CEO 1201 e 1205'})}${rpInp(t,'metros','Metros previstos',{type:'number'})}
+    ${rpInp(t,'servico',mel?'Serviço':'O que retirar',{req:true,ph:mel?'Ex.: alívio de CTO, troca de trecho':'Ex.: cabo 12FO desativado entre CEO 1201 e 1205'})}${rpInp(t,'metros','Metros previstos',{type:'number'})}${mel?'':rpInp(t,'equip','Equipamentos previstos',{type:'number'})}
     ${rpInp(t,'local','Link do local (mapa)',{ph:'https://'})}${rpInp(t,'solicitante','Solicitante')}${rpInp(t,'notif','Notificação / protocolo')}${rpTecSel(t)}${rpInp(t,'data','Data',{req:true,type:'date'})}${rpInp(t,'lim','Data-limite',{type:'date'})}</div>
    ${typeof rpTracado==='function'?rpTracado(t):''}
    ${rpInp(t,'obs','Observação para a equipe',{area:true})}
@@ -14889,7 +14889,7 @@ function rpTecTela(x){const p=rpProg(x.tipo),j=x.jor||{},A=rpAps(x),fin=A.some(a
 function rpTecForm(x){const k=rpDk(x),d=rpDr(x),ft=rpReqFotos(x,d.v),fim=x.tipo==='cia';let campos='';
   if(x.tipo==='prev')campos=`<div class="rpgrid">${rpNumT(k,'metros','Rota percorrida (m)',d)}${rpNumT(k,'postes','Postes equipados',d)}${rpNumT(k,'cord','Cordoalha (m)',d)}${rpNumT(k,'plaq','Plaquetas',d)}${rpNumT(k,'sobra','Sobra técnica',d)}</div>
     ${d.tipo==='final'&&x.metros?(()=>{const tot=rpAps(x).filter(a=>a.st!=='rej'&&a.id!==d.refaz).reduce((s,a)=>s+rpN(a.v.metros),0)+rpN(d.v.metros),fora=Math.abs(tot-x.metros)/x.metros>.2;return `<p class="${fora?'rpbad':'muted'}">Acumulado com este: ${rpM(tot)} de ${rpM(x.metros)} previstos${fora?' · fora de ±20%: justifique':''}.</p>${fora?rpTxtT(k,'just','Justificativa da metragem *',d):''}`})():''}`;
-  if(x.tipo==='ret')campos=`<div class="rpgrid">${rpNumT(k,'metros','Cabo retirado (m)',d,{req:true,dec:true})}${rpNumT(k,'ceo','CEO / CTO retiradas',d,{req:true})}</div>`;
+  if(x.tipo==='ret')campos=`<div class="rpgrid">${rpNumT(k,'metros','Cabo retirado (m)',d,{req:true,dec:true})}${rpNumT(k,'ceo','CEO / CTO retiradas',d,{req:true})}${rpNumT(k,'equip','Equipamentos retirados',d,{req:true})}</div>`;
   if(x.tipo==='mel'){const pac=((rpPacDe(x)||{}).lpu)||[],its=d.v.itens||(d.v.itens=[]);
     campos=`<section class="rpsec"><h3>Serviços feitos <small class="muted">conta 0103</small></h3>${pac.length?`<button class="btn sm" data-act="rpTPac" data-id="${x.id}">📐 Trazer os ${pac.length} serviços do projeto</button>`:''}
      ${its.map((i,n)=>`<div class="rpit"><span><b>${esc(i.cod)}</b> ${esc(rpLpuIt(i.cod).desc)}</span><input class="inp" type="number" min="0" step="any" data-ch="rpTIt" data-k="${k}" data-i="${n}" value="${esc(i.qtd)}"><button class="btn sm" data-act="rpTItDel" data-k="${k}" data-i="${n}">×</button></div>`).join('')}
@@ -14936,7 +14936,7 @@ const rpDrK=k=>(ui.rpD||{})[k];
 function rpFaltaAp(x,d){const F=[],v=d.v;rpReqFotos(x,v).forEach(([t,lb,n])=>{const h=d.fotos.filter(f=>f.t===t).length;if(h<n)F.push(`${lb}: falta${n-h>1?'m':''} ${n-h} foto${n-h>1?'s':''}`)});if(!d.fotos.length&&!F.length)F.push('pelo menos 1 foto');if(!d.data)F.push('data');
   if(x.tipo==='prev'&&x.seg!=='sub'){const prod=['metros','postes','cord','plaq','sobra'].some(f=>rpN(v[f])>0);if(!prod)F.push('produção (um parcial sem produção não é aceito)');if(String(v.metros||'').includes('.')||String(v.metros||'').includes(','))F.push('metros inteiros');
     if(d.tipo==='final'&&x.metros){const tot=rpAps(x).filter(a=>a.st!=='rej'&&a.id!==d.refaz).reduce((s,a)=>s+rpN(a.v.metros),0)+rpN(v.metros);if(Math.abs(tot-x.metros)/x.metros>.2&&!String(v.just||'').trim())F.push('justificativa da metragem')}}
-  if(x.tipo==='ret'){if(v.metros===''||v.metros==null)F.push('metros retirados (pode ser 0)');if(v.ceo===''||v.ceo==null)F.push('CEO/CTO retiradas (pode ser 0)');if(d.tipo==='parcial'&&!(rpN(v.metros)>0||rpN(v.ceo)>0))F.push('produção no parcial')}
+  if(x.tipo==='ret'){if(v.metros===''||v.metros==null)F.push('metros retirados (pode ser 0)');if(v.ceo===''||v.ceo==null)F.push('CEO/CTO retiradas (pode ser 0)');if(v.equip===''||v.equip==null)F.push('equipamentos retirados (pode ser 0)');if(d.tipo==='parcial'&&!(rpN(v.metros)>0||rpN(v.ceo)>0||rpN(v.equip)>0))F.push('produção no parcial')}
   if(x.tipo==='mel'&&!(v.itens||[]).some(i=>rpN(i.qtd)>0))F.push('pelo menos 1 serviço com quantidade');
   if(x.tipo==='cia'&&!v.res)F.push('resultado');
   if(x.tipo==='prev'&&x.seg==='sub'){if(v.lat===''||v.lat==null)F.push('GPS da caixa');if(!v.cad)F.push('situação no cadastro');if(!v.abriu)F.push('se abriu a caixa');if(v.abriu==='nao'&&!v.motNao)F.push('motivo de não abrir');if(!v.conc)F.push('conclusão');
@@ -15135,7 +15135,7 @@ function rpGeoBaseHtml(){const arqs=rpGeoArqs(),I=RPG.imp,co=rpCo();
 
 /* ---- Nova rota › Traçado ---- */
 /* 04/11: vale para a preventiva aérea, a melhoria de rede e a retirada de cabo (RPG.t = formulário aberto) */
-const RPG_TN={prev:'Rota preventiva',mel:'Melhoria de rede',ret:'Retirada de cabo'};
+const RPG_TN={prev:'Rota preventiva',mel:'Melhoria de rede',ret:'Retirada'};
 const rpGeoF=()=>{const t=RPG.t||'prev',F=rpF(t);F.geo=F.geo||{a:'',b:'',A:null,B:null,clk:'a',res:null};if(!F.trm)F.trm=t==='prev'?(rpGeoArqs().length?'geo':'kmz'):(rpGeoArqs().length?'geo':'nao');return F};
 function rpTracado(t){RPG.t=t||'prev';const F=rpGeoF(),seg=`<div class="views rpseg rptrm">${[['geo','Pela base Geogrid (ponta A e B)'],RPG.t==='prev'?['kmz','Anexar KMZ pronto']:['nao','Sem traçado']].map(([k,n])=>`<button data-act="rpTrm" data-v="${k}" aria-current="${F.trm===k}">${n}</button>`).join('')}</div>`;
   return `<section class="rpsec"><h3>Traçado</h3>${seg}${F.trm==='kmz'?rpTracadoKmz():F.trm==='nao'?'<p class="muted">Sem traçado: a equipe usa o endereço e o link do local.</p>':rpGeoForm()}</section>`}
@@ -15416,7 +15416,7 @@ function rpTecTela(x){const j=x.jor||{},A=rpAps(x),c=x.cia||{},T=Date.now(),rj=A
   const cen=x.cen?[x.cen.dono&&'Duto: '+x.cen.dono,(x.cen.ops||[]).join(', ')].filter(Boolean).join(' · '):'';
   const faz=[tvLinhaB('Serviço',esc(x.servico||'')),tvLinhaB('Motivo',esc(x.motivo||'')),tvLinhaB('Tipo da notificação',esc(c.tipo||'')),tvLinhaB('Horário da companhia',esc(c.hora||'')),
     tvLinhaB('Clientes afetados',c.cli?c.cli+(c.cli>=3?' (massiva)':''):''),tvLinhaB('Protocolo',esc(c.prot||x.notif||''),(c.prot||x.notif)?`<button class="tvcp" data-act="tvCopiar" data-v="${esc(c.prot||x.notif)}" data-n="Protocolo" aria-label="Copiar protocolo">${TVI.copy}</button>`:''),
-    tvLinhaB('Metros previstos',x.metros?rpM(x.metros):''),tvLinhaB('Data-limite',x.lim?dBR(x.lim):''),tvLinhaB('Pontos no caminho',(x.pontos||[]).map(q=>esc(q.nome)).join(', ')),tvLinhaB('Cenário esperado',esc(cen)),
+    tvLinhaB('Metros previstos',x.metros?rpM(x.metros):''),tvLinhaB('Equipamentos previstos',x.tipo==='ret'&&x.equip?String(rpN(x.equip)):''),tvLinhaB('Data-limite',x.lim?dBR(x.lim):''),tvLinhaB('Pontos no caminho',(x.pontos||[]).map(q=>esc(q.nome)).join(', ')),tvLinhaB('Cenário esperado',esc(cen)),
     x.obs?`<div class="tobs"><b>Observação da gestão</b><span>${esc(x.obs)}</span></div>`:''].join('')+((k=>k?rpPacHtml(k,false):'')(rpPacDe(x)));
   /* local e rota */
   const map=x.lat&&x.lng?`https://www.google.com/maps/search/?api=1&query=${x.lat},${x.lng}`:x.end?`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.end+', '+x.cidade)}`:'';
@@ -15495,7 +15495,7 @@ function ffPdfFotos(doc,F,y,o){const m=o.m,W=o.W,H=o.H,fw=(W-2*m-6)/2,fh=fw*0.75
   return y}
 /* programadas: carimbo da Implantação + pergunta */
 Object.assign(CH,{rpFoto:async el=>{const fs=[...(el.files||[])],k=el.dataset.k,t=el.dataset.t,o=el.dataset.o,d=rpDrK(k),x=rpGet(k.split(':')[0]);
-  if(!d||!fs.length){el.value='';return}const fase=FF_FIX[t]||await fotoFasePergunta(fs);el.value='';if(!fase)return;
+  if(!d||!fs.length){el.value='';return}const semF=t==='rota'&&!!x&&x.tipo==='prev',fase=semF?'':(FF_FIX[t]||await fotoFasePergunta(fs));el.value='';if(!fase&&!semF)return;
   if(fs.length>1)toast('Enviando '+fs.length+' fotos…');FOTO_FASE=fase;
   try{for(const f of fs){try{const u=await reduzirFoto(f,{etq:x?x.cod:'RE',cam:o==='cam'});d.fotos.push({t,p:await rpFotoUp(x,u),o,em:Date.now(),fase})}catch(e){toast('Foto não foi enviada: '+((e&&e.message)||e),'bad')}}}
   finally{FOTO_FASE=null}
@@ -16312,7 +16312,7 @@ const rpLpuVal=L=>(L||[]).reduce((s,i)=>s+(+i.qtd||0)*(rpLpuIt(i.cod).valor||0),
 const reTerc=id=>!id||gTecV(id)!=='CLT';
 function rePrevDados(mes){const doMes=l=>l.status==='aprovada'&&aprovEm(l)&&mesBud(l)===mes,CH=G.lpus.filter(l=>rePrevL(l)&&!gLpuClt(l));
   const chAp=CH.filter(doMes),chPe=CH.filter(l=>l.status==='aguardando'||l.status==='ajuste');
-  const P=(typeof RP!=='undefined'&&RP.rows?rpProgs():[]).filter(x=>['prev','cia'].includes(x.tipo)&&x.status!=='canc');
+  const P=(typeof RP!=='undefined'&&RP.rows?rpProgs():[]).filter(x=>['prev','cia'].includes(x.tipo)&&x.status!=='canc'&&!(typeof rpC08==='function'&&rpC08(x)));
   /* 14/11: LPU enviada passa pela Aprovação de LPU (env.v2); aprovada conta no mês da aprovação; contrato fixo não tem LPU */
   const env=x=>x.lpu&&x.lpu.env,apOk=x=>env(x)&&(!x.lpu.env.v2||x.lpu.apr)&&!x.lpu.rep,apEm=x=>(x.lpu.apr&&x.lpu.apr.em)||x.lpu.env.em,semL=x=>typeof rpQuem==='function'&&rpQuem(x)==='nenhum';
   const pAp=P.filter(x=>!semL(x)&&apOk(x)&&mesDe(apEm(x))===mes&&reTerc(x.tec)),pPe=P.filter(x=>!semL(x)&&((!env(x)&&rpLpuPronta(x))||(env(x)&&x.lpu.env.v2&&!x.lpu.apr&&!x.lpu.rep))&&reTerc(x.tec)),clt=P.filter(x=>!semL(x)&&apOk(x)&&mesDe(apEm(x))===mes&&!reTerc(x.tec));
@@ -19231,7 +19231,7 @@ try{PERM_T.forEach(g=>{const walk=L=>(L||[]).forEach((n,i)=>{if(['a_gPlantApr','
 const RP_CT={prev:'0101',mel:'0103',ret:'0102',cia:'0101'};
 reLpusProg=function(){if(typeof RP==='undefined'||!RP.rows)return[];return rpProgs().filter(x=>['prev','cia','mel','ret'].includes(x.tipo)&&x.status!=='canc').map(x=>{const env=x.lpu&&x.lpu.env;if(!env&&!rpLpuPronta(x))return null;
   const it=((env?x.lpu.itens:rpLpuSug(x))||[]).map(i=>{const r0=rpLpuIt(i.cod),r=Object.assign({},(typeof itemOf==='function'&&itemOf(i.cod))||{},r0.desc&&r0.desc!==i.cod?r0:{valor:r0.valor});return{cod:i.cod,desc:r.desc||i.cod,classe:r.classe||'Sem classe',medida:r.medida||'',unit:+r.valor||0,qtd:+i.qtd||0}}).filter(i=>i.qtd);
-  const p=rpProg(x.tipo),org=x.tipo==='cia'?'Companhia elétrica':x.tipo==='mel'?'Melhoria de rede':x.tipo==='ret'?'Retirada de cabo':x.seg==='sub'?'Preventiva subterrânea':'Preventiva aérea',ct=(typeof LPU_CONTAS!=='undefined'&&LPU_CONTAS.find(c=>c.startsWith('3.1.1.2.05.'+RP_CT[x.tipo])))||p[3];
+  const p=rpProg(x.tipo),org=x.tipo==='cia'?'Companhia elétrica':x.tipo==='mel'?'Melhoria de rede':x.tipo==='ret'?'Retirada':x.seg==='sub'?'Preventiva subterrânea':'Preventiva aérea',ct=(typeof LPU_CONTAS!=='undefined'&&LPU_CONTAS.find(c=>c.startsWith('3.1.1.2.05.'+RP_CT[x.tipo])))||p[3];
   return{id:'rp:'+x.id,chamado:'rp:'+x.id,pom:x.cod,cliente:org+' · '+(x.cidade||''),etiqueta:'',tec:x.tec,status:env?'aprovada':'aguardando',total:it.reduce((s,i)=>s+i.unit*i.qtd,0),data:env?isoD(new Date(env.em)):(x.data||hoje()),itens:it,
     hist:env?[{acao:'Aprovada',por:env.por||'',em:env.em}]:[],categoria:org+' (programadas)',conta:x.tipo==='prev'||x.tipo==='cia'?RE_PREV:ct,_rp:1,_rpT:x.tipo}}).filter(Boolean)};
 FIN_AR.push(['rpr','RE Preventiva · Retirada','0102']);
@@ -19989,7 +19989,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>.eqtime{margin:0 0 14px}.eq
    - Programada sem técnico definido: a gestão envia, como antes.
    Banco: agenda_ajuste_81_preventiva_adm_empresa.sql (o administrador lê e grava as programadas dos funcionários dele;
    funcionário não envia LPU). */
-const RP_TPN={prev:'Preventiva',mel:'Melhoria',ret:'Retirada de cabo',cia:'Companhia elétrica'};
+const RP_TPN={prev:'Preventiva',mel:'Melhoria',ret:'Retirada',cia:'Companhia elétrica'};
 const rpLpuAdm=x=>!!x&&['prev','mel','ret','cia'].includes(x.tipo)&&rpLpuPronta(x)&&!(x.lpu&&x.lpu.env)&&rpQuem(x)==='adm';
 /* financeiro: sem LPU para contrato fixo; LPU do funcionário com o prestador (empresa) para a Gestão financeira do dono */
 {const _r=reLpusProg;reLpusProg=function(){const L=_r.apply(this,arguments)||[];return L.filter(l=>{const x=rpGet(String(l.id).slice(3));return !(x&&rpQuem(x)==='nenhum')}).map(l=>{const e=((S.cnpj||{})[l.tec]||{}).empresa;return e&&!l.prestador?Object.assign(l,{prestador:e}):l})}}
@@ -20127,7 +20127,7 @@ if(typeof RP_VIEWS!=='undefined')RP_VIEWS.gPlant=viewGPlant;
       apontamentos, LPU e ações; à direita a Linha do tempo com criação, despacho, aceite, deslocamento, chegada,
       apontamentos, conclusão e LPU, com os horários. Abre ao tocar no card (esteira, listas e agenda).
    2. Agenda das programadas no grupo Programadas, no layout da agenda do GTD/RE Corretiva/Transmissão (dia, semana, mês). */
-const RPA_TN={prev:'Preventiva',mel:'Melhoria',ret:'Retirada de cabo',cia:'Companhia elétrica'};
+const RPA_TN={prev:'Preventiva',mel:'Melhoria',ret:'Retirada',cia:'Companhia elétrica'};
 const rpTs=v=>{if(!v)return null;const n=typeof v==='number'?v:Date.parse(v);return isFinite(n)?n:null};
 function rpTimeline(x){const j=x.jor||{},H=x.hist||[],hEm=re=>{const h=H.find(y=>re.test(y.acao||''));return h?h.em:null},A=rpAps(x),L=x.lpu||{};
   const ev=[['Programada criada'+(x.por?' por '+x.por:''),rpTs(x.criado)||((H[0]||{}).em)||null],['Despachada'+(x.tec?' para '+rpTecN(x.tec):''),hEm(/^Despachad/)],['Aceita pelo técnico',j.aceite],
@@ -25097,7 +25097,8 @@ ACT.gerConta=el=>{const c=el.dataset.c||'',m=(ui.gpFim||hoje()).slice(0,7);gerVa
    Equipes (nova): equipe própria × terceiros, por técnico (com filtro) e por empresa terceira.
    Tempos de atendimento: quadros comparados com o período anterior e tabela "Por cidade".
    Só o GTD Manutenção muda; a RE Corretiva continua como está. */
-const gkOn=()=>ui.cat==='gtd'&&(ui.gArea||'gtd')==='gtd'&&!(typeof gTecPerfil==='function'&&gTecPerfil());
+const gkRe=()=>ui.cat==='gtd'&&ui.gArea==='re'&&!(typeof reLado==='function'&&reLado()==='prev');
+const gkOn=()=>ui.cat==='gtd'&&((ui.gArea||'gtd')==='gtd'||gkRe())&&!(typeof gTecPerfil==='function'&&gTecPerfil());
 const GK_SUB=[['geral','Visão geral'],['cham','Chamados'],['equipes','Equipes']];
 const gkSub=()=>GK_SUB.some(x=>x[0]===ui.gkSub)?ui.gkSub:'geral';
 try{TP.gtd.grupos.splice(1,0,['Cidade',r=>{const c=G.ch.find(x=>x.id===r.id)||{};return c.cidade?String(c.cidade).toLowerCase().replace(/(^|\s)\S/g,x=>x.toUpperCase()):'Sem cidade'},0])}catch(e){}
@@ -25295,17 +25296,19 @@ Object.keys(ACT).filter(k=>/Xlsx$/i.test(k)).forEach(k=>{const _x=ACT[k];ACT[k]=
    por grupo (Acompanhamento, Operação, Estoque...) que abre a lista das telas com o número de pendências e a estrela para fixar.
    Os fixados ficam à direita da barra. A barra fica no fluxo da página (nada fica por baixo dela); a lista fecha ao escolher.
    As seções do Painel de KPIs aparecem como abas dentro da página. Celular e técnicos continuam como antes. */
-/* por enquanto só na Implantação (teste); as outras áreas seguem com o menu lateral */
-const TN_AREAS=['impl'];
+/* 03/12: em todas as áreas da gestão */
+const TN_AREAS=['impl','gtd','fin','ger'];
 const tnOn=()=>!!ME&&NAV_GEST()&&TN_AREAS.includes(ui.cat)&&!navCel()&&!!NAVD&&ui.tab!=='semAcesso';
 const TN_AV={sino:'Avisos',conta:'Minha conta',logout:'Sair'};
 function tnArea(){try{const c=(arCats()||[]).find(a=>a.on);if(c)return {k:c.k,n:(AR_D[c.k]||[c.n])[0]}}catch(e){}return {k:ui.cat,n:CATN[ui.cat]||'Ferramenta de Gestão O&M'}}
+/* nome curto do grupo na barra (o nome completo fica no título da lista): "Capex · Instalação de rede" → "Capex" */
+const tnCurto=g=>{const c=String(g).replace(/\s*\(.*\)\s*$/,'');return c.length>22&&c.includes(' · ')?c.split(' · ')[0]:c};
 function tnHtml(){const o=NAVD,todas=navTodas(),grupos=[...new Set(o.vis.map(t=>o.GRP[t]))],gAt=o.GRP[ui.tab],A=tnArea(),dd=ui.tnDrop;
   const seta='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   let nav='';
   if(todas.length<=5)nav=o.vis.map(t=>`<button class="tng" data-act="navGo" data-t="${t}" aria-current="${t===ui.tab}">${esc(tabLabel(t))}${navBd(navNum(t))}</button>`).join('');
   else nav=grupos.map(g=>{const its=o.vis.filter(t=>o.GRP[t]===g),n=its.reduce((s,t)=>s+navNum(t),0),um=its.length===1&&!tnSubs(its[0]).length;
-    return `<div class="tngw"><button class="tng ${dd===g?'open':''}" ${um?`data-act="navGo" data-t="${its[0]}"`:`data-act="tnDrop" data-g="${esc(g)}" aria-haspopup="true" aria-expanded="${dd===g}"`} aria-current="${g===gAt}">${esc(g)}${n&&dd!==g?navBd(n):''}${um?'':seta}</button>${dd===g?tnDropHtml(g,its):''}</div>`}).join('');
+    return `<div class="tngw"><button class="tng ${dd===g?'open':''}" ${um?`data-act="navGo" data-t="${its[0]}"`:`data-act="tnDrop" data-g="${esc(g)}" aria-haspopup="true" aria-expanded="${dd===g}"`} aria-current="${g===gAt}" title="${esc(g)}">${esc(tnCurto(g))}${n&&dd!==g?navBd(n):''}${um?'':seta}</button>${dd===g?tnDropHtml(g,its):''}</div>`}).join('');
   const pins=todas.length>5?NAVS.pins.filter(t=>o.vis.includes(t)):[];
   const wb=$('whoBox'),cp=s=>{const b=wb&&wb.querySelector(s);return b?b.outerHTML:''};
   const ini=String(ME.nome||'?').trim().split(/\s+/).filter(Boolean),sig=((ini[0]||'?')[0]+(ini.length>1?ini[ini.length-1][0]:'')).toUpperCase();
@@ -25319,18 +25322,18 @@ const TN_SETA='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" strok
 const TN_SK=['pSec','gpSec','geoSub'];
 function tnChipsDe(t,mut){const sv={tab:ui.tab,pSec:ui.pSec,finSub:ui.finSub,gSec:ui.gSec,gFinSub:ui.gFinSub};let h='';try{ui.tab=t;if(mut)mut();h=navChips()||''}catch(e){h=''}finally{Object.assign(ui,sv)}
   const d=document.createElement('div');d.innerHTML=h;return d}
-const tnBtn=b=>{const D=b.dataset;return {a:D.act,v:D.v||'',s:D.s||'',n:(b.childNodes[0]&&b.childNodes[0].nodeType===3?b.childNodes[0].textContent:b.textContent).trim(),bd:b.querySelector('.nbadge,.nchn,em,b')?b.querySelector('.nbadge,.nchn,em,b').textContent.trim():''}};
+const tnBtn=b=>{const D=b.dataset;return {a:D.act,v:D.v||'',s:D.s||'',g:D.g||'',n:(b.childNodes[0]&&b.childNodes[0].nodeType===3?b.childNodes[0].textContent:b.textContent).trim(),bd:b.querySelector('.nbadge,.nchn,em,b')?b.querySelector('.nbadge,.nchn,em,b').textContent.trim():''}};
 const TN_SC={};
 function tnSubs(t){if(TN_SC[t]&&TN_SC[t].k===ui.tab+'|'+ui.pSec+'|'+ui.finSub)return TN_SC[t].L;
   const d=tnChipsDe(t),M=d.querySelector('.npchips:not(.sub)');const L=M?[...M.querySelectorAll('button[data-act]')].filter(b=>TN_SK.includes(b.dataset.act)).map(tnBtn):[];
   L.forEach(x=>{if(x.v!=='fin')return;const f=tnChipsDe(t,()=>{if(t==='painel')ui.pSec='fin';else ui.gSec='fin'}),S=f.querySelector('.npchips.sub');x.kids=[];
     if(S)[...S.children].forEach(c=>{if(c.matches('button[data-act]'))x.kids.push(tnBtn(c));else if(c.textContent.trim())x.kids.push({h:c.textContent.trim()})});
     /* separa Contrato LPU × Contrato fixo, como no menu lateral */
-    if(!x.kids.some(k=>k.h)&&x.kids.some(k=>/^cfi/.test(k.s))&&x.kids.some(k=>!/^cfi/.test(k.s))){const a=x.kids.filter(k=>!/^cfi/.test(k.s)),b=x.kids.filter(k=>/^cfi/.test(k.s));x.kids=[{h:'Contrato LPU'}].concat(a,[{h:'Contrato fixo'}],b)}
+    {const K=x.kids.filter(k=>!k.h),a=K.filter(k=>!/^cf/.test(k.s)),b=K.filter(k=>/^cf/.test(k.s));if(a.length&&b.length)x.kids=[{h:'Contrato LPU'}].concat(a,[{h:'Contrato fixo'}],b)}
     const na=navNum(t);if(na){x.bd=String(na);const ap=x.kids.find(k=>k.s==='aprov');if(ap)ap.bd=String(na)}});
   TN_SC[t]={k:ui.tab+'|'+ui.pSec+'|'+ui.finSub,L};return L}
-function tnSubOn(t,x){if(ui.tab!==t)return false;if(x.a==='geoSub')return geoSubAt()===x.s;if(x.a==='pSec')return (ui.pSec||'geral')===x.v&&(!x.kids&&x.v==='fin'?(ui.finSub||'budget')===x.s:true);if(x.a==='gpSec')return (ui.gSec||'geral')===x.v;return false}
-const tnSubBt=(t,x,cls)=>`<button class="${cls} ${tnSubOn(t,x)&&!x.kids?'on':''}" role="menuitem" data-act="tnGo" data-t="${t}" data-a="${x.a}" data-v="${esc(x.v)}" data-s="${esc(x.s)}"><span>${esc(x.n)}</span>${x.bd&&x.bd!=='0'?navBd(+x.bd||x.bd):''}</button>`;
+function tnSubOn(t,x){if(ui.tab!==t)return false;if(x.a==='geoSub')return geoSubAt()===x.s;if(x.a==='pSec')return (ui.pSec||'geral')===x.v&&(!x.kids&&x.v==='fin'?(ui.finSub||'budget')===x.s:true);if(x.a==='gpSec')return (ui.gSec||'geral')===x.v&&(!x.g||(ui.gkSub||'geral')===x.g);return false}
+const tnSubBt=(t,x,cls)=>`<button class="${cls} ${tnSubOn(t,x)&&!x.kids?'on':''}" role="menuitem" data-act="tnGo" data-t="${t}" data-a="${x.a}" data-v="${esc(x.v)}" data-s="${esc(x.s)}"${x.g?` data-g="${esc(x.g)}"`:''}><span>${esc(x.n)}</span>${x.bd&&x.bd!=='0'?navBd(+x.bd||x.bd):''}</button>`;
 /* 03/12 (opção A): tela com seções abre um painel em colunas, tudo visível (sem janela que abre para o lado);
    no grupo com várias telas, as seções aparecem logo abaixo da tela, recuadas */
 function tnCols(t,L){const C=[{h:'Indicadores',L:[]}];L.forEach(x=>{if(!x.kids||!x.kids.length){C[0].L.push(x);return}
@@ -25355,7 +25358,7 @@ const navIcSvg=ic=>`<span class="nic">${typeof _ni==='function'?_ni(ic):''}</spa
 {const _g=ACT.navGo;ACT.navGo=function(){ui.tnDrop=null;ui.tnSub=null;return _g.apply(this,arguments)}}
 Object.assign(ACT,{tnDrop:el=>{const g=el.dataset.g;ui.tnDrop=ui.tnDrop===g?null:g;ui.tnSub=null;tnPaint()},
   tnSub:el=>{const k=el.dataset.k;ui.tnSub=ui.tnSub===k?null:k;tnPaint()},
-  tnGo:el=>{const D=el.dataset,f={dataset:{v:D.v,s:D.s}};ui.tnDrop=null;ui.tnSub=null;if(ui.tab!==D.t)ACT.navGo({dataset:{t:D.t}});if(ACT[D.a])ACT[D.a](f);else render();scrollTo(0,0)},
+  tnGo:el=>{const D=el.dataset,f={dataset:Object.assign({v:D.v,s:D.s},D.g?{g:D.g}:{})};ui.tnDrop=null;ui.tnSub=null;if(ui.tab!==D.t)ACT.navGo({dataset:{t:D.t}});if(ACT[D.a])ACT[D.a](f);else render();scrollTo(0,0)},
   tnPin:el=>{const t=el.dataset.t,on=NAVS.pins.includes(t);NAVS.pins=on?NAVS.pins.filter(x=>x!==t):NAVS.pins.concat([t]);navGrava('pins',NAVS.pins);navNuvemSalvar();render();toast(on?'Tela tirada dos fixados.':'Tela fixada na barra.')}});
 /* fecha a lista sem remontar a tela (não tira o foco de campos) */
 function tnPaint(){const el=$('tnbar');if(!el||!tnOn())return;el.innerHTML=tnHtml();el.querySelectorAll('.tnic button').forEach(b=>{b.classList.remove('wbb');b.removeAttribute('data-l');const a=b.dataset.act;b.title=TN_AV[a==='avisos'?'sino':a]||b.title})}
@@ -25499,6 +25502,251 @@ function nfcfVerNf(root){(root||document).querySelectorAll('[data-act="f2Arq"]')
   b.insertAdjacentHTML('afterend',P.map((p,k)=>`<button class="${b.className}" data-act="f2Arq" data-p="${esc(p)}">${esc(t)} ${k+1}</button>`).join(''));b.remove()})}
 {const _r=render;render=function(){const o=_r.apply(this,arguments);try{nfcfVerNf()}catch(e){}return o}}
 {const _o=openModal;openModal=function(){const o=_o.apply(this,arguments);try{nfcfVerNf($('modal'))}catch(e){}return o}}
+
+/* ---------- 03/12: ajustes da reunião da Rede Externa (pacote 1) ----------
+   1. Implantação só aparece na barra de áreas para quem tem tela própria da Implantação (Agenda, Painel de KPIs, Base,
+      Kanban, Painel do dia…). Telas usadas também pela Rede Externa (Vistorias, Cadastro Geogrid, Estoque, Ausências,
+      Equipe técnica, Visão do técnico…) não fazem mais a Implantação aparecer para a supervisão da Rede Externa.
+   2. Atualização automática (tempo real / recarga) não fecha mais o "Ver RFO" aberto nem leva a tela de volta ao topo. */
+const IMPL_REAL=['painel','agenda','relat','base','prev','kanban','painelDia','cfgNoc','cfgSim'];
+function implReal(){try{if(ui.perfil==='coord')return true;return tabsDe().some(t=>IMPL_REAL.includes(t))}catch(e){return true}}
+{const _a=arCats;arCats=function(){const L=_a.apply(this,arguments);if(implReal())return L;const R=L.filter(a=>a.k!=='impl');if(R.length&&!R.some(a=>a.on))R[0].on=true;return R}}
+{const _r=render;render=function(){try{if(ME&&ui.cat==='impl'&&!gTecPerfil()&&NAV_GEST()&&!implReal()&&typeof areaVis==='function'){const V=areaVis();
+    if(V.length){ui.cat='gtd';if(!ui.gArea||!V.some(a=>a.k===ui.gArea))ui.gArea=V[0].k==='rep'?'re':V[0].k;if(!GTD_T.includes(ui.tab))ui.tab='gCham'}}}catch(e){}
+  return _r.apply(this,arguments)}}
+/* mantém "Ver RFO" aberto e a posição da tela quando ela se atualiza sozinha */
+let RF_UI=0;['click','keydown','input','change','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{RF_UI=Date.now()},true));
+function rfDetKey(d,i){const a=d.closest('[data-id]'),s=d.querySelector('summary');return (a?a.dataset.id:'')+'|'+(s?s.textContent.trim():'')+'|'+i}
+{const _r=render;render=function(){const m=document.querySelector('main')||document.body,tab=ui.tab,cat=ui.cat,sel=ui.gSel,y=window.scrollY,auto=Date.now()-RF_UI>1500;
+  const cnt={},abertos=new Set();m.querySelectorAll('details').forEach(d=>{const b=rfDetKey(d,'');cnt[b]=(cnt[b]||0)+1;if(d.open)abertos.add(rfDetKey(d,cnt[b]))});
+  const o=_r.apply(this,arguments);
+  try{if(ui.tab===tab&&ui.cat===cat){if(abertos.size){const c2={};(document.querySelector('main')||document.body).querySelectorAll('details').forEach(d=>{const b=rfDetKey(d,'');c2[b]=(c2[b]||0)+1;if(abertos.has(rfDetKey(d,c2[b])))d.open=true})}
+    if(auto&&ui.gSel===sel&&Math.abs(window.scrollY-y)>2)window.scrollTo(0,y)}}catch(e){}
+  return o}}
+
+/* ---------- 03/12: Cadastro GeoGrid da Rede Externa no layout da Implantação + pedir ajuste ao técnico ----------
+   1. Mesmo layout do Cadastro Geogrid da Implantação: indicadores (tocar filtra), filtros, busca por cliente, etiqueta,
+      O&M/protocolo, cidade ou técnico, lista à esquerda e o detalhe à direita.
+   2. "Pedir ajuste ao técnico": quando a localização da caixa nova veio errada (ex.: GPS pego longe do local por falta
+      de sinal), a supervisão escolhe as caixas e o motivo. O chamado volta para o técnico só para corrigir a
+      localização: no app aparece "Corrigir a localização da caixa", onde ele cola o link do Google Maps ou a coordenada,
+      ou usa o GPS. Corrigido, o cadastro volta para "Aguardando validação". O pedido fica no chamado (dados.geoAj) e
+      no registro do cadastro; os avisos (técnico e gestão) vêm do ajuste 105 no banco. */
+const RGEO_ST2=Object.assign({},RGEO_ST,{aj:['Ajuste pedido ao técnico','bad']});
+const regeoSt=it=>it.o==='ch'&&it.v&&it.v.geoAj&&it.st!=='cad'?'aj':it.st;
+const regeoDias=it=>{const d=String(it.dt||'').slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return null;return Math.max(0,Math.round((new Date(hoje()+'T12:00:00')-new Date(d+'T12:00:00'))/864e5))};
+const REGEO_PRAZO=3;
+const REGEO_FN={pend:x=>x.s!=='cad',aval:x=>x.s==='aval',aj:x=>x.s==='aj',val:x=>x.s==='val',atr:x=>x.s!=='cad'&&x.d!=null&&x.d>REGEO_PRAZO,cad:x=>x.s==='cad',okmes:x=>x.s==='cad'&&x.r&&x.r.cad&&isoD(new Date(x.r.cad.em)).slice(0,7)===hoje().slice(0,7),all:()=>true};
+const regeoBusca=it=>{const{o,v}=it;return normK([o==='ch'?v.cliente:'',v.etiqueta||'',o==='ch'?v.pom:v.cod,o==='ch'?v.pnoc:'',v.cidade||'',v.end||'',reOrigTec(o,v),o==='ch'?v.categoria:''].join(' '))};
+function regeoCxH(it){const{o,v}=it,cx=reCxNovas(o,v),fot=o==='ch'?(v.rfoFotos||[]):[],aj=(o==='ch'&&v.geoAj&&v.geoAj.cx)||[];
+  if(o!=='ch'){const q=reQ(reItens(o,v),RE_CX_COD);return `<div class="regcx"><b>${q} caixa(s) montada(s) na LPU</b><span>${reItens(o,v).filter(i=>RE_CX_COD.includes(i.cod)).map(i=>esc(i.cod+' · '+(rpLpuIt(i.cod).desc||'')+' × '+i.qtd)).join('<br>')}</span><span>${(v.pontos||[]).length?`${v.pontos.length} ponto(s) no traçado`:''}${v.kmz?' · KMZ da rota':''}</span></div>`}
+  return cx.map((x,i)=>{const F=fot.filter(f=>f.tipo==='cx:'+x.id),pa=aj.includes(x.id);return `<div class="regcx ${pa?'aj':''}"><b>Caixa nova ${i+1}${x.nome?' · '+esc(x.nome):''}${pa?' <span class="chip bad">ajuste pedido</span>':''}</b><span>${esc(x.tipo||'tipo não informado')}</span><span>${reMaps(x.lat,x.lng)}${x.acc?` <small class="muted">· precisão de ${esc(String(x.acc))} m</small>`:''}${x.llOrig?` <small class="muted">· ${esc(x.llOrig)}</small>`:''}</span>${F.length?`<span>${F.map((f,k)=>`<button class="btn sm" data-act="relVer" data-p="${esc(f.path)}">Foto ${k+1}${f.leg?' · '+esc(f.leg):''}</button>`).join(' ')}</span>`:''}</div>`}).join('')||'<p class="muted">Sem caixa nova no relatório.</p>'}
+function regeoDet(it){const{o,v,r,id}=it,s=it.s,st=RGEO_ST2[s],h=(r&&r.hist)||[],aj=o==='ch'&&v.geoAj;
+  const ac=[`<button class="btn sm" data-act="reGeoCopia" data-id="${id}">Copiar dados para o GeoGrid</button>`];
+  if(o==='ch'&&s!=='cad'&&s!=='aj'&&geoVal())ac.push(`<button class="btn sm" data-act="reGeoAj" data-id="${id}">Pedir ajuste ao técnico</button>`);
+  if(s==='aj'&&geoVal())ac.push(`<button class="btn sm" data-act="reGeoAjCanc" data-id="${id}">Cancelar o pedido de ajuste</button>`);
+  if(s==='aval'&&geoVal())ac.push(`<button class="btn sm primary" data-act="reGeoVal" data-id="${id}">Validar</button>`);
+  if(s==='val'&&geoCad())ac.push(`<button class="btn sm primary" data-act="reGeoCad" data-id="${id}">Cadastrado no GeoGrid</button>`);
+  if(s==='cad'&&geoCad())ac.push(`<button class="btn sm" data-act="reGeoCad" data-id="${id}" data-mais="1">Incluir evidência</button>`);
+  return `<article class="geodet"><div class="geodh"><div><h3>${reOrigTit(o,v)}</h3><small>${reOrigLoc(o,v)}</small></div><span class="chip ${st[1]}">${st[0]}</span></div>
+   <dl class="clidl"><div><dt>Técnico</dt><dd>${esc(reOrigTec(o,v)||'—')}</dd></div><div><dt>${o==='ch'?'RFO em':'Concluída em'}</dt><dd>${it.dt?dBR(String(it.dt).slice(0,10)):'—'}</dd></div>${o==='ch'?`<div><dt>Etiqueta</dt><dd>${esc(v.etiqueta||'—')}</dd></div><div><dt>Protocolo NOC</dt><dd>${esc(v.pnoc||'—')}</dd></div>`:''}<div><dt>Dias sem cadastro</dt><dd>${s==='cad'?'—':it.d==null?'—':it.d}</dd></div></dl>
+   ${aj?`<p class="geonote bad">Ajuste pedido por ${esc(aj.por||'—')} em ${rpDH(aj.em)}: ${esc(aj.motivo||'')}. Aguardando o técnico corrigir a localização.</p>`:''}
+   ${o==='ch'&&v.geoAjOk&&!aj?`<p class="geonote">Localização corrigida pelo técnico em ${rpDH(v.geoAjOk.em)}.</p>`:''}
+   <h4 class="clih">${o==='ch'?'Caixas novas':'Caixas montadas'}</h4>${regeoCxH(it)}
+   <div class="tools" style="margin-top:8px">${o==='ch'&&v.rfoPdf?`<button class="btn sm" data-act="relVer" data-p="${esc(typeof v.rfoPdf==='string'?v.rfoPdf:v.rfoPdf.path||'')}">Relatório do chamado (PDF)</button>`:''}${o==='rp'?`<button class="btn sm" data-act="rpAbrir" data-id="${v.id}">Detalhes da programada</button>`:''}</div>
+   ${r&&r.val&&r.val.obs?`<p class="geonote">Observação da validação: ${esc(r.val.obs)}</p>`:''}
+   ${r&&r.evid&&r.evid.length?`<div class="regev"><b>Evidências do cadastro</b> ${r.evid.map((p,k)=>`<button class="btn sm" data-act="relVer" data-p="${esc(p.path)}">${esc(p.nome||'Evidência '+(k+1))}</button>`).join(' ')}</div>`:''}
+   ${h.length?`<details class="reghist"><summary>Registro (${h.length})</summary>${h.map(x=>`<div><b>${esc(x.acao)}</b> · ${esc(x.por)} · ${rpDH(x.em)}${x.obs?` · ${esc(x.obs)}`:''}</div>`).join('')}</details>`:''}
+   <div class="geoact"><div class="tools" style="justify-content:flex-end;flex-wrap:wrap">${ac.join('')}</div></div></article>`}
+viewReGeo=function(){const e=regEstado(),top=`<div class="toolbar"><div><h2>Cadastro GeoGrid · Rede Externa</h2><p class="muted">Só o que teve <b>caixa nova</b> na rede: chamado com caixa adicionada no reparo ou programada com montagem de caixa (SEV0029 a SEV0032). Primeiro a supervisão ou um encarregado valida (ou pede ajuste ao técnico); depois o analista cadastra no GeoGrid.</p></div></div>`;
+  if(e)return `<section class="panel">${top}${e}</section>`;
+  const L=geoFila().filter(x=>!reGeoSoCad()||x.st!=='aval').map(x=>Object.assign(x,{s:regeoSt(x),d:regeoDias(x)}));
+  const f=REGEO_FN[ui.reGeoF]?ui.reGeoF:(ui.reGeoF='pend'),q=normK(ui.reGeoQ||''),cnt=k=>L.filter(REGEO_FN[k]).length;
+  const R=L.filter(x=>REGEO_FN[f](x)&&(!q||regeoBusca(x).includes(q))),x=R.find(r=>r.id===ui.reGeoSel)||R[0];
+  const kb=(k,l,c)=>{const n=cnt(k);return `<button type="button" class="kpi clikb ${n?c:'ok'} ${f===k?'on':''}" data-act="reGeoF" data-v="${k}" aria-pressed="${f===k}"><b>${n}</b><span>${l}</span></button>`};
+  const chips=[['pend','Pendentes'],['aval','Aguardando validação'],['aj','Ajuste com o técnico'],['val','Validados'],['cad','Cadastrados'],['all','Todos']].filter(c=>!reGeoSoCad()||!['aval','aj'].includes(c[0]));
+  const lista=R.map(r=>{const st=RGEO_ST2[r.s];return `<button class="geoi cli ${x&&r.id===x.id?'on':''}" data-act="reGeoSel" data-id="${esc(r.id)}"><span class="geoih"><b>${r.o==='ch'?esc(r.v.cliente||'Rede')+(r.v.etiqueta?' - '+esc(r.v.etiqueta):''):esc(rpProg(r.v.tipo)[1])+' · '+esc(r.v.cod)}</b>${r.s!=='cad'&&r.d!=null?`<span class="clid ${r.d>REGEO_PRAZO?'atr':'pend'}">${r.d===0?'hoje':r.d+(r.d===1?' dia':' dias')}</span>`:''}</span><small>${r.o==='ch'?esc(r.v.categoria||'Chamado')+' · OM '+esc(r.v.pom||''):''}${r.v.cidade?' · '+esc(r.v.cidade):''} · ${esc(reOrigTec(r.o,r.v)||'')}</small><span class="cliparts sm"><span class="chip ${st[1]}">${st[0]}</span></span></button>`}).join('')||'<p class="muted" style="padding:14px">Nada nesta situação.</p>';
+  return `<section class="panel">${top}
+   <div class="kpis clikp" role="group" aria-label="Filtrar pelos indicadores">${reGeoSoCad()?'':kb('aval','Aguardando validação','warn')+kb('aj','Ajuste com o técnico','bad')}${kb('val','Validados · aguardando cadastro','warn')}${kb('atr',`Mais de ${REGEO_PRAZO} dias sem cadastro`,'bad')}${kb('okmes','Cadastrados no mês','ok')}</div>
+   <div class="geobar"><div class="geochips">${chips.map(([k,n])=>`<button class="chip ${f===k?'go':''}" data-act="reGeoF" data-v="${k}" aria-pressed="${f===k}">${n} (${cnt(k)})</button>`).join('')}</div>
+    <input class="inp" type="search" id="reGeoQ" data-in="reGeoQ" placeholder="Cliente, etiqueta, O&amp;M, protocolo, cidade ou técnico" value="${esc(ui.reGeoQ||'')}" aria-label="Buscar"></div>
+   <div class="geocols"><div class="geolist">${lista}</div>${x?regeoDet(x):'<div class="geodet"><p class="muted">Escolha um item na lista.</p></div>'}</div></section>`};
+RP_VIEWS.reGeo=viewReGeo;
+Object.assign(IN,{reGeoQ:el=>{ui.reGeoQ=el.value;clearTimeout(window._rgq);window._rgq=setTimeout(()=>{render();const i=$('reGeoQ');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250)}});
+{const _f=ACT.reGeoF;ACT.reGeoF=function(el){ui.reGeoSel=null;return _f.apply(this,arguments)}}
+Object.assign(ACT,{reGeoSel:el=>{ui.reGeoSel=el.dataset.id;render()},
+  reGeoAj:el=>{const it=geoIt(el.dataset.id);if(!it||it.o!=='ch'||!geoVal())return semPerm();const cx=reCxNovas('ch',it.v);
+    openModal(`<h3>Pedir ajuste ao técnico</h3><p class="muted">${reOrigTit(it.o,it.v)} · ${reOrigLoc(it.o,it.v)} · ${esc(reOrigTec(it.o,it.v)||'')}</p>
+     <p>O chamado volta para o técnico só para corrigir a localização das caixas marcadas. No app ele pode colar o link do Google Maps, a coordenada ou usar o GPS.</p>
+     <div class="regajl">${cx.map((x,i)=>`<label class="regajc"><input type="checkbox" value="${esc(x.id)}" checked> <span><b>Caixa nova ${i+1}${x.nome?' · '+esc(x.nome):''}</b> · ${esc(x.tipo||'')} · ${x.lat&&x.lng?(+x.lat).toFixed(6)+', '+(+x.lng).toFixed(6):'sem coordenada'}</span></label>`).join('')}</div>
+     <label class="fld"><span>O que está errado</span><textarea class="inp" id="geoAjM" rows="3" placeholder="Ex.: coordenada a 2 km do local; parece ter sido pega na base"></textarea></label>
+     <div class="actions"><button class="btn" data-act="close">Voltar</button><button class="btn primary" data-act="reGeoAjOk" data-id="${it.id}">Pedir ajuste</button></div>`)},
+  reGeoAjOk:async el=>{const it=geoIt(el.dataset.id);if(!it)return;const cx=[...document.querySelectorAll('#modal .regajc input:checked')].map(i=>i.value),m=$('geoAjM').value.trim();
+    if(!cx.length){toast('Marque pelo menos uma caixa.','bad');return}if(!m){toast('Escreva o que está errado.','bad');return}
+    el.disabled=true;const aj={cx,motivo:m,por:meNome(),em:Date.now()};
+    await gAcao(it.v.id,c=>{c.geoAj=aj;delete c.geoAjOk;gHist(c,'Pedido de ajuste da localização da caixa (Cadastro GeoGrid): '+m)},'Pedido enviado. O técnico corrige a localização pelo app.');
+    const r=it.r||{id:it.id,tipo:'geo',origem:it.o,ref:it.v.id,hist:[],evid:[]};r.status='aval';delete r.val;regH(r,'Ajuste pedido ao técnico',m);await regSalvar(r);closeModal();render()},
+  reGeoAjCanc:async el=>{const it=geoIt(el.dataset.id);if(!it||!geoVal())return semPerm();await gAcao(it.v.id,c=>{delete c.geoAj;gHist(c,'Pedido de ajuste da localização cancelado')},'Pedido de ajuste cancelado.');
+    if(it.r){regH(it.r,'Pedido de ajuste cancelado');await regSalvar(it.r)}render()}});
+/* técnico: "Corrigir a localização da caixa" no topo da lista de chamados */
+const geoAjMeus=()=>(G.ch||[]).filter(c=>c.tec===ui.tec&&c.geoAj&&c.status!=='cancelado');
+function geoAjHtml(){const L=geoAjMeus();if(!L.length)return '';
+  return `<section class="geoajt"><h3>Corrigir a localização da caixa <span class="chip bad">${L.length}</span></h3>${L.map(c=>`<article class="geoajc"><b>${esc(c.cliente||'Rede')} · O&amp;M ${esc(c.pom||'')}</b><small>${esc(c.cidade||'')} · pedido por ${esc(c.geoAj.por||'—')}: ${esc(c.geoAj.motivo||'')}</small><button class="bigbtn" data-act="geoAjAbre" data-id="${c.id}">Corrigir a localização</button></article>`).join('')}</section>`}
+{const _v=viewCampo;viewCampo=function(){const h=_v.apply(this,arguments);if(ui.campoSel||ui.gSel||ui.rpT||ui.lpuTela||ui.rf)return h;let g='';try{g=geoAjHtml()}catch(e){}if(!g)return h;const i=h.indexOf('<div class="views');return i>=0?h.slice(0,i)+g+h.slice(i):g+h}}
+const geoLL=t=>{const s=String(t||'').trim();if(!s)return null;const k=(typeof coordOf==='function'&&coordOf(s))||null;if(k&&Math.abs(k[0])<=90&&Math.abs(k[1])<=180)return k;
+  const m=s.match(/[@=!](-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/)||s.match(/!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/);return m?[+m[1],+m[2]]:null};
+Object.assign(ACT,{geoAjAbre:el=>{const c=G.ch.find(x=>x.id===el.dataset.id);if(!c||!c.geoAj)return;const cx=((c.rfo&&c.rfo.cx)||[]).filter(x=>(c.geoAj.cx||[]).includes(x.id));ui.geoAjT={};
+    openModal(`<h3>Corrigir a localização da caixa</h3><p class="muted">${esc(c.cliente||'Rede')} · O&amp;M ${esc(c.pom||'')} · ${esc(c.cidade||'')}</p><div class="result warn" style="margin:8px 0">${esc(c.geoAj.motivo||'')}</div>
+     <p>Para cada caixa, cole o link do Google Maps (ou a coordenada) do lugar exato da caixa, ou use o GPS estando ao lado dela.</p>
+     ${cx.map((x,i)=>`<div class="geoajx"><b>${esc(x.nome||'Caixa '+(i+1))} · ${esc(x.tipo||'')}</b><small class="muted">Hoje: ${x.lat&&x.lng?(+x.lat).toFixed(6)+', '+(+x.lng).toFixed(6):'sem coordenada'}</small>
+       <input class="inp" id="geoAjI_${esc(x.id)}" data-in="geoAjLL" data-cx="${esc(x.id)}" placeholder="Link do Google Maps ou -22.97060, -46.99640"><div class="tools"><button type="button" class="btn sm" data-act="geoAjGps" data-cx="${esc(x.id)}">Usar o GPS aqui</button><span class="muted" id="geoAjS_${esc(x.id)}"></span></div></div>`).join('')}
+     <div class="actions"><button class="btn" data-act="close">Voltar</button><button class="btn primary" data-act="geoAjOk" data-id="${c.id}">Enviar a localização corrigida</button></div>`)},
+  geoAjGps:el=>{const k=el.dataset.cx;if(!navigator.geolocation){toast('GPS indisponível neste aparelho. Cole o link ou a coordenada.','bad');return}el.disabled=true;
+    navigator.geolocation.getCurrentPosition(p=>{el.disabled=false;const v=p.coords.latitude.toFixed(6)+', '+p.coords.longitude.toFixed(6),i=$('geoAjI_'+k);if(i)i.value=v;ui.geoAjT[k]={ll:[p.coords.latitude,p.coords.longitude],acc:Math.round(p.coords.accuracy||0),o:'GPS'};const s=$('geoAjS_'+k);if(s)s.textContent='GPS · precisão de '+Math.round(p.coords.accuracy||0)+' m'},
+      e=>{el.disabled=false;toast('Não foi possível pegar o GPS. Cole o link ou a coordenada.','bad')},{enableHighAccuracy:true,timeout:20000,maximumAge:0})},
+  geoAjOk:async el=>{const c=G.ch.find(x=>x.id===el.dataset.id);if(!c||!c.geoAj)return;const ids=c.geoAj.cx||[],T={};
+    for(const k of ids){const g=ui.geoAjT&&ui.geoAjT[k],i=$('geoAjI_'+k),ll=g&&i&&i.value===g.ll[0].toFixed(6)+', '+g.ll[1].toFixed(6)?g.ll:geoLL(i&&i.value);
+      if(!ll){toast('Informe a localização de todas as caixas (link do Google Maps, coordenada ou GPS).','bad');return}T[k]={lat:ll[0],lng:ll[1],acc:g&&g.ll===ll?g.acc:'',o:g&&g.ll===ll?'GPS':'link ou coordenada'}}
+    el.disabled=true;await gAcao(c.id,x=>{((x.rfo&&x.rfo.cx)||[]).forEach(b=>{const t=T[b.id];if(!t)return;b.llAnt=b.lat&&b.lng?(+b.lat).toFixed(6)+', '+(+b.lng).toFixed(6):'';b.lat=String(t.lat);b.lng=String(t.lng);b.acc=t.acc;b.llOrig='corrigida pelo técnico ('+t.o+')'});
+      x.geoAjOk={em:Date.now(),por:meNome(),cx:ids};delete x.geoAj;gHist(x,'Localização da caixa corrigida pelo técnico ('+ids.length+' caixa(s))')},'Localização enviada. A supervisão vai conferir.');closeModal();render()}});
+Object.assign(IN,{geoAjLL:el=>{const k=el.dataset.cx,ll=geoLL(el.value),s=$('geoAjS_'+k);if(s)s.textContent=el.value.trim()?(ll?'Lido: '+ll[0].toFixed(6)+', '+ll[1].toFixed(6):'Não consegui ler esse link. Abra o local no Google Maps e copie o link completo, ou cole a coordenada.'):''}});
+document.head.insertAdjacentHTML('beforeend',`<style>
+.regcx.aj{border-left-color:#c0392b}.geoajt{border:1px solid #f0b4a8;background:#fff5f2;border-radius:14px;padding:12px 14px;margin:0 0 14px;display:flex;flex-direction:column;gap:10px}
+.geoajt h3{margin:0;font-size:16px;display:flex;gap:8px;align-items:center}.geoajc{display:flex;flex-direction:column;gap:4px}.geoajx{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0}
+.regajl{display:flex;flex-direction:column;gap:6px;margin:8px 0}.regajc{display:flex;gap:8px;align-items:flex-start;font-size:14px}.geonote.bad{color:#9b2c1f}
+@media(prefers-color-scheme:dark){.geoajt{background:color-mix(in srgb,#c0392b 14%,transparent);border-color:color-mix(in srgb,#c0392b 40%,transparent)}}
+</style>`);
+
+/* ---------- 03/12: Material usado (Rede Externa Corretiva e Preventiva) ----------
+   Campo opcional no relatório do chamado da Corretiva (bloco "Material usado") e no apontamento das programadas da
+   Preventiva (preventiva, melhoria, retirada e companhia elétrica): o técnico pesquisa no estoque dele (Estoque da
+   ferramenta: bolsão + V-Task) e informa a quantidade. Não entra no RFO nem no relatório: fica para o técnico conferir
+   e lançar no V-Task, e para a gestão conferir (aparece no chamado e na revisão da programada).
+   Guardado em R.matUs (relatório do chamado → c.rfo.matUs) e em d.v.matUs (apontamento da programada). */
+function muEstoque(){if(typeof EST==='undefined')return null;if(!EST.meu&&typeof meuDoc==='function'&&meuDoc()&&typeof estCarregar==='function')
+  estCarregar('meu',async()=>{EST.meu=await todas(()=>sb.from('estoque').select('*').eq('cnpj',meuDoc()).order('descricao_material'))});
+  return EST.meu?EST.meu.filter(r=>(+r.qtd_bolsao||0)+(+r.qtd_elleven||0)!==0):null}
+const muObj=k=>{if(k.startsWith('g:')){const R=(ui.gRfo||{})[k.slice(2)];return R}const d=rpDrK(k.slice(3));return d&&d.v};
+const muLista=o=>o?(o.matUs||(o.matUs=[])):[];
+function muHtml(k){const o=muObj(k),L=muLista(o),E=muEstoque(),q=normK(((ui.muQ||{})[k])||''),un=r=>esc(r.unidade||'');
+  const sug=q&&E?E.filter(r=>!L.some(i=>i.cod===r.codigo_material)&&normK(r.codigo_material+' '+r.descricao_material).includes(q)).slice(0,8):[];
+  return `<div class="musec"><p class="muted" style="margin:0 0 6px;font-size:13px">Opcional. Não entra no RFO nem no relatório: fica para você conferir e lançar no V-Task.</p>
+   ${L.map((i,n)=>`<div class="muit"><span><b>${esc(i.desc||i.cod)}</b><small>${esc(i.cod)}${i.tem!=null?` · você tem ${Number(i.tem).toLocaleString('pt-BR')} ${esc(i.un||'')}`:''}</small></span><input class="inp" type="number" min="0" step="any" inputmode="decimal" data-in="muQtd" data-k="${esc(k)}" data-i="${n}" value="${esc(i.qtd??'')}" placeholder="Qtd" aria-label="Quantidade de ${esc(i.desc||i.cod)}"><em>${esc(i.un||'')}</em><button type="button" class="btn sm" data-act="muDel" data-k="${esc(k)}" data-i="${n}" aria-label="Tirar ${esc(i.desc||i.cod)}">✕</button></div>`).join('')}
+   <input class="inp" type="search" id="muQ_${esc(k).replace(/[^\w-]/g,'_')}" data-in="muQ" data-k="${esc(k)}" placeholder="${E?'Buscar no seu estoque: código ou material':'Carregando o seu estoque…'}" value="${esc(((ui.muQ||{})[k])||'')}" aria-label="Buscar material no seu estoque">
+   ${sug.length?`<div class="musug">${sug.map(r=>`<button type="button" data-act="muAdd" data-k="${esc(k)}" data-c="${esc(r.codigo_material)}"><b>${esc(r.descricao_material)}</b><small>${esc(r.codigo_material)} · você tem ${((+r.qtd_bolsao||0)+(+r.qtd_elleven||0)).toLocaleString('pt-BR')} ${un(r)}</small></button>`).join('')}</div>`:q&&E?'<p class="muted" style="font-size:13px">Nada no seu estoque com esse nome. <button type="button" class="linkbtn" data-act="muLivre" data-k="'+esc(k)+'">Incluir assim mesmo</button></p>':''}</div>`}
+const muResumo=L=>(L||[]).filter(i=>String(i.qtd??'').trim()!=='').map(i=>`${Number(i.qtd).toLocaleString('pt-BR')} ${i.un||''} ${i.desc||i.cod}`.replace(/\s+/g,' ').trim()).join(' · ');
+const muRe=k=>{const id='muQ_'+k.replace(/[^\w-]/g,'_');render();const i=$(id);if(i){i.focus();try{i.setSelectionRange(i.value.length,i.value.length)}catch(e){}}};
+Object.assign(ACT,{muAdd:el=>{const k=el.dataset.k,o=muObj(k),E=muEstoque()||[],r=E.find(x=>x.codigo_material===el.dataset.c);if(!o||!r)return;
+    muLista(o).push({cod:r.codigo_material,desc:r.descricao_material,un:r.unidade||'',qtd:'',tem:(+r.qtd_bolsao||0)+(+r.qtd_elleven||0)});(ui.muQ=ui.muQ||{})[k]='';render()},
+  muLivre:el=>{const k=el.dataset.k,o=muObj(k),t=((ui.muQ||{})[k]||'').trim();if(!o||!t)return;muLista(o).push({cod:'',desc:t,un:'',qtd:''});ui.muQ[k]='';render()},
+  muDel:el=>{const o=muObj(el.dataset.k);if(!o)return;muLista(o).splice(+el.dataset.i,1);render()}});
+Object.assign(IN,{muQ:el=>{const k=el.dataset.k;(ui.muQ=ui.muQ||{})[k]=el.value;clearTimeout(window._muq);window._muq=setTimeout(()=>muRe(k),200)},
+  muQtd:el=>{const o=muObj(el.dataset.k);if(!o)return;const i=muLista(o)[+el.dataset.i];if(i)i.qtd=el.value}});
+/* Corretiva: bloco 6 do relatório do chamado */
+{const _b=reBlocos;reBlocos=function(c,R){const B=_b.apply(this,arguments);if(R&&R.desfecho&&R.desfecho!=='Improdutivo'){const r=muResumo(R.matUs);B.push({k:6,t:'Material usado',r:r||'opcional · do seu estoque',ok:true})}return B}}
+{const _c=reCorpo;reCorpo=function(c,R,k){if(k===6)return muHtml('g:'+c.id);return _c.apply(this,arguments)}}
+/* Preventiva: no apontamento, antes das fotos */
+{const _f=rpTecForm;rpTecForm=function(x){const h=_f.apply(this,arguments);try{const k='rp:'+rpDk(x),i=h.indexOf('<h3 class="rph3">Fotos</h3>');if(i<0)return h;
+  return h.slice(0,i)+`<details class="rpsub musub" ${muLista(muObj(k)).length?'open':''}><summary>Material usado <small class="muted">opcional · do seu estoque</small></summary>${muHtml(k)}</details>`+h.slice(i)}catch(e){return h}}}
+/* gestão: o material aparece no chamado (fora do RFO) e na revisão da programada */
+{const _e=eqChamado;eqChamado=function(c){const r=_e.apply(this,arguments);try{const t=muResumo(c&&c.rfo&&c.rfo.matUs),m=$('modal');if(t&&m&&!m.querySelector('.mugest')){const d=m.querySelector('details');const h=`<div class="mugest rpbox" style="margin-top:10px"><b>Material usado (informado pelo técnico, fora do RFO)</b><br>${esc(t)}</div>`;if(d)d.insertAdjacentHTML('afterend',h);else m.querySelector('.modal-box,div')?.insertAdjacentHTML('beforeend',h)}}catch(e){}return r}}
+if(typeof rpApResumo==='function'){const _r=rpApResumo;rpApResumo=function(x,a){const h=_r.apply(this,arguments);const t=muResumo(a&&a.v&&a.v.matUs);return t?h+` · Material: ${esc(t)}`:h}}
+document.head.insertAdjacentHTML('beforeend',`<style>
+.musec{display:flex;flex-direction:column;gap:8px}.muit{display:grid;grid-template-columns:1fr 90px auto auto;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--surface)}
+.muit span{display:flex;flex-direction:column;min-width:0}.muit small{color:var(--muted);font-size:12px}.muit em{font-style:normal;color:var(--muted);font-size:13px}
+.musug{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden}.musug button{all:unset;cursor:pointer;padding:8px 12px;display:flex;flex-direction:column;border-bottom:1px solid var(--line)}.musug button:last-child{border-bottom:0}.musug button:hover{background:var(--bg)}.musug small{color:var(--muted);font-size:12px}
+.musub summary{cursor:pointer;font-weight:700;padding:6px 0}
+</style>`);
+
+/* ---------- 03/12: conta contábil no despacho da Preventiva ----------
+   Ao despachar uma programada de preventiva, a gestão escolhe a conta: Serviços preventivos (0101, padrão) ou
+   Manutenção de rede (0008). Com 0008 a LPU continua na fila de Aprovação de LPU da RE Preventiva (quem aprova é a
+   preventiva), mas conta no budget da RE Corretiva (0008) e no financeiro como RE Corretiva; sai do budget da preventiva.
+   Guardado em x.conta ('0008'; vazio = 0101). */
+const rpC08=x=>!!x&&x.tipo==='prev'&&x.conta==='0008';
+const RP_C08_CT=()=>(typeof LPU_CONTAS!=='undefined'&&LPU_CONTAS.find(c=>c.startsWith('3.1.1.2.05.0008')))||'3.1.1.2.05.0008 - Manutenção de rede';
+const rpContaTx=x=>rpC08(x)?'3.1.1.2.05.0008 · Manutenção de rede (aprovação na Preventiva)':'3.1.1.2.05.0101 · Serviços preventivos';
+function rpContaSel(x){if(!x||x.tipo!=='prev')return '';const c=rpC08(x)?'0008':'0101';
+  return `<fieldset class="fld rpcta"><legend>Conta contábil *</legend>
+   <label class="rpcto"><input type="radio" name="rpDConta" value="0101" ${c==='0101'?'checked':''}><span><b>0101 · Serviços preventivos</b><small>Padrão da preventiva. Conta no budget da RE Preventiva.</small></span></label>
+   <label class="rpcto"><input type="radio" name="rpDConta" value="0008" ${c==='0008'?'checked':''}><span><b>0008 · Manutenção de rede</b><small>A LPU é aprovada na Preventiva, mas conta no budget da RE Corretiva.</small></span></label></fieldset>`}
+{const _d=ACT.rpDesp;ACT.rpDesp=function(el){const r=_d.apply(this,arguments);try{const x=rpGet(el.dataset.id),m=$('modal'),f=m&&m.querySelector('#rpDTec');if(x&&f&&!m.querySelector('.rpcta'))f.closest('label').insertAdjacentHTML('afterend',rpContaSel(x))}catch(e){}return r}}
+{const _o=ACT.rpDespOk;ACT.rpDespOk=async function(el){const x=rpGet(el.dataset.id),r=document.querySelector('#modal input[name="rpDConta"]:checked');
+  if(x&&r&&($('rpDTec')||{}).value){const v=r.value==='0008'?'0008':'';if((x.conta||'')!==v){const ant=x.conta;if(v)x.conta=v;else delete x.conta;if(ant!==undefined||v)rpH(x,'Conta contábil: '+(v?'0008 · Manutenção de rede':'0101 · Serviços preventivos'))}}
+  return _o.apply(this,arguments)}}
+/* LPU da programada: conta 0008, marcada para o budget e o financeiro da Corretiva */
+{const _r=reLpusProg;reLpusProg=function(){return(_r.apply(this,arguments)||[]).map(l=>{const x=rpGet(String(l.id).slice(3));if(!rpC08(x))return l;
+  return Object.assign({},l,{conta:RP_C08_CT(),_c08:1,categoria:'Preventiva (programadas) · conta 0008'})})}}
+{const _f=finAreaL;finAreaL=function(l){if(l&&l._c08)return 're';return _f.apply(this,arguments)}}
+/* budget da RE Corretiva: inclui as programadas da preventiva lançadas na 0008 */
+{const _b=gFinBudget;gFinBudget=function(){if(!(typeof reAt==='function'&&reAt())||(typeof reLadoP==='function'&&reLadoP()))return _b.apply(this,arguments);
+  const all=G.lpus,X=(reLpusProg()||[]).filter(l=>l._c08);if(!X.length)return _b.apply(this,arguments);const F=all.concat(X);G.lpus=F;let h;try{h=_b.apply(this,arguments)}finally{if(G.lpus===F)G.lpus=all}
+  return h.replace(/(<h3>Budget de mão de obra terceirizada[^<]*<\/h3><span class="muted">)([^<]*)/,'$1$2 · inclui as programadas da preventiva despachadas na conta 0008')}}
+document.head.insertAdjacentHTML('beforeend',`<style>
+.rpcta{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:10px 0;display:flex;flex-direction:column;gap:6px}.rpcta legend{font-weight:700;padding:0 4px;font-size:13px}
+.rpcto{display:flex;gap:10px;align-items:flex-start;cursor:pointer;padding:4px 0}.rpcto span{display:flex;flex-direction:column}.rpcto small{color:var(--muted);font-size:12px}.rpcto input{margin-top:4px}
+.rpc08{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;background:var(--warn-bg,#fff3d6);color:var(--warn-ink,#7a5200);margin-left:6px}
+</style>`);
+
+/* ---------- 03/12: Esteira da Preventiva no layout dos Chamados (kanban) ----------
+   Colunas iguais às do chamado, sem a etapa de validação (a programada não passa pelo NOC):
+   Não despachadas › Despachadas (aguardando aceite) › Aceitas (antes de sair) › Em deslocamento › No local › Encerradas (7 dias).
+   Tudo que está planejado sem despacho (inclusive o que foi importado: notificações da companhia elétrica, planilhas)
+   fica em "Não despachadas". O Quadro de KPIs continua em cima e filtra as colunas.
+   Agenda do dia: as atividades do dia vêm primeiro (despachadas e em campo no topo); as planejadas atrasadas de dias
+   anteriores ficam numa seção recolhida no fim, e as atrasadas que já estão com o técnico continuam visíveis. */
+const RP_KB=[['nd','Não despachadas','Aguardando a gestão escolher o técnico'],['desp','Despachadas','Aguardando o aceite do técnico'],['ac','Aceitas','Aceita pelo técnico, antes de sair'],
+  ['desl','Em deslocamento','Técnico a caminho'],['loc','No local','Chegou e está apontando'],['enc','Encerradas · 7 dias','Concluídas nos últimos 7 dias']];
+function rpKbCol(x){if(!x||x.status==='canc')return null;const j=x.jor||{},A=rpAps(x);if(x.status==='plan')return 'nd';
+  if(x.status==='desp'){if(A.length||j.chegada)return 'loc';if(j.desloc)return 'desl';if(j.aceite)return 'ac';return 'desp'}
+  if(x.status==='campo')return 'loc';if(x.status==='concl')return Date.now()-rpUltEm(x)<=7*864e5?'enc':null;return null}
+viewRpEst=function(){const e=rpEstado();const F=ui.rpEF||(ui.rpEF={p:'all',q:'',v:'quadro'});F.cid=F.cid||'';F.tec=F.tec||'';
+  const T=hoje(),clk=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  const sw=`<div class="views" style="margin:0">${[['quadro','Quadro'],['tempo','Linha do tempo']].map(([k,n])=>`<button data-act="rpEV" data-v="${k}" aria-current="${F.v===k}">${n}</button>`).join('')}</div>`;
+  const top=`<div class="toolbar"><div><h2>Esteira das programadas</h2><p class="muted">${DSEM[new Date(T+'T12:00:00').getDay()]}, ${dBR(T)} · Preventiva, Melhoria, Retirada e Companhia elétrica. Toque na atividade para despachar e acompanhar.</p></div><div style="display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap">${sw}<div class="pdclk"><b>${clk}</b><small>Atualiza sozinho</small></div></div></div>`;
+  if(e)return top+e;
+  const base=rpProgs().filter(x=>rpKbCol(x));
+  const tipoOk=x=>F.p==='all'||x.tipo===F.p,cidOk=x=>!F.cid||x.cidade===F.cid,tecOk=x=>!F.tec||x.tec===F.tec,qOk=x=>rpQ(F.q,x.cod,x.cidade,x.end,x.servico,rpTecN(x.tec),rpDet(x));
+  const L=base.filter(x=>tipoOk(x)&&cidOk(x)&&tecOk(x)&&qOk(x));
+  if(F.v==='tempo')return `${top}${rpEstFil(F,base,L)}<section class="panel" style="margin-top:12px">${rpTempo(rpProgs().filter(x=>tipoOk(x)&&cidOk(x)&&tecOk(x)&&qOk(x)))}</section>`;
+  const K=[['','Programadas',''],['nd','Não despachadas',''],['tec','Com o técnico',''],['loc','No local','warn'],['atr','Atrasadas','bad'],['enc','Encerradas · 7 dias','ok']];
+  const kf=K.some(k=>k[0]===ui.rpKF)?ui.rpKF:'',kOk=k=>x=>k==='atr'?rpAtras(x):k==='tec'?['desp','ac','desl'].includes(rpKbCol(x)):rpKbCol(x)===k;
+  const peso=x=>(rpRejN(x)?0:rpAtras(x)?1:2),ord=C=>C.sort((a,b)=>peso(a)-peso(b)||String(a.lim||a.data).localeCompare(String(b.lim||b.data))||String(a.cod).localeCompare(String(b.cod)));
+  const kp=`<div class="kpis pdk7" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))" role="group" aria-label="Filtrar as programadas">${K.map(([k,l,c])=>`<button type="button" class="kpi kbtn ${c}" data-act="rpKF" data-v="${k}" aria-pressed="${kf===k}"><b>${k?L.filter(kOk(k)).length:L.length}</b><span>${l}</span></button>`).join('')}</div>`;
+  const LK=kf?L.filter(kOk(kf)):L;
+  const kb=`<div class="kbwrap"><div class="kb rpkb rpkb6">${RP_KB.map(([k,n,aj])=>{const C=ord(LK.filter(x=>rpKbCol(x)===k));return `<section class="gkcol" aria-label="${n}"><div class="kcolh"><h3>${n}</h3><b>${C.length}</b></div><small class="muted">${aj}</small>${C.map(rpCard).join('')||'<span class="muted kvz">Nenhuma atividade.</span>'}</section>`}).join('')}</div></div>`;
+  return `${top}${kp}${rpEstFil(F,base,L)}${kf?`<p class="muted" style="margin:8px 0">Mostrando: <b>${esc(K.find(k=>k[0]===kf)[1])}</b> · <button type="button" class="linkbtn" data-act="rpKF" data-v="">Mostrar todas</button></p>`:''}${kb}`};
+RP_VIEWS.rpEst=typeof rpDetWrap==='function'?rpDetWrap(viewRpEst):viewRpEst;
+/* Agenda do dia: o dia primeiro; atrasadas planejadas recolhidas no fim */
+{const _v=viewRpAg;viewRpAg=function(){const v=ui.rpaView||'semana',D=ui.rpaDia||hoje(),T=hoje();if(v!=='dia')return _v.apply(this,arguments);
+  const h=_v.apply(this,arguments);if(D!==T)return h;
+  const atr=rpProgs().filter(x=>rpaFilt(x)&&rpAtras(x)&&x.data<T);if(!atr.length)return h;
+  const i=h.indexOf('<div class="agdh2" style="margin-top:0">Atrasadas de dias anteriores'),j=h.indexOf(`<div class="agdh2">${dBR(D)}</div>`,i);if(i<0||j<0)return h;
+  const comTec=atr.filter(x=>x.status!=='plan'),pl=atr.filter(x=>x.status==='plan');
+  const ordD=L=>L.sort((a,b)=>({campo:0,desp:1,plan:2,concl:3}[a.status]??4)-({campo:0,desp:1,plan:2,concl:3}[b.status]??4));
+  const doDia=rpaDoDia(D),hoj=rpaGrid(ordD(doDia.slice()))||'<p class="muted pad">Nenhuma programada nesta data.</p>';
+  const k=h.indexOf('<div class="caldia">',j),k2=h.indexOf('<p class="muted pad">Nenhuma programada nesta data.</p>',j),ini=j,fimHoje=(()=>{const s=k>=0?k:k2;if(s<0)return -1;if(s===k2)return k2+'<p class="muted pad">Nenhuma programada nesta data.</p>'.length;
+    let d=0,p=s;const re=/<div\b|<\/div>/g;re.lastIndex=s;let m;while((m=re.exec(h))){d+=m[0]==='</div>'?-1:1;if(d===0){p=re.lastIndex;break}}return p})();if(fimHoje<0)return h;
+  const novo=`<div class="agdh2" style="margin-top:0">${dBR(D)} · hoje</div>${hoj}`
+   +(comTec.length?`<div class="agdh2">Atrasadas que já estão com o técnico <span class="chip warn">${comTec.length}</span></div>${rpaGrid(ordD(comTec))}`:'')
+   +(pl.length?`<details class="rpatr"><summary>Planejadas atrasadas de dias anteriores, sem despacho <span class="chip bad">${pl.length}</span></summary>${rpaGrid(pl.slice(0,60))}${pl.length>60?`<p class="muted">+${pl.length-60} atrasadas. Use os filtros.</p>`:''}</details>`:'');
+  return h.slice(0,i)+novo+h.slice(fimHoje)}}
+RP_VIEWS.rpAg=typeof rpDetWrap==='function'?rpDetWrap(viewRpAg):viewRpAg;
+document.head.insertAdjacentHTML('beforeend',`<style>
+.kb.rpkb.rpkb6,body.arail .kb.rpkb.rpkb6{grid-template-columns:repeat(6,minmax(210px,1fr));min-width:1290px}
+.rpkb6 .gkcol{min-width:0}.rpkb6 .ca2 .cat{flex-wrap:wrap;row-gap:4px}.rpkb6 .ca2 .cat b{white-space:nowrap}
+.rpatr{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--surface)}.rpatr summary{cursor:pointer;font-weight:700;padding:4px 0}
+</style>`);
+
+/* ---------- 03/12: Painel de KPIs da RE Corretiva no padrão novo (o mesmo do GTD Manutenção) ----------
+   Visão geral, Chamados e Equipes com os quadros comparados com o período anterior. Sem os chamados de preventiva
+   (ficam na RE Preventiva). O SLA da Rede Externa é pela prioridade (Normal 24h, Alta 8h, Escalonado 4h), então os
+   textos "4h" do GTD viram "no prazo". */
+const rk2Txt=h=>String(h).replace(/Eficiência SLA 4h/g,'Eficiência SLA').replace(/SLA de 4h/g,'SLA por prioridade').replace(/SLA 4h/g,'SLA')
+  .replace(/Dentro de 4h/g,'Dentro do prazo').replace(/dentro de 4h/g,'dentro do prazo').replace(/Acima de 4h/g,'Fora do prazo').replace(/acima de 4h/g,'fora do prazo')
+  .replace(/Até 4 horas/g,'Dentro do prazo').replace(/Acima de 4 horas/g,'Fora do prazo');
+{const _v=viewGPainel;viewGPainel=function(){const h=_v.apply(this,arguments);try{return gkRe()?rk2Txt(h):h}catch(e){return h}}}
+{const _o=openModal;openModal=function(h){try{if(typeof gkRe==='function'&&gkRe()&&ui.tab==='gPainel')h=rk2Txt(h)}catch(e){}return _o.apply(this,[h].concat([].slice.call(arguments,1)))}}
 
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
    Tudo o que a ferramenta lê e grava no Supabase passa por aqui (createClient com global.fetch = OFF.fetch).
