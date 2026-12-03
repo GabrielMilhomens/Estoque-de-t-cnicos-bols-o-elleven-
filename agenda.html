@@ -2757,7 +2757,7 @@ function render(){
   const P={tabs:TT.filter(t=>gCatDe(t)===ui.cat)};if(!P.tabs.includes(ui.tab))ui.tab=P.tabs[0]||'semAcesso';
   const ini=String(ME.nome||'?').trim().split(/\s+/).filter(Boolean),sig=((ini[0]||'?')[0]+(ini.length>1?ini[ini.length-1][0]:'')).toUpperCase();
   $('whoBox').innerHTML=`<div class="whc"><span class="av">${esc(sig)}</span><span class="wn"><b>${esc(ME.nome)}</b><small>${PERFIS[ui.perfil].n}</small></span></div><div class="wbar">${['supply','visu'].includes(ui.perfil)?'':'<button class="wic wbb sino" data-act="avisos" data-l="Avisos" aria-label="Avisos" title="Avisos"></button>'}<button class="wic wbb" data-act="conta" data-l="Conta" aria-label="Minha conta: senha e notificações" title="Minha conta: senha e notificações">${WHO_CONTA}</button><button class="wic wbb" data-act="logout" data-l="Sair" aria-label="Sair" title="Sair">${ICN.sair}</button></div>`;
-  const ORD=['gPainel','gCham','gAgenda','gNovo','gRel','gPlant','reFisc','reGeo','painel','agenda','painelDia','cfgNoc','cfgSim','relat','vist','geo','ausencias','estoque','estAtual','estHist','base','prev','kanban','matCli','aprov','campo','eqVer','equipe','meuEst','meuHist','minhas','usuarios','eqTec','gEqTec','rpEst','rpAg','rpHist','rpPrev','rpMel','rpRet','rpCia','rpRev','gCampo','gEqVer','txMel','gerKpi','gerRel','finAno','finConta','finVis','finPagar','finNf','finNfCf','finTerc','finPrest','finDet','finLpu','finImp','finCod','finImpPl','melKpi','melMin','melHist','cxDesp','oxDesp','melAg','melCh','cxProj','cxCrono','cxVist','oxProj','oxCrono','oxVist','melAprov','melBud','melDet','melPrest','melEq','gEst','gEstAt','gEstHist'],GRP={txMel:'Operação',gEst:'Estoque',gEstAt:'Estoque',gEstHist:'Estoque',melKpi:'Acompanhamento',melMin:'Acompanhamento',melHist:'Acompanhamento',melAg:'Operação',melCh:'Operação',cxProj:'Capex · Instalação de rede',cxCrono:'Capex · Instalação de rede',cxDesp:'Operação',cxVist:'Capex · Instalação de rede',oxProj:'Opex · Melhoria de rede (reparo programado)',oxCrono:'Opex · Melhoria de rede (reparo programado)',oxDesp:'Operação',oxVist:'Opex · Melhoria de rede (reparo programado)',melAprov:'Financeiro',melBud:'Financeiro',melDet:'Financeiro',melPrest:'Financeiro',melEq:'Administração',gerKpi:'Visão gerencial',gerRel:'Visão gerencial',finAno:'Visão do financeiro',finConta:'Visão do financeiro',finVis:'Visão do financeiro',finPagar:'Fechamento do mês',finNf:'Fechamento do mês',finNfCf:'Fechamento do mês',finCtr:'Fechamento do mês',finTerc:'Fechamento do mês',finPrest:'LPUs e prestadores',finDet:'LPUs e prestadores',finLpu:'LPUs e prestadores',finImp:'LPUs e prestadores',finCod:'Apoio',finImpPl:'Apoio',gPainel:'Acompanhamento',gCham:'Operação',gPlant:'Operação',reFisc:'Operação',reGeo:'Operação',gAgenda:'Operação',gNovo:'Operação',gRel:'Operação',painelDia:'Operação',cfgNoc:'Operação',cfgSim:'Operação',ausencias:'Operação',usuarios:'Administração',eqTec:'Administração',gEqTec:'Administração',relat:'Operação',vist:'Operação',geo:'Operação',painel:'Acompanhamento',agenda:'Operação',estoque:'Estoque',estAtual:'Estoque',estHist:'Estoque',meuEst:'Campo',meuHist:'Campo',base:'Projetos',prev:'Projetos',sim:'Projetos',kanban:'Projetos',matCli:'Projetos',aprov:'Financeiro',campo:'Campo',eqVer:'Campo',minhas:'Campo',equipe:'Campo',rpEst:'Programadas',rpAg:'Programadas',rpHist:'Programadas',rpPrev:'Programadas',rpMel:'Programadas',rpRet:'Programadas',rpCia:'Programadas',rpRev:'Programadas',gCampo:'Campo',gEqVer:'Campo'};
+  const ORD=['gPainel','gCham','gAgenda','gNovo','gRel','gPlant','reFisc','reGeo','painel','agenda','painelDia','cfgNoc','cfgSim','relat','vist','geo','ausencias','estoque','estAtual','estHist','base','prev','kanban','matCli','aprov','campo','eqVer','equipe','meuEst','meuHist','minhas','usuarios','eqTec','gEqTec','rpEst','rpAg','rpHist','rpPrev','rpMel','rpRet','rpCia','rpRev','gCampo','gEqVer','txMel','gerKpi','gerRel','finAno','finConta','finVis','finPagar','finNf','finNfCf','finTerc','finAj','finPrest','finDet','finLpu','finImp','finCod','finImpPl','melKpi','melMin','melHist','cxDesp','oxDesp','melAg','melCh','cxProj','cxCrono','cxVist','oxProj','oxCrono','oxVist','melAprov','melBud','melDet','melPrest','melEq','gEst','gEstAt','gEstHist'],GRP={txMel:'Operação',gEst:'Estoque',gEstAt:'Estoque',gEstHist:'Estoque',melKpi:'Acompanhamento',melMin:'Acompanhamento',melHist:'Acompanhamento',melAg:'Operação',melCh:'Operação',cxProj:'Capex · Instalação de rede',cxCrono:'Capex · Instalação de rede',cxDesp:'Operação',cxVist:'Capex · Instalação de rede',oxProj:'Opex · Melhoria de rede (reparo programado)',oxCrono:'Opex · Melhoria de rede (reparo programado)',oxDesp:'Operação',oxVist:'Opex · Melhoria de rede (reparo programado)',melAprov:'Financeiro',melBud:'Financeiro',melDet:'Financeiro',melPrest:'Financeiro',melEq:'Administração',gerKpi:'Visão gerencial',gerRel:'Visão gerencial',finAno:'Visão do financeiro',finConta:'Visão do financeiro',finVis:'Visão do financeiro',finPagar:'Fechamento do mês',finNf:'Fechamento do mês',finNfCf:'Fechamento do mês',finAj:'Fechamento do mês',finCtr:'Fechamento do mês',finTerc:'Fechamento do mês',finPrest:'LPUs e prestadores',finDet:'LPUs e prestadores',finLpu:'LPUs e prestadores',finImp:'LPUs e prestadores',finCod:'Apoio',finImpPl:'Apoio',gPainel:'Acompanhamento',gCham:'Operação',gPlant:'Operação',reFisc:'Operação',reGeo:'Operação',gAgenda:'Operação',gNovo:'Operação',gRel:'Operação',painelDia:'Operação',cfgNoc:'Operação',cfgSim:'Operação',ausencias:'Operação',usuarios:'Administração',eqTec:'Administração',gEqTec:'Administração',relat:'Operação',vist:'Operação',geo:'Operação',painel:'Acompanhamento',agenda:'Operação',estoque:'Estoque',estAtual:'Estoque',estHist:'Estoque',meuEst:'Campo',meuHist:'Campo',base:'Projetos',prev:'Projetos',sim:'Projetos',kanban:'Projetos',matCli:'Projetos',aprov:'Financeiro',campo:'Campo',eqVer:'Campo',minhas:'Campo',equipe:'Campo',rpEst:'Programadas',rpAg:'Programadas',rpHist:'Programadas',rpPrev:'Programadas',rpMel:'Programadas',rpRet:'Programadas',rpCia:'Programadas',rpRev:'Programadas',gCampo:'Campo',gEqVer:'Campo'};
   const badge=t=>{let n=0;if(t==='aprov')n=S.lpus.filter(l=>l.status==='aguardando'&&!lpuTx(l)).length;else if(t==='campo'&&ui.perfil!=='coord'){const T=hoje(),L=tecsPerfil();if(!L.some(x=>x.id===ui.tec))ui.tec=L[0].id;n=S.ags.filter(a=>a.tec===ui.tec&&!FIM.includes(a.status)&&a.status!=='cancelada'&&a.data<=T).length+G.ch.filter(c=>c.tec===ui.tec&&(GTD_ABERTOS.includes(c.status)||c.status==='rfo'||c.status==='lpu')).length}else if(t==='equipe'){const ids=new Set((S.equipe||[]).map(x=>x.id));n=S.ags.filter(a=>ids.has(a.tec)&&a.status==='lpu'&&!semLpuAg(a)).length+G.ch.filter(c=>ids.has(c.tec)&&c.status==='lpu').length}else if(t==='minhas')n=S.lpus.filter(l=>l.tec===ui.tec&&l.status==='ajuste').length+G.lpus.filter(l=>l.tec===ui.tec&&l.status==='ajuste').length;else if(t==='gCham')n=gPodeValidar()&&ui.perfil!=='coord'?G.ch.filter(c=>c.status==='valid').length:G.ch.filter(c=>c.status==='aberto'&&!c.tec).length;return n?`<span class="nbadge">${n}</span>`:''};
   const vis=ORD.filter(t=>P.tabs.includes(t)),grupos=[...new Set(vis.map(t=>GRP[t]))],seta=o=>`<em class="nar">${o?'▴':'▾'}</em>`;
   ui.grpOpen=ui.grpOpen||{};if(ui.grpOpen[GRP[ui.tab]]===undefined)ui.grpOpen[GRP[ui.tab]]=true;
@@ -21952,7 +21952,7 @@ const MESES_N=['janeiro','fevereiro','março','abril','maio','junho','julho','ag
 const fcCod=c=>{const m=/(?:3\.1\.1\.2\.05\.)?(\d{4})(?!\d)/.exec(String(c||''));return m?m[1]:''};
 const fcFull=cod=>{const k=typeof LPU_CONTAS!=='undefined'&&LPU_CONTAS.find(c=>c.startsWith('3.1.1.2.05.'+cod));return k||('3.1.1.2.05.'+cod+' - Serviços de '+(FCN[cod]?FCN[cod][1]:''))};
 const fcNome=cod=>FCN[cod]?FCN[cod][1]:cod;
-const f2Edita=()=>ui.perfil==='coord'||pode('fin_a_editar');
+let f2Edita=()=>ui.perfil==='coord'||pode('fin_a_editar');
 const f2BudPode=()=>ui.perfil==='coord'||pode('fin_a_budget')||pode('a_budget');
 const f2Mes=(a,i)=>a+'-'+String(i+1).padStart(2,'0');
 const f2MesN=m=>MESES_N[+m.slice(5)-1]+'/'+m.slice(0,4);
@@ -21986,7 +21986,7 @@ function f2Calc(c,m){const x=f2Cm(c,m),B=c.bonus||[],ok=x.bonus_ok||[],bv=x.bonu
   else base=+c.fixo||0;
   const bon=B.filter(b=>ok.includes(b.id)).reduce((s,b)=>s+(bv[b.id]!=null?+bv[b.id]:+b.valor||0),0),desc=x.desconto!=null?+x.desconto:+c.desconto||0;
   return{base,ex,falta,bon,desc,ativ:a,total:Math.round((base+ex+bon-desc)*100)/100,x}}
-const f2CtrMes=m=>F2.ctr.filter(c=>f2NoMes(c,m));
+let f2CtrMes=m=>F2.ctr.filter(c=>f2NoMes(c,m));
 function f2TerC(c){const t=F2.terc.find(x=>x.id===c.terceiro),cn=t&&soDig(t.cnpj);return{chave:cn?'cnpj:'+cn:t?'fin:'+t.id:'ctr:'+c.id,nome:t?t.nome:c.nome,fin:t||null,cnpj:cn||''}}
 const f2HistM=m=>F2.hist.filter(h=>h.mes===m);
 function f2Exec(cod,m){const H=f2HistM(m);if(H.length)return{tot:H.filter(h=>h.conta===cod).reduce((s,h)=>s+(+h.valor||0),0),lpu:0,ctr:0,hist:true};
@@ -23506,20 +23506,21 @@ function f4CfDe(l){if(l._cfi&&l._cfRef)return{area:'impl',tec:l.tec,ref:l._cfRef
 function f4CfItens(d){if(!d)return[];if(d.area==='impl'){const A=cfiApura(d.tec,d.ref),Fm=A.F||{},BB=(A.B||[]).length||!(Fm.ids||[]).length?(A.B||[]):(typeof cfiL==='function'?cfiL():S.lpus).filter(l=>Fm.ids.includes(l.id));return BB.map(b=>({data:b.data,ativ:f4LpuRef(b),tag:(typeof CFI_CAT!=='undefined'&&b.cf&&CFI_CAT[b.cf.cat])||'',valor:+b.total||0,itens:f4ItLpu(b),pdf:b.id}))}
   const A=cfApura('re',d.tec,d.ref),C=f4ChAll(),F=A.F||{},ids=(A.ids||[]).length?A.ids:(F.ids||[]);return ids.map((id,i)=>{const c=C.find(x=>x.id===id);return{data:c&&c.ts&&c.ts.desloc?isoD(new Date(c.ts.desloc)):'',ativ:c?`${c.cliente||''} · O&M ${c.pom||'—'}`:'Chamado '+String(id).slice(0,8),tag:i>=A.qtd?'excedente':'na franquia',valor:null,itens:[]}})}
 function f4Ativs(g){const R=[];
-  if(g.tipo==='lpu')g.itens.forEach(l=>R.push({id:l.id,data:String(l.data||'').slice(0,10),ativ:f4LpuRef(l),origem:f3Orig(l),area:(FIN_AR.find(a=>a[0]===finAreaL(l))||[0,''])[1]||(l._fbArea==='rpr'?'RE Preventiva · Retirada':''),conta:f2LpuCod(l),valor:+l.total||0,itens:f4ItLpu(l),sub:[],pdf:(l.ag||l._fb)?l.id:''}));
+  if(g.tipo==='lpu')g.itens.forEach(l=>R.push({id:l.id,ref:typeof ajRefL==='function'?ajRefL(l):'l:'+l.id,o:l,chave:g.chave,data:String(l.data||'').slice(0,10),ativ:f4LpuRef(l),origem:f3Orig(l),area:(FIN_AR.find(a=>a[0]===finAreaL(l))||[0,''])[1]||(l._fbArea==='rpr'?'RE Preventiva · Retirada':''),conta:f2LpuCod(l),valor:+l.total||0,itens:f4ItLpu(l),sub:[],pdf:(l.ag||l._fb)?l.id:''}));
   else g.itens.forEach(c=>{if(c.status){const d=f4CfDe(c),prin=!/:(imp|var|bon|add|desc\d*)$/.test(c.id),F=d?cfFech(d.area,d.tec,d.ref):null;
-      R.push({id:c.id,data:'',ativ:String(c.cliente||c.categoria||'Contrato fixo'),origem:f3Orig(c),area:d?(d.area==='impl'?'Implantação':'RE Corretiva'):'',conta:f2LpuCod(c),valor:+c.total||0,per:d?cfPerTxt(d.ref):'',itens:[],sub:prin?f4CfItens(d):[],
+      R.push({id:c.id,ref:d?'cf:'+d.area+':'+d.tec+':'+d.ref:'l:'+c.id,o:c,prin,chave:g.chave,data:'',ativ:String(c.cliente||c.categoria||'Contrato fixo'),origem:f3Orig(c),area:d?(d.area==='impl'?'Implantação':'RE Corretiva'):'',conta:f2LpuCod(c),valor:+c.total||0,per:d?cfPerTxt(d.ref):'',itens:[],sub:prin?f4CfItens(d):[],
         nota:prin&&F&&F.manual?((F.editado?'Fechamento editado à mão':'Fechamento manual')+(d.area==='re'&&F.n!=null?` · ${F.n} chamado(s)`:'')):'',txt:prin&&F&&F.manual?[F.extra,F.obs].filter(x=>String(x||'').trim()).join('\n\n'):'',sem:prin&&d&&d.area==='re'&&!F?.manual&&!f4ChAll().length?'Os chamados aparecem depois de rodar o ajuste 100 (leitura dos chamados no Financeiro).':''});return}
-    const x=f2Calc(c,g.mes),cm=f2Cm(c,g.mes);R.push({id:c.id,data:'',ativ:'Contrato '+c.nome+(cm.atividades!=null?` · ${cm.atividades} atividade(s)`:''),origem:'Contrato do Financeiro',area:'',conta:fcCod(c.conta),valor:x.total,per:'',itens:[],
+    const x=f2Calc(c,g.mes),cm=f2Cm(c,g.mes);R.push({id:c.id,ref:'fc:'+String(c.id).split('~')[0]+':'+(c._mOrig||g.mes),o:c,prin:true,fc:true,chave:g.chave,data:'',ativ:'Contrato '+c.nome+(cm.atividades!=null?` · ${cm.atividades} atividade(s)`:''),origem:'Contrato do Financeiro',area:'',conta:fcCod(c.conta),valor:x.total,per:'',itens:[],
       sub:(cm.itens||[]).map(i=>({data:i.data||'',ativ:i.atividade||i.ativ||'',tag:'',valor:i.valor!=null?+i.valor:null,itens:[]})),nota:[cm.obs,x.desc?`Desconto ${brl(x.desc)}`:''].filter(Boolean).join(' · ')})});
   return R.sort((a,b)=>String(a.data).localeCompare(String(b.data)))}
-const f4Per=g=>{if(g.tipo==='ctr'){const P=[...new Set(f4Ativs(g).map(a=>a.per).filter(Boolean))];if(P.length)return P.join(', ')}const [y,mo]=g.mes.split('-').map(Number);return (g.tipo==='lpu'?'aprovadas de ':'')+`01/${String(mo).padStart(2,'0')} a ${dBR(isoD(new Date(y,mo,0)))}`};
+let f4Per=g=>{if(g.tipo==='ctr'){const P=[...new Set(f4Ativs(g).map(a=>a.per).filter(Boolean))];if(P.length)return P.join(', ')}const [y,mo]=g.mes.split('-').map(Number);return (g.tipo==='lpu'?'aprovadas de ':'')+`01/${String(mo).padStart(2,'0')} a ${dBR(isoD(new Date(y,mo,0)))}`};
 const f4Cx=g=>{const o={CAPEX:0,OPEX:0};f4Ativs(g).forEach(a=>{o[f4Grp(a.conta)]+=a.valor});return o};
 const f4ItTab=I=>I.length?`<div class="tablewrap"><table class="f2t f4it"><thead><tr><th>Código</th><th>Item</th><th class="r">Qtd</th><th class="r">Unitário</th><th class="r">Total</th></tr></thead><tbody>${I.map(i=>`<tr><td><b>${esc(i.cod)}</b></td><td>${esc(i.desc)}</td><td class="r">${String(i.qtd).replace('.',',')}</td><td class="r">${brl(i.unit)}</td><td class="r">${brl(i.total)}</td></tr>`).join('')}</tbody></table></div>`:'';
 const f4SubTab=S0=>S0.length?`<div class="tablewrap"><table class="f2t f4it"><thead><tr><th>#</th><th>Data</th><th>Atividade</th><th></th><th class="r">Valor</th></tr></thead><tbody>${S0.map((s,i)=>`<tr><td>${i+1}</td><td>${s.data?dBR(s.data):'—'}</td><td>${esc(s.ativ)}${s.itens&&s.itens.length?`<details class="f4d2"><summary>${s.itens.length} item(ns)</summary>${f4ItTab(s.itens)}</details>`:''}</td><td>${s.tag?`<span class="chip ${s.tag==='excedente'?'warn':''}">${esc(s.tag)}</span>`:''}</td><td class="r">${s.valor==null?'<small class="muted">no contrato</small>':brl(s.valor)}</td></tr>`).join('')}</tbody></table></div>`:'';
-function f4AtivHtml(a){const n=a.itens.length||a.sub.length,lbl=a.itens.length?`${a.itens.length} item(ns)`:a.sub.length?`${a.sub.length} ${/RE/.test(a.area)?'chamado(s)':'atividade(s)'}`:'';
+function f4AtivHtml(a){return typeof ajAtivWrap==='function'?ajAtivWrap(a,f4AtivHtml0(a)):f4AtivHtml0(a)}
+function f4AtivHtml0(a){const n=a.itens.length||a.sub.length,lbl=a.itens.length?`${a.itens.length} item(ns)`:a.sub.length?`${a.sub.length} ${/RE/.test(a.area)?'chamado(s)':'atividade(s)'}`:'';
   return `<details class="f4at"><summary><span class="f4atd">${a.data?dBR(a.data):a.per?esc(a.per):'—'}</span><span class="f4ata"><b>${esc(a.ativ)}</b><small class="muted">${esc([a.origem,a.area,a.conta?a.conta+' · '+fcNome(a.conta):''].filter(Boolean).join(' · '))}</small></span><span class="f4atn">${lbl}</span><b class="f4atv">${brl(a.valor)}</b></summary>
-   <div class="f4atb">${a.nota?`<p class="note" style="margin:0 0 6px">${esc(a.nota)}</p>`:''}${a.txt?(String(a.txt).split('\n\n').map(f4TxtHtml).join('')):''}${a.sem?`<p class="muted" style="margin:0 0 6px">${esc(a.sem)}</p>`:''}${f4ItTab(a.itens)}${f4SubTab(a.sub)}${!n&&!a.nota&&!a.sem?'<p class="muted" style="margin:0">Sem itens: valor lançado direto.</p>':''}${a.pdf?`<div class="tools" style="margin-top:6px"><button class="btn sm" data-act="pdf" data-id="${esc(a.pdf)}">Ver PDF da LPU</button></div>`:''}</div></details>`}
+   <div class="f4atb">${typeof ajAtivHist==='function'?ajAtivHist(a):''}${a.nota?`<p class="note" style="margin:0 0 6px">${esc(a.nota)}</p>`:''}${a.txt?(String(a.txt).split('\n\n').map(f4TxtHtml).join('')):''}${a.sem?`<p class="muted" style="margin:0 0 6px">${esc(a.sem)}</p>`:''}${f4ItTab(a.itens)}${f4SubTab(a.sub)}${!n&&!a.nota&&!a.sem?'<p class="muted" style="margin:0">Sem itens: valor lançado direto.</p>':''}${a.pdf?`<div class="tools" style="margin-top:6px"><button class="btn sm" data-act="pdf" data-id="${esc(a.pdf)}">Ver PDF da LPU</button></div>`:''}</div></details>`}
 function f4PagDet(g,id){const A=f4Ativs(g),cx=f4Cx(g),L=f4Obs(o=>o.tipo==='terc'&&o.chave===g.chave).slice(0,10);
   return `<div class="f4pd" role="region" aria-label="Atividades de ${esc(g.nome)}"><div class="f4pdh"><div><h3 style="margin:0">${esc(g.nome)} · ${g.tipo==='lpu'?'LPU':'Contrato fixo'}</h3><small class="muted">${f4MesN(g.mes)} · ${esc(f4Per(g))} · ${A.length} atividade(s) · ${brl(g.valor)}${cx.CAPEX?' · CAPEX '+brl(cx.CAPEX):''}${cx.OPEX?' · OPEX '+brl(cx.OPEX):''}</small></div>
    <div class="tools"><button class="btn sm" data-act="f4DetXlsx" data-id="${esc(id)}">Baixar detalhamento</button><button class="f4x" data-act="f2Set" data-k="f4Open" data-v="" aria-label="Fechar">✕</button></div></div>
@@ -23534,10 +23535,10 @@ function f4ViewPagar(){if(!f2Ok())return f2Top('Contas a pagar','Faturas dos ter
    `<div class="kpis">${kb(ab,'Em aberto','','')}${kb(L.filter(g=>g.etapa<0),'NF a solicitar','','sol')}${kb(venc,'Vencidas','bad','venc')}${kb(sete,'Vencem em 7 dias','warn','7d')}${kb(pg,'Pagas','ok','pg')}</div>
    <div class="f4cxk"><div class="kpi"><b>${brl(CX.CAPEX)}</b><span>CAPEX · instalação</span></div><div class="kpi"><b>${brl(CX.OPEX)}</b><span>OPEX · manutenção e serviços</span></div><div class="kpi"><b>${brl(CX.CAPEX+CX.OPEX)}</b><span>Total do mês · competência ${f4MesN(m)}</span></div></div>
    ${V.length?`<div class="tablewrap"><table class="f2t f2pag"><thead><tr><th>Terceiro</th><th>Tipo</th><th>Competência · período</th><th>CAPEX / OPEX</th><th class="r">Valor</th><th>Vencimento</th><th>Etapa</th><th>Ticket SAP</th><th></th></tr></thead><tbody>${V.map(g=>{const v=f2Venc(g),atr=g.etapa<4&&v&&v<H,id=encodeURIComponent(g.chave)+'|'+g.tipo,ult=g.s&&(g.s.hist||[]).slice(-1)[0],o=op===id,cx=f4Cx(g);
-     return `<tr class="f2row ${o?'f4on':''}" data-act="f2Set" data-k="f4Open" data-v="${o?'':id}" tabindex="0" aria-expanded="${o}"><td><b>${esc(g.nome)}</b><br><small class="muted">${g.fin&&g.fin.codigo_sap?esc(g.fin.codigo_sap)+' · ':''}${f4Ativs(g).length} atividade(s) · ${o?'fechar':'ver atividades'}</small></td><td>${g.tipo==='lpu'?'LPU':'Contrato fixo'}</td><td><b class="f4nw">${f4Cap(MESES_N[+g.mes.slice(5)-1].slice(0,3))}/${g.mes.slice(0,4)}</b><br><small class="muted">${esc(f4Per(g))}</small></td>
+     return `<tr class="f2row ${o?'f4on':''}" data-act="f2Set" data-k="f4Open" data-v="${o?'':id}" tabindex="0" aria-expanded="${o}"><td><b>${esc(g.nome)}</b>${typeof ajFatChip==='function'?ajFatChip(g):''}<br><small class="muted">${g.fin&&g.fin.codigo_sap?esc(g.fin.codigo_sap)+' · ':''}${f4Ativs(g).length} atividade(s) · ${o?'fechar':'ver atividades'}</small></td><td>${g.tipo==='lpu'?'LPU':'Contrato fixo'}</td><td><b class="f4nw">${f4Cap(MESES_N[+g.mes.slice(5)-1].slice(0,3))}/${g.mes.slice(0,4)}</b><br><small class="muted">${esc(f4Per(g))}</small></td>
       <td>${cx.CAPEX?`<span class="chip info">CAPEX ${brl(cx.CAPEX)}</span> `:''}${cx.OPEX?`<span class="chip ok">OPEX ${brl(cx.OPEX)}</span>`:''}</td><td class="r"><b>${brl(g.valor)}</b></td>
-      <td>${v?dBR(v):'<small class="muted">—</small>'}${atr?' <span class="chip bad">vencida</span>':''}</td><td>${f2Steps(g.etapa)}<small class="muted">${g.etapa>=4&&g.s.pago_em?'Paga em '+dBR(g.s.pago_em)+(g.s.comprovante_path?' · comprovante anexado':''):ult?esc(ult.acao)+' por '+esc(ult.por)+' em '+dtBR(ult.em):'NF ainda não solicitada'}</small></td>
-      <td style="white-space:nowrap">${g.s&&g.s.ticket_sap?esc(g.s.ticket_sap):'<small class="muted">—</small>'}</td><td class="r f4nb">${f2Edita()?btn(g,id):''}</td></tr>${o?`<tr class="f2open f4open"><td colspan="9">${f4PagDet(g,id)}</td></tr>`:''}`}).join('')}</tbody></table></div>`:'<p class="fgempty">Nenhuma fatura com esse filtro no mês.</p>'}`}
+      <td class="f4venc">${v?`<span class="f4nw">${dBR(v)}</span>`:'<small class="muted">—</small>'}${typeof ajSitChip==='function'?ajSitChip(g,v):atr?' <span class="chip bad">vencida</span>':''}</td><td>${f2Steps(g.etapa)}<small class="muted">${g.etapa>=4&&g.s.pago_em?'Paga em '+dBR(g.s.pago_em)+(g.s.comprovante_path?' · comprovante anexado':''):ult?esc(ult.acao)+' por '+esc(ult.por)+' em '+dtBR(ult.em):'NF ainda não solicitada'}</small></td>
+      <td style="white-space:nowrap">${g.s&&g.s.ticket_sap?esc(g.s.ticket_sap):'<small class="muted">—</small>'}</td><td class="r f4nb">${f2Edita()?btn(g,id):''}${typeof ajFatBtn==='function'?ajFatBtn(g,id):''}</td></tr>${o?`<tr class="f2open f4open"><td colspan="9">${f4PagDet(g,id)}</td></tr>`:''}`}).join('')}</tbody></table></div>`:'<p class="fgempty">Nenhuma fatura com esse filtro no mês.</p>'}`}
 function f4DetAoa(gs,m){const aoa=[['Terceiro','CNPJ','Código SAP do fornecedor','Competência','Período','Tipo','Grupo','Conta contábil','Origem','Data','Atividade','Valor da atividade','Código do item','Item','Qtd','Valor unitário','Valor do item']];
   gs.forEach(g=>{const cn=String(g.chave).startsWith('cnpj:')?fmtCnpj(g.chave.slice(5)):'',per=f4Per(g);f4Ativs(g).forEach(a=>{const b=[g.nome,cn,g.fin&&g.fin.codigo_sap||'',f4MesN(m),per,g.tipo==='lpu'?'LPU':'Contrato fixo',f4Grp(a.conta),fcFull(a.conta),a.origem,a.data?dBR(a.data):a.per||'',a.ativ,a.valor];
     if(a.itens.length)a.itens.forEach(i=>aoa.push(b.concat([i.cod,i.desc,i.qtd,i.unit,i.total])));else if(a.sub.length)a.sub.forEach(s=>aoa.push(b.concat(['',s.ativ+(s.data?' ('+dBR(s.data)+')':''),1,'',s.valor==null?'':s.valor])));else aoa.push(b.concat(['','','','','']))})});return aoa}
@@ -23898,9 +23899,9 @@ const f5HistTer=(t,m)=>{const ns=[t&&t.nome,t&&t.fin&&t.fin.nome].concat((t&&t.f
 {const _g=f2Gastos;f2Gastos=function(ch){const R=_g.apply(this,arguments),t=f2TercLista().find(x=>x.chave===ch);return R.map(x=>{if(!(F2.hist||[]).some(h=>h.mes===x.m))return x;return Object.assign({},x,{lpu:0,ctr:0,hist:f5HistTer(t,x.m)})})}}
 
 /* ---------- 3. Contas a pagar: abas LPU e Contrato fixo ---------- */
-{const v=f4ViewPagar;f4ViewPagar=function(){if(!f2Ok())return v.apply(this,arguments);const T=ui.f4PagT||'lpu',m=f4M(),A=f2Faturas(m),n=t=>A.filter(g=>g.tipo===t),s=t=>brl(n(t).reduce((x,g)=>x+g.valor,0));
-  const _f=f2Faturas;f2Faturas=mm=>_f(mm).filter(g=>g.tipo===T);let h;try{h=v.apply(this,arguments)}finally{f2Faturas=_f}
-  const tabs=`<div class="f5tabs" role="tablist">${[['lpu','LPU'],['ctr','Contrato fixo']].map(([k,t])=>`<button role="tab" class="${T===k?'on':''}" aria-selected="${T===k}" data-act="f2Set" data-k="f4PagT" data-v="${k}">${t} <small>${n(k).length} · ${s(k)}</small></button>`).join('')}</div>`;
+{const v=f4ViewPagar;f4ViewPagar=function(){if(!f2Ok())return v.apply(this,arguments);const T=ui.f4PagT||'todos',m=f4M(),A=f2Faturas(m),n=t=>t==='todos'?A:A.filter(g=>g.tipo===t),s=t=>brl(n(t).reduce((x,g)=>x+g.valor,0));
+  const _f=f2Faturas;f2Faturas=mm=>T==='todos'?_f(mm):_f(mm).filter(g=>g.tipo===T);let h;try{h=v.apply(this,arguments)}finally{f2Faturas=_f}
+  const tabs=`<div class="f5tabs" role="tablist">${[['todos','Todos'],['lpu','LPU'],['ctr','Contrato fixo']].map(([k,t])=>`<button role="tab" class="${T===k?'on':''}" aria-selected="${T===k}" data-act="f2Set" data-k="f4PagT" data-v="${k}">${t} <small>${n(k).length} · ${s(k)}</small></button>`).join('')}</div>`;
   h=h.replace('<div class="kpis">',tabs+'<div class="kpis">');
   if(T==='ctr'){let c='';try{c=viewFinCtr().replace(/^<div class="fgtop">[\s\S]*?<\/div><\/div>/,'')}catch(e){console.warn('f5ctr',e)}
     h=h.replace('<button class="btn" data-act="f2PagXlsx">',`${f2Edita()?'<button class="btn" data-act="f2CtrNovo">Novo contrato</button>':''}<button class="btn" data-act="f2PagXlsx">`)+`<h3 class="f5h3">Contratos do mês</h3>${c}`}
@@ -23908,7 +23909,7 @@ const f5HistTer=(t,m)=>{const ns=[t&&t.nome,t&&t.fin&&t.fin.nome].concat((t&&t.f
 RP_VIEWS.finPagar=function(){f4M();let h=f4ViewPagar.apply(this,arguments);try{h=f4SemMes(h)}catch(e){}return f4Bar()+h};
 {const i=FIN_T.indexOf('finCtr');if(i>=0)FIN_T.splice(i,1)}
 RP_VIEWS.finCtr=function(){ui.f4PagT='ctr';ui.tab='finPagar';return RP_VIEWS.finPagar()};
-{const _p=f4PagXlsx;f4PagXlsx=function(){const T=ui.f4PagT||'lpu',_f=f2Faturas;f2Faturas=mm=>_f(mm).filter(g=>g.tipo===T);try{return _p.apply(this,arguments)}finally{f2Faturas=_f}};ACT.f2PagXlsx=()=>f4PagXlsx()}
+{const _p=f4PagXlsx;f4PagXlsx=function(){const T=ui.f4PagT||'todos',_f=f2Faturas;f2Faturas=mm=>T==='todos'?_f(mm):_f(mm).filter(g=>g.tipo===T);try{return _p.apply(this,arguments)}finally{f2Faturas=_f}};ACT.f2PagXlsx=()=>f4PagXlsx()}
 
 /* ---------- 4. duplicar variável do contrato fixo ---------- */
 {const _m=cfModalK;cfModalK=function(){const r=_m.apply(this,arguments);try{document.querySelectorAll('#modal [data-act="cfVRm"]').forEach(b=>b.insertAdjacentHTML('beforebegin',`<button class="btn sm" data-act="f5VDup" data-i="${b.dataset.i}" title="Mesma variável para a outra equipe">Duplicar</button>`))}catch(e){}return r}}
@@ -23918,7 +23919,7 @@ const f5ViInj=()=>{const L=$('cfiVarL');if(!L)return;L.querySelectorAll('[data-a
 ACT.f5ViDup=el=>{cfiLe();const E=ui.cfiEd,i=+el.dataset.i,v=E.vars[i];if(!v)return;E.vars.splice(i+1,0,{id:'v'+Date.now().toString(36),nome:(v.nome||'')+' · equipe 2',valor:v.valor});if(!/ · equipe \d+$/.test(v.nome||''))v.nome=(v.nome||'')+' · equipe 1';$('cfiVarL').innerHTML=cfiVarHtml();f5ViInj()};
 
 /* ---------- 5. Conta contábil no formato da Pamela ---------- */
-function f5Comp(c,m){const x=f2Exec(c,m),R={};const add=(k,nome,t,v)=>{const r=R[k]=R[k]||{nome,lpu:0,ctr:0,hist:0,n:0};r[t]+=v;r.n++};
+function f5Comp(c,m){const x=f2Exec(c,m),R={};const add=(k,nome,t,v)=>{const r=R[k]=R[k]||{nome,lpu:0,ctr:0,hist:0,n:0,chave:k};r[t]+=v;r.n++};
   if(x.hist)f2HistM(m).filter(h=>h.conta===c).forEach(h=>add('h:'+normK(h.terceiro||''),h.terceiro||'(sem terceiro)','hist',+h.valor||0));
   else{f2Lpus(m).filter(l=>f2LpuCod(l)===c).forEach(l=>{const k=f2TerL(l);add(k.chave,k.nome,f2EhCf(l)?'ctr':'lpu',+l.total||0)});f2CtrMes(m).filter(z=>fcCod(z.conta)===c).forEach(z=>{const k=f2TerC(z);add(k.chave,k.nome,'ctr',f2Calc(z,m).total)})}
   return{x,L:Object.values(R).map(r=>Object.assign(r,{v:Math.round((r.lpu+r.ctr+r.hist)*100)/100})).sort((a,b)=>b.v-a.v)}}
@@ -23929,7 +23930,7 @@ function f5ContaDet(c,m){const {x,L}=f5Comp(c,m),b=f2Bud(m,c),mx=Math.max(1,...L
     <div class="f"><span>Executado no mês</span><b>${brl(x.tot)}</b><small class="muted">${x.hist?'histórico do SAP':`LPU ${brl(L.reduce((s,r)=>s+r.lpu,0))} · contrato fixo ${brl(L.reduce((s,r)=>s+r.ctr,0))}`}</small></div>
     <div class="f"><span>Área na ferramenta</span><b>${esc(f3AreaN(c)||FCN[c][3])}</b><small class="muted">3.1.1.2.05.${c}</small></div></div>
    <div class="f5comp"><div class="f5comph"><b>Composição por terceiro</b> <span class="muted">${L.length} terceiro(s) · ${brl(tot)}</span></div>
-    ${L.length?L.map(r=>`<div class="f5cr"><span class="f5cn">${esc(r.nome)}</span><span class="f5cb"><i style="width:${Math.max(1,r.v/mx*100)}%"></i></span><b>${brl(r.v)}</b><span class="f5cp">${tot?Math.round(r.v/tot*100):0}%</span><small class="muted">${r.hist?'histórico SAP':[r.lpu?'LPU '+brl(r.lpu):'',r.ctr?'contrato fixo '+brl(r.ctr):''].filter(Boolean).join(' + ')}</small></div>`).join(''):'<p class="muted" style="margin:0">Nada lançado nesta conta no mês.</p>'}</div>
+    ${L.length?L.map(r=>`<div class="f5cr"><span class="f5cn">${esc(r.nome)}${typeof ajChip==='function'?ajChip(c,m,r.chave):''}</span><span class="f5cb"><i style="width:${Math.max(1,r.v/mx*100)}%"></i></span><b>${brl(r.v)}</b><span class="f5cp">${tot?Math.round(r.v/tot*100):0}%</span><small class="muted">${r.hist?'histórico SAP':[r.lpu?'LPU '+brl(r.lpu):'',r.ctr?'contrato fixo '+brl(r.ctr):''].filter(Boolean).join(' + ')}</small></div>`).join(''):'<p class="muted" style="margin:0">Nada lançado nesta conta no mês.</p>'}</div>${typeof ajContaBox==='function'?ajContaBox(c,m):''}
    <label class="f"><span>Comentário de ${f5Abv(m)}</span><textarea class="inp" rows="2" id="f5ob_${c}" ${ed?'':'readonly'} placeholder="Ex.: passou do budget por causa das 48 massivas da chuva do dia 12.">${esc(ob?ob.texto:'')}</textarea></label>
    ${ed?`<div class="tools"><button class="btn sm primary" data-act="f5ObSalva" data-c="${c}">Salvar</button><small class="muted">O executado soma as LPUs e os contratos fixos desta conta${ob?` · comentário de ${esc(ob.criado_nome||'')}`:''}.</small></div>`:''}
    ${ant.length?`<details class="f5ant"><summary>Comentários anteriores (${ant.length})</summary><ul class="f4obul">${ant.map(o=>f4ObsLi(o,true)).join('')}</ul></details>`:''}${pend}</div>`}
@@ -24486,7 +24487,7 @@ RP_VIEWS.finVis=function(){ui.tab='finConta';return RP_VIEWS.finConta.apply(this
 
 /* ---------- 27/11: Contas a pagar: filtros da lista de faturas (terceiro, CAPEX/OPEX, etapa) e ordenação ---------- */
 const F4PF_ET=[['','Todas as etapas'],['-1','NF a solicitar'],['0','NF solicitada'],['1','NF recebida'],['2','Lançada no SAP'],['3','Aprovada'],['4','Paga']];
-const f4pfAtivo=()=>!!(String(ui.f4PQ||'').trim()||ui.f4PCx||ui.f4PEt!=null&&ui.f4PEt!==''||ui.f4POrd);
+let f4pfAtivo=()=>!!(String(ui.f4PQ||'').trim()||ui.f4PCx||ui.f4PEt!=null&&ui.f4PEt!==''||ui.f4POrd);
 function f4pfAplica(L){const q=normK(String(ui.f4PQ||'').trim()),cx=ui.f4PCx||'',et=ui.f4PEt==null?'':String(ui.f4PEt),o=ui.f4POrd||'';
   let R=L.filter(g=>{if(q){const s=normK([g.nome,g.fin&&g.fin.codigo_sap,g.s&&g.s.ticket_sap,g.fin&&(g.fin.apelidos||[]).join(' ')].filter(Boolean).join(' '));if(!s.includes(q))return false}
     if(cx){const c=f4Cx(g);if(!(c[cx]>0))return false}if(et!==''){const e=+et;if(e<0?g.etapa>=0:g.etapa!==e)return false}return true});
@@ -24499,7 +24500,7 @@ function f4pfBarra(n,N,tot){const op=(v,L)=>L.map(([k,t])=>`<option value="${k}"
    <select class="inp" data-ch="f4PF" data-k="f4POrd" aria-label="Ordenar">${op(ui.f4POrd||'',[['','Ordem padrão'],['nome','Terceiro (A a Z)'],['valor','Maior valor'],['venc','Vencimento']])}</select>
    ${f4pfAtivo()?`<button class="btn sm" data-act="f4PLimpa">Limpar filtros</button><small class="muted">${n} de ${N} faturas · ${brl(tot)}</small>`:''}</div>`}
 {const v=f4ViewPagar;f4ViewPagar=function(){if(!f2Ok())return v.apply(this,arguments);const _f=f2Faturas;let n=0,N=0,tot=0;
-  const T=ui.f4PagT||'lpu';f2Faturas=mm=>{const L=_f(mm),R=f4pfAplica(L),Lt=L.filter(g=>g.tipo===T),Rt=R.filter(g=>g.tipo===T);N=Lt.length;n=Rt.length;tot=Rt.reduce((s,g)=>s+(+g.valor||0),0);return R};let h;try{h=v.apply(this,arguments)}finally{f2Faturas=_f}
+  const T=ui.f4PagT||'todos';f2Faturas=mm=>{const L=_f(mm),R=f4pfAplica(L),Lt=T==='todos'?L:L.filter(g=>g.tipo===T),Rt=T==='todos'?R:R.filter(g=>g.tipo===T);N=Lt.length;n=Rt.length;tot=Rt.reduce((s,g)=>s+(+g.valor||0),0);return R};let h;try{h=v.apply(this,arguments)}finally{f2Faturas=_f}
   const b=f4pfBarra(n,N,tot),i=h.search(/<div class="tablewrap"><table class="f2t f2pag">|<p class="fgempty">Nenhuma fatura/);return i<0?h:h.slice(0,i)+b+h.slice(i)}}
 Object.assign(CH,{f4PF:el=>{ui[el.dataset.k]=el.value;render()}});
 Object.assign(ACT,{f4PLimpa:()=>{ui.f4PQ='';ui.f4PCx='';ui.f4PEt='';ui.f4POrd='';render()}});
@@ -25747,6 +25748,330 @@ const rk2Txt=h=>String(h).replace(/Eficiência SLA 4h/g,'Eficiência SLA').repla
   .replace(/Até 4 horas/g,'Dentro do prazo').replace(/Acima de 4 horas/g,'Fora do prazo');
 {const _v=viewGPainel;viewGPainel=function(){const h=_v.apply(this,arguments);try{return gkRe()?rk2Txt(h):h}catch(e){return h}}}
 {const _o=openModal;openModal=function(h){try{if(typeof gkRe==='function'&&gkRe()&&ui.tab==='gPainel')h=rk2Txt(h)}catch(e){}return _o.apply(this,[h].concat([].slice.call(arguments,1)))}}
+
+/* ---------- 03/12: Financeiro · ajustes de lançamento com aprovação, histórico e fechamento do mês ----------
+   (documento "SIGONET · Ajustes solicitados", ajustes 1, 5, 6.2, 6.4, 7.2 e 7.3)
+   - Em Contas a pagar, no detalhe do terceiro, cada atividade (e cada contrato fixo) tem "Editar": trocar a conta contábil
+     (a área vem junto), o mês de competência e, no contrato, o período que ele cobre. Dá para marcar várias atividades e
+     transferir de uma vez. O motivo é obrigatório.
+   - O pedido fica "aguardando aprovação" e só vale depois de aprovado (Financeiro › Ajustes e fechamento). Quem pede,
+     aprova, fecha e reabre o mês: a coordenação e quem tem "fin_a_ajuste" (analista do financeiro O&M).
+   - Mês fechado: o que estava no mês fica congelado. Troca de conta de algo de um mês fechado vira saída na conta de origem
+     e entrada na conta de destino no próximo mês aberto; o que chegar depois para um mês fechado (ou for movido para ele)
+     cai no próximo mês aberto.
+   - Conta contábil: o terceiro com alteração ganha a etiqueta "alterado" e a conta mostra o registro das alterações nas
+     duas pontas (origem e destino). A fatura ganha "Editar" (etapa, vencimento e data do pagamento), também com motivo
+     e histórico, e a mudança de budget pede o motivo.
+   Tabelas ag_fin_ajustes e ag_fin_fechamento (ajuste 106 no banco). */
+const FA={aj:[],fe:[],ok:false,err:''};
+const ajPode=()=>!!ME&&!(typeof gTecPerfil==='function'&&gTecPerfil())&&(ui.perfil==='coord'||pode('fin_a_ajuste'));
+const ajSemBanco=()=>/relation|does not exist|schema cache/i.test(FA.err||'');
+{const nv=[['fin_a_ajuste','Ajustes do Financeiro O&M: trocar a conta e o mês de atividades e contratos, editar faturas, aprovar os ajustes e fechar o mês (analista do financeiro)','a']];
+  try{FIN_G[1].unshift(...nv);nv.forEach(n=>{if(!PERM_ALL.includes(n[0]))PERM_ALL.push(n[0])})}catch(e){}}
+if(!FIN_T.includes('finAj'))FIN_T.push('finAj');FIN_K.finAj='fin_a_ajuste';RP_TL.finAj='Ajustes e fechamento';try{NAV_TC.finAj='Ajustes'}catch(e){}
+ICT.finAj='M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11';window.CAT_X.finAj='fin';
+{const _c=f2Carregar;f2Carregar=async function(){const r=await _c.apply(this,arguments);
+  try{FA.err='';const [a,f]=await Promise.all([todas(()=>sb.from('ag_fin_ajustes').select('*')).catch(e=>{FA.err=String((e&&e.message)||e);return[]}),todas(()=>sb.from('ag_fin_fechamento').select('*')).catch(()=>[])]);
+    FA.aj=a||[];FA.fe=f||[];FA.ok=true;AJC=null}catch(e){}if(ui.cat==='fin')render();return r}}
+
+/* ---------- meses ---------- */
+const ajMais=(m,k)=>{const d=new Date(+m.slice(0,4),+m.slice(5,7)-1+k,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+const ajFe=m=>FA.fe.find(f=>f.mes===m&&f.fechado);
+const ajFech=m=>!!ajFe(m);
+const ajAberto=m=>{let x=m;for(let i=0;i<48&&ajFech(x);i++)x=ajMais(x,1);return x};
+const ajMesN=m=>m?f4MesN(m):'—';
+const ajMeses=(m0)=>{const L=[],c=hoje().slice(0,7);for(let k=-14;k<=3;k++)L.push(ajMais(c,k));if(m0&&!L.includes(m0))L.unshift(m0);return L};
+const ajCodN=c=>c?`${c} · ${fcNome(c)}`:'—';
+
+/* ---------- a quem o ajuste se refere ---------- */
+function ajRefL(l){if(l&&l._ajRef)return l._ajRef;try{const d=typeof f4CfDe==='function'&&f4CfDe(l);if(d)return 'cf:'+d.area+':'+d.tec+':'+d.ref}catch(e){}return 'l:'+(l&&l.id)}
+const ajRefC=(c,m)=>'fc:'+c.id+':'+m;
+let AJC=null,AJ_SNAP=false;{const _r=render;render=function(){AJC=null;return _r.apply(this,arguments)}}
+const ajTs=a=>Date.parse(a.decisao_em||a.pedido_em||'')||0;
+function ajIdx(){if(AJC)return AJC;const M=new Map(),P=[],R=new Map();
+  FA.aj.filter(a=>a.status==='apr'&&(a.tipo==='lpu'||a.tipo==='ctr')).sort((a,b)=>ajTs(a)-ajTs(b)).forEach(a=>{
+    if(a.modo==='par'){P.push(a);return}const o=M.get(a.ref)||{L:[]},pa=a.para||{};if(pa.conta)o.conta=pa.conta;if(a.mes_efeito)o.mes=a.mes_efeito;if(pa.per)o.per=pa.per;o.L.push(a);M.set(a.ref,o)});
+  FA.aj.forEach(a=>{const L=R.get(a.ref)||[];L.push(a);R.set(a.ref,L)});return AJC={M,P,R}}
+const ajDoRef=ref=>(ajIdx().R.get(ref)||[]).slice().sort((a,b)=>(Date.parse(b.pedido_em)||0)-(Date.parse(a.pedido_em)||0));
+const ajArea={'0005':'impl','0006':'gtd','0007':'tx','0008':'re','0101':'rep','0103':'mox','0102':'rpr','0009':'ct','0003':'ct','0015':'ct'};
+
+/* ---------- aplica os ajustes aprovados ---------- */
+{const _t=finTodas;finTodas=function(){const L=_t.apply(this,arguments);if(!FA.ok||!FA.aj.length)return L;const {M,P}=ajIdx();if(!M.size&&!P.length)return L;
+  const R=L.map(l=>{const o=M.get(ajRefL(l));if(!o)return l;const x=Object.assign({},l,{_aj:o.L});if(o.conta){x.conta=fcFull(o.conta);x._ajCod=o.conta}if(o.mes)x._ajMes=o.mes;if(o.per)x._ajPer=o.per;return x});
+  P.forEach(a=>{if(!/^(l|cf):/.test(a.ref))return;const base=L.find(l=>ajRefL(l)===a.ref&&!/:(imp|var|bon|add|desc\d*)$/.test(String(l.id)))||L.find(l=>ajRefL(l)===a.ref);if(!base)return;const v=+a.valor||0,de=a.de||{},pa=a.para||{};
+    const mk=(s,cod,val)=>Object.assign({},base,{id:'aj:'+a.id+':'+s,_ajRef:a.ref,_ajPar:s,_aj:[a],_ajMes:a.mes_efeito,_ajCod:cod,conta:fcFull(cod),total:val,itens:[],cliente:(s==='s'?'Ajuste · saída da ':'Ajuste · entrada na ')+cod+' · '+(a.descr||base.cliente||''),categoria:'Ajuste de conta'});
+    if(de.conta&&pa.conta&&de.conta!==pa.conta)R.push(mk('s',de.conta,-v),mk('e',pa.conta,v))});return R}}
+{const _m=mesBud;mesBud=function(l){if(l&&l._ajMes)return l._ajMes;const m=_m.apply(this,arguments);if(!m||AJ_SNAP||!FA.fe.length)return m;
+  const f=ajFe(m);if(!f||!Array.isArray(f.refs)||!f.refs.length)return m;let ref;try{ref=ajRefL(l)}catch(e){return m}if(f.refs.includes(ref))return m;return ajAberto(ajMais(m,1))}}
+{const _a=finAreaL;finAreaL=function(l){if(l&&l._ajCod&&ajArea[l._ajCod])return ajArea[l._ajCod];return _a.apply(this,arguments)}}
+{const _c=f2CtrMes;f2CtrMes=function(m){const L=_c.apply(this,arguments);if(!FA.ok||!FA.aj.length)return L;const {M,P}=ajIdx();if(!M.size&&!P.length)return L;
+  const R=L.map(c=>{const o=M.get(ajRefC(c,m));if(!o)return c;if(o.mes&&o.mes!==m)return null;return Object.assign({},c,{_aj:o.L,_mOrig:m},o.conta?{conta:fcFull(o.conta)}:{})}).filter(Boolean);
+  M.forEach((o,ref)=>{if(!ref.startsWith('fc:')||o.mes!==m)return;const p=ref.split(':'),id=p[1],m0=p[2];if(m0===m)return;const c=F2.ctr.find(x=>x.id===id);if(c)R.push(Object.assign({},c,{_aj:o.L,_mOrig:m0},o.conta?{conta:fcFull(o.conta)}:{}))});
+  P.forEach(a=>{if(!a.ref.startsWith('fc:')||a.mes_efeito!==m)return;const c=F2.ctr.find(x=>x.id===a.ref.split(':')[1]);if(!c)return;const v=+a.valor||0,de=a.de||{},pa=a.para||{};if(!de.conta||!pa.conta||de.conta===pa.conta)return;
+    R.push(Object.assign({},c,{id:c.id+'~s'+a.id,conta:fcFull(de.conta),_ajTot:-v,_ajPar:'s',_aj:[a],nome:c.nome+' · ajuste (saída da '+de.conta+')'}),Object.assign({},c,{id:c.id+'~e'+a.id,conta:fcFull(pa.conta),_ajTot:v,_ajPar:'e',_aj:[a],nome:c.nome+' · ajuste (entrada na '+pa.conta+')'}))});return R}}
+{const _f=f2Calc;f2Calc=function(c,m){if(c&&c._ajTot!=null)return{base:c._ajTot,ex:0,falta:0,bon:0,desc:0,ativ:0,total:c._ajTot,x:{}};if(c&&c._mOrig&&c._mOrig!==m)return _f.call(this,c,c._mOrig);return _f.apply(this,arguments)}}
+/* período do contrato editado */
+{const _p=f4Per;f4Per=function(g){if(g&&g.tipo==='ctr'){const P=[...new Set((g.itens||[]).map(c=>c._ajPer).filter(Boolean).map(p=>dBR(p.ini)+' a '+dBR(p.fim)))];if(P.length)return P.join(', ')}return _p.apply(this,arguments)}}
+{const _a=f4Ativs;f4Ativs=function(g){const R=_a.apply(this,arguments);R.forEach(a=>{const o=a.o||{};if(o._ajPer)a.per=dBR(o._ajPer.ini)+' a '+dBR(o._ajPer.fim);if(o._ajPar){a.sub=[];a.itens=[];a.par=o._ajPar;a.nota='Lançamento de ajuste: '+(o._ajPar==='s'?'saída':'entrada')+' por causa de um ajuste aprovado em um mês já fechado.'}});return R}}
+
+/* ---------- texto do registro ---------- */
+function ajMuda(a){const de=a.de||{},pa=a.para||{},L=[];
+  if(a.tipo==='bud')return[`budget de ${ajMesN(de.mes)} de ${brl(+de.valor||0)} para ${brl(+pa.valor||0)}`];
+  if(a.tipo==='fat'){if(pa.etapa!=null&&pa.etapa!==de.etapa)L.push(`etapa de "${ajEtN(de.etapa)}" para "${ajEtN(pa.etapa)}"`);if((pa.venc||'')!==(de.venc||''))L.push(`vencimento de ${de.venc?dBR(de.venc):'—'} para ${pa.venc?dBR(pa.venc):'—'}`);
+    if((pa.pago_em||'')!==(de.pago_em||''))L.push(`pagamento de ${de.pago_em?dBR(de.pago_em):'—'} para ${pa.pago_em?dBR(pa.pago_em):'—'}`);return L}
+  if(pa.conta&&pa.conta!==de.conta)L.push(`lançada inicialmente em ${ajCodN(de.conta)}; alterada para ${ajCodN(pa.conta)}`);
+  if(pa.mes&&pa.mes!==de.mes)L.push(`competência de ${ajMesN(de.mes)} para ${ajMesN(a.mes_efeito||pa.mes)}`);
+  if(pa.per&&(!de.per||pa.per.ini!==de.per.ini||pa.per.fim!==de.per.fim))L.push(`período ${de.per&&de.per.ini?dBR(de.per.ini)+' a '+dBR(de.per.fim):'padrão'} para ${dBR(pa.per.ini)} a ${dBR(pa.per.fim)}`);return L}
+const ajEtN=e=>e==null||e<0?'NF a solicitar':F2_ET[e]||'—';
+const ajDia=t=>t?dBR(isoD(new Date(t))):'';
+function ajTxt(a,curto){const ch=ajMuda(a).join('; '),st=a.status==='apr'?(a.tipo==='fat'||a.tipo==='bud'?'':` · aprovado por ${a.decisao_nome||'—'} em ${ajDia(a.decisao_em)}`):a.status==='rej'?` · recusado por ${a.decisao_nome||'—'}${a.decisao_obs?' ('+a.decisao_obs+')':''}`:' · aguardando aprovação';
+  const par=a.modo==='par'?` O mês ${ajMesN((a.de||{}).mes)} já estava fechado: saída de ${brl(+a.valor||0)} na ${(a.de||{}).conta} e entrada na ${(a.para||{}).conta} em ${ajMesN(a.mes_efeito)}.`:a.mes_efeito&&(a.para||{}).mes&&a.mes_efeito!==(a.para||{}).mes?` ${ajMesN(a.para.mes)} estava fechado: entrou em ${ajMesN(a.mes_efeito)}.`:'';
+  return `${curto?'':esc(a.descr||'')+(a.nome?' · '+esc(a.nome):'')+(a.valor!=null&&a.tipo!=='bud'?' · '+brl(+a.valor):'')+': '}${esc(ch?f4Cap(ch):'alteração')}. ${esc(a.pedido_nome||'—')} alterou em ${ajDia(a.pedido_em)}${esc(st)}. Motivo: ${esc(String(a.motivo||'').replace(/[.\s]+$/,''))}.${esc(par)}`}
+const ajStChip=a=>a.status==='apr'?'<span class="chip ok">aprovado</span>':a.status==='rej'?'<span class="chip">recusado</span>':'<span class="chip warn">aguardando aprovação</span>';
+
+/* ---------- Conta contábil (ajuste 5) ---------- */
+function ajDaConta(c,m){return FA.aj.filter(a=>{if(a.tipo==='bud')return (a.de||{}).conta===c&&(a.de||{}).mes===m;if(a.tipo!=='lpu'&&a.tipo!=='ctr')return false;const de=a.de||{},pa=a.para||{},mf=a.mes_efeito||pa.mes||de.mes;
+  return (de.conta===c&&(de.mes===m||(a.modo==='par'&&a.mes_efeito===m)))||((pa.conta||de.conta)===c&&mf===m)})}
+function ajChip(c,m,ch){const L=ajDaConta(c,m).filter(a=>a.chave===ch&&a.status!=='rej');if(!L.length)return '';const p=L.some(a=>a.status==='pend');
+  return ` <span class="chip ${p?'warn':'info'} ajtag" title="${esc(L.map(a=>ajMuda(a).join('; ')).join(' | '))}">${p?'alteração pendente':'alterado'}</span>`}
+function ajContaBox(c,m){const L=ajDaConta(c,m).sort((a,b)=>(Date.parse(b.pedido_em)||0)-(Date.parse(a.pedido_em)||0));if(!L.length)return '';
+  return `<div class="ajbox"><b>Alterações nesta conta em ${ajMesN(m)}</b><ul>${L.map(a=>{const de=a.de||{},pa=a.para||{},lado=a.tipo==='bud'?'':de.conta===c&&(pa.conta&&pa.conta!==c)?'<span class="chip">saiu</span> ':pa.conta===c&&de.conta!==c?'<span class="chip ok">entrou</span> ':'';return `<li>${lado}${ajStChip(a)} ${ajTxt(a)}</li>`}).join('')}</ul></div>`}
+
+/* ---------- Contas a pagar: atividade e fatura (ajustes 6.2 e 6.4) ---------- */
+function ajAtivWrap(a,h){const pend=ajDoRef(a.ref||'').filter(x=>x.status==='pend').length,apl=(a.o&&a.o._aj)||[];
+  const tag=a.par?'<span class="chip info">ajuste</span>':pend?'<span class="chip warn">alteração pendente</span>':apl.length||ajDoRef(a.ref||'').some(x=>x.status==='apr')?'<span class="chip info">alterado</span>':'';
+  const pode=ajPode()&&!a.par&&(a.prin!==false)&&a.ref,sel=(ui.ajSel||[]).includes(a.ref);
+  return `<div class="ajat">${pode?`<label class="ajck" title="Marcar para transferir"><input type="checkbox" data-ch="ajSel" data-r="${esc(a.ref)}" ${sel?'checked':''} aria-label="Marcar ${esc(a.ativ)}"></label>`:'<span class="ajck"></span>'}${h}<span class="ajat2">${tag}${pode?`<button class="btn sm" data-act="ajEd" data-r="${esc(a.ref)}">Editar</button>`:''}</span></div>`}
+function ajAtivHist(a){const L=ajDoRef(a.ref||'');if(!L.length)return '';return `<div class="ajbox" style="margin:0 0 8px"><b>Histórico de alterações</b><ul>${L.map(x=>`<li>${ajStChip(x)} ${ajTxt(x,true)}</li>`).join('')}</ul></div>`}
+const ajFatChip=g=>{const L=(g.itens||[]).filter(o=>o._aj||o._ajPar).length,fa=FA.aj.filter(a=>a.tipo==='fat'&&a.ref===ajFatRef(g)).length,p=(g.itens||[]).some(o=>ajDoRef(ajRefOf(o,g)).some(a=>a.status==='pend'));
+  return p?' <span class="chip warn">alteração pendente</span>':L||fa?' <span class="chip info">alterado</span>':''};
+const ajRefOf=(o,g)=>o&&o.status!==undefined?ajRefL(o):'fc:'+String(o.id).split('~')[0]+':'+(o._mOrig||g.mes);
+const ajFatRef=g=>'fat:'+g.chave+'|'+g.mes+'|'+g.tipo;
+function ajSitChip(g,v){const H=hoje();if(g.etapa>=4)return `<br><span class="chip ok">Paga${g.s&&g.s.pago_em?' em '+dBR(g.s.pago_em):''}</span>`;if(v&&v<H)return '<br><span class="chip bad">Vencida</span>';return '<br><span class="chip warn">Em aberto</span>'}
+const ajFatBtn=(g,id)=>ajPode()&&g.etapa>=0?` <button class="btn sm" data-act="ajFat" data-id="${id}">Editar</button>`:'';
+/* acha a atividade pelo ref no mês aberto */
+function ajAchar(ref){const m=f4M();for(const g of f2Faturas(m)){for(const a of f4Ativs(g)){if(a.ref===ref)return{a,g}}}return null}
+function ajItem(ref){const r=ajAchar(ref);if(!r)return null;const {a,g}=r,o=a.o||{},tipo=a.fc||/^cf:/.test(ref)?'ctr':'lpu';let valor=a.valor;
+  if(/^cf:/.test(ref))valor=f4Ativs(g).filter(x=>x.ref===ref).reduce((s,x)=>s+(+x.valor||0),0);
+  const per=tipo==='ctr'?(o._ajPer||(()=>{const d=/^cf:/.test(ref)&&f4CfDe(o);if(!d||typeof cfIni!=='function')return null;try{return{ini:isoD(new Date(cfIni(d.ref))),fim:isoD(new Date(cfFim(d.ref)))}}catch(e){return null}})()):null;
+  return{ref,tipo,chave:g.chave,nome:g.nome,descr:a.ativ,valor:Math.round(valor*100)/100,conta:a.conta,mes:g.mes,tec:o.tec||'',per,area:a.area}}
+function ajModal(refs){const I=refs.map(ajItem).filter(Boolean);if(!I.length){toast('Não achei a atividade neste mês.','bad');return}ui.ajEd={I};
+  const um=I.length===1?I[0]:null,ct=um&&um.tipo==='ctr',m0=I[0].mes,fech=ajFech(m0),c0=I.every(x=>x.conta===I[0].conta)?I[0].conta:'',tot=I.reduce((s,x)=>s+x.valor,0);
+  openModal(`<h3 style="margin-top:0">${um?'Editar '+(ct?'contrato':'atividade'):'Transferir '+I.length+' atividades'}</h3>
+   <p class="muted" style="margin:0 0 8px">${um?`${esc(um.descr)} · ${esc(um.nome)} · ${brl(um.valor)}`:`${esc(I[0].nome)} · ${brl(tot)}`}<br>Hoje: ${c0?esc(ajCodN(c0)):'contas diferentes'} · competência ${ajMesN(m0)}</p>
+   ${fech?`<div class="note" style="margin:0 0 8px">${ajMesN(m0)} já está fechado. A troca de conta entra como saída na conta de origem e entrada na de destino no próximo mês aberto (${ajMesN(ajAberto(ajMais(m0,1)))}). O mês não muda.</div>`:''}
+   <div class="ajform"><label class="f"><span>Conta contábil</span><select class="inp" id="ajConta">${FC.map(([c,n])=>`<option value="${c}" ${c===c0?'selected':''}>${c} · ${esc(n)} (${esc(FCN[c][3])})</option>`).join('')}</select></label>
+    <label class="f"><span>Mês de competência</span><select class="inp" id="ajMes" ${fech?'disabled':''}>${ajMeses(m0).map(m=>`<option value="${m}" ${m===m0?'selected':''}>${ajMesN(m)}${ajFech(m)?' (fechado)':''}</option>`).join('')}</select></label>
+    ${ct?`<label class="f"><span>Período do contrato: início</span><input class="inp" type="date" id="ajIni" value="${um.per?um.per.ini:''}"></label><label class="f"><span>Fim</span><input class="inp" type="date" id="ajFim" value="${um.per?um.per.fim:''}"></label>`:''}
+    <label class="f ajw"><span>Motivo da alteração *</span><textarea class="inp" id="ajMot" rows="2" placeholder="Ex.: atividade de preventiva lançada como manutenção."></textarea></label></div>
+   <p class="muted" style="font-size:12.5px;margin:6px 0 0">A área acompanha a conta. A alteração só vale depois de aprovada e fica no histórico da atividade e na Conta contábil, nas duas contas.${ct?' Mudar o mês de competência leva a nota para outro mês; o vencimento e o pagamento da fatura continuam como estão.':''}</p>
+   <div class="actions"><button class="btn" data-act="close">Cancelar</button><button class="btn" data-act="ajSalva" data-a="0">Enviar para aprovação</button><button class="btn primary" data-act="ajSalva" data-a="1">Salvar e aprovar</button></div>`)}
+function ajCalc(a){const de=a.de||{},pa=a.para||{};if(a.tipo==='fat'||a.tipo==='bud')return{modo:'reg',mes_efeito:null};
+  if(de.mes&&ajFech(de.mes)&&pa.conta&&pa.conta!==de.conta)return{modo:'par',mes_efeito:ajAberto(ajMais(de.mes,1))};
+  return{modo:'mov',mes_efeito:pa.mes&&pa.mes!==de.mes?ajAberto(pa.mes):null}}
+async function ajGrava(rows){const r=await sb.from('ag_fin_ajustes').insert(rows).select();if(r.error){toast('Não foi possível salvar: '+r.error.message+(/relation|does not exist|schema cache/i.test(r.error.message)?' (falta rodar o ajuste 106 no banco)':''),'bad');return null}
+  FA.aj=FA.aj.concat(r.data||rows);AJC=null;F2C=null;return r.data||rows}
+async function ajDecide(a,ok,obs){const c=ok?ajCalc(a):{};const up=Object.assign({status:ok?'apr':'rej',decisao_nome:meNome(),decisao_em:new Date().toISOString(),decisao_obs:obs||null},ok?c:{});
+  const r=await sb.from('ag_fin_ajustes').update(up).eq('id',a.id).select();if(r.error){toast('Não foi possível salvar: '+r.error.message,'bad');return false}Object.assign(a,up);AJC=null;F2C=null;return true}
+Object.assign(ACT,{
+  ajEd:el=>ajModal([el.dataset.r]),
+  ajLote:()=>{const S0=ui.ajSel||[];if(!S0.length){toast('Marque as atividades.','bad');return}ajModal(S0)},
+  ajLimpa:()=>{ui.ajSel=[];render()},
+  ajSalva:async el=>{const E=ui.ajEd;if(!E)return;const mot=(($('ajMot')||{}).value||'').trim();if(!mot){toast('Escreva o motivo da alteração.','bad');$('ajMot')&&$('ajMot').focus();return}
+    const conta=($('ajConta')||{}).value,mes=($('ajMes')||{}).value,ini=($('ajIni')||{}).value,fim=($('ajFim')||{}).value,agora=el.dataset.a==='1';
+    if((ini&&!fim)||(!ini&&fim)||(ini&&fim&&fim<ini)){toast('Confira o período: início e fim.','bad');return}
+    const rows=E.I.map(x=>{const pa={};if(conta&&conta!==x.conta)pa.conta=conta;if(mes&&mes!==x.mes&&!ajFech(x.mes))pa.mes=mes;if(x.tipo==='ctr'&&ini&&fim&&(!x.per||x.per.ini!==ini||x.per.fim!==fim))pa.per={ini,fim};if(!Object.keys(pa).length)return null;
+      if(pa.conta)pa.area=ajArea[pa.conta]||'';return{tipo:x.tipo,ref:x.ref,chave:x.chave,nome:x.nome,descr:x.descr,valor:x.valor,de:{conta:x.conta,mes:x.mes,per:x.per||null,tec:x.tec,area:x.area},para:pa,motivo:mot,status:'pend',pedido_nome:meNome(),pedido_em:new Date().toISOString()}}).filter(Boolean);
+    if(!rows.length){toast('Nada mudou.','bad');return}el.disabled=true;const R=await ajGrava(rows);el.disabled=false;if(!R)return;
+    if(agora)for(const a of R)await ajDecide(FA.aj.find(y=>y.id===a.id)||a,true);ui.ajSel=[];closeModal();render();toast(agora?'Alteração aprovada.':'Alteração enviada para aprovação.')},
+  ajApr:async el=>{const a=FA.aj.find(x=>x.id===el.dataset.id);if(!a)return;if(await ajDecide(a,true)){render();toast('Ajuste aprovado.')}},
+  ajRej:el=>{const a=FA.aj.find(x=>x.id===el.dataset.id);if(!a)return;openModal(`<h3 style="margin-top:0">Recusar o ajuste</h3><p class="muted">${ajTxt(a)}</p><label class="f"><span>Motivo da recusa</span><textarea class="inp" id="ajRejMot" rows="2"></textarea></label><div class="actions"><button class="btn" data-act="close">Voltar</button><button class="btn primary" data-act="ajRejOk" data-id="${a.id}">Recusar</button></div>`)},
+  ajRejOk:async el=>{const a=FA.aj.find(x=>x.id===el.dataset.id);if(!a)return;if(await ajDecide(a,false,(($('ajRejMot')||{}).value||'').trim())){closeModal();render();toast('Ajuste recusado.')}},
+  ajFat:el=>{const [ch,tp]=decodeURIComponent(el.dataset.id).split('|'),m=f4M(),g=f2Faturas(m).find(x=>x.chave===ch&&x.tipo===tp);if(!g)return;ui.ajFatG={ch,tp,m};const s=g.s||{},v=f2Venc(g);
+    openModal(`<h3 style="margin-top:0">Editar fatura · ${esc(g.nome)}</h3><p class="muted" style="margin:0 0 8px">${tp==='lpu'?'LPU':'Contrato fixo'} · ${ajMesN(m)} · ${brl(g.valor)}</p>
+     <div class="ajform"><label class="f"><span>Etapa</span><select class="inp" id="ajFEt">${[0,1,2,3,4].map(e=>`<option value="${e}" ${e===g.etapa?'selected':''}>${ajEtN(e)}${e===4?' (paga)':''}</option>`).join('')}</select></label>
+      <label class="f"><span>Vencimento</span><input class="inp" type="date" id="ajFV" value="${v||''}"></label><label class="f"><span>Data do pagamento</span><input class="inp" type="date" id="ajFP" value="${s.pago_em||''}"></label>
+      <label class="f ajw"><span>Motivo da alteração *</span><textarea class="inp" id="ajFM" rows="2"></textarea></label></div>
+     ${ajAtivHistFat(g)}<div class="actions"><button class="btn" data-act="close">Cancelar</button><button class="btn primary" data-act="ajFatOk">Salvar</button></div>`)},
+  ajFatOk:async el=>{const F=ui.ajFatG;if(!F)return;const g=f2Faturas(F.m).find(x=>x.chave===F.ch&&x.tipo===F.tp);if(!g)return;const mot=(($('ajFM')||{}).value||'').trim();if(!mot){toast('Escreva o motivo da alteração.','bad');return}
+    const et=+($('ajFEt')||{}).value,venc=($('ajFV')||{}).value||null,pg=($('ajFP')||{}).value||null,s=g.s||{},de={etapa:g.etapa,venc:f2Venc(g)||null,pago_em:s.pago_em||null},pa={etapa:et,venc,pago_em:et>=4?(pg||hoje()):pg};
+    if(de.etapa===pa.etapa&&(de.venc||'')===(pa.venc||'')&&(de.pago_em||'')===(pa.pago_em||'')){toast('Nada mudou.','bad');return}
+    const a={tipo:'fat',ref:ajFatRef(g),chave:g.chave,nome:g.nome,descr:(F.tp==='lpu'?'Fatura LPU':'Fatura contrato fixo')+' de '+ajMesN(F.m),valor:g.valor,de,para:pa,motivo:mot,status:'apr',modo:'reg',pedido_nome:meNome(),pedido_em:new Date().toISOString(),decisao_nome:meNome(),decisao_em:new Date().toISOString()};
+    const ch=ajMuda(a).join('; ');el.disabled=true;
+    const row={chave:g.chave,nome:g.nome,mes:F.m,tipo:F.tp,valor:g.valor,etapa:Math.max(0,et),venc,pago_em:pa.pago_em,hist:(s.hist||[]).concat({etapa:et,acao:'Editado: '+ch+' · motivo: '+mot,por:meNome(),em:Date.now()})};if(s.id)row.id=s.id;
+    const ok=await f2Salva('ag_fin_faturas',row,s.id?undefined:'chave,mes,tipo');el.disabled=false;if(!ok)return;await ajGrava([a]);closeModal();render();toast('Fatura atualizada.')},
+  ajFecha:async el=>{const m=el.dataset.m;if(!m)return;AJ_SNAP=true;let refs=[],tot=0;try{F2C=null;f2Faturas(m).forEach(g=>{tot+=+g.valor||0;(g.itens||[]).forEach(o=>{if(o&&o.id)refs.push(ajRefOf(o,g))})})}finally{AJ_SNAP=false;F2C=null}
+    refs=[...new Set(refs)];const f=FA.fe.find(x=>x.mes===m)||{},row={mes:m,fechado:true,refs,total:Math.round(tot*100)/100,por_nome:meNome(),em:new Date().toISOString(),hist:(f.hist||[]).concat({acao:'Fechado',por:meNome(),em:Date.now()})};
+    el.disabled=true;const r=await sb.from('ag_fin_fechamento').upsert(row,{onConflict:'mes'}).select();el.disabled=false;if(r.error){toast('Não foi possível fechar: '+r.error.message+(/relation|does not exist|schema cache/i.test(r.error.message)?' (falta rodar o ajuste 106 no banco)':''),'bad');return}
+    FA.fe=FA.fe.filter(x=>x.mes!==m).concat((r.data||[])[0]||row);AJC=null;F2C=null;render();toast(ajMesN(m)+' fechado.')},
+  ajReabre:el=>{const m=el.dataset.m;openModal(`<h3 style="margin-top:0">Reabrir ${ajMesN(m)}</h3><p class="muted">Reaberto, o mês volta a receber o que for aprovado com data dele.</p><label class="f"><span>Motivo *</span><textarea class="inp" id="ajReMot" rows="2"></textarea></label><div class="actions"><button class="btn" data-act="close">Voltar</button><button class="btn primary" data-act="ajReOk" data-m="${m}">Reabrir</button></div>`)},
+  ajReOk:async el=>{const m=el.dataset.m,mot=(($('ajReMot')||{}).value||'').trim();if(!mot){toast('Escreva o motivo.','bad');return}const f=FA.fe.find(x=>x.mes===m);if(!f)return;
+    const up={fechado:false,hist:(f.hist||[]).concat({acao:'Reaberto: '+mot,por:meNome(),em:Date.now()})};const r=await sb.from('ag_fin_fechamento').update(up).eq('mes',m);if(r.error){toast('Não foi possível reabrir: '+r.error.message,'bad');return}Object.assign(f,up);AJC=null;F2C=null;closeModal();render();toast(ajMesN(m)+' reaberto.')}});
+Object.assign(CH,{ajSel:el=>{const r=el.dataset.r,S0=new Set(ui.ajSel||[]);if(el.checked)S0.add(r);else S0.delete(r);ui.ajSel=[...S0];render()}});
+function ajAtivHistFat(g){const L=FA.aj.filter(a=>a.tipo==='fat'&&a.ref===ajFatRef(g)).sort((a,b)=>(Date.parse(b.pedido_em)||0)-(Date.parse(a.pedido_em)||0));return L.length?`<div class="ajbox"><b>Histórico de edições</b><ul>${L.map(a=>`<li>${ajTxt(a,true)}</li>`).join('')}</ul></div>`:''}
+/* barra de transferência em lote, no detalhe do terceiro */
+{const _d=f4PagDet;f4PagDet=function(g,id){let h=_d.apply(this,arguments);if(!ajPode())return h;const S0=(ui.ajSel||[]).filter(r=>f4Ativs(g).some(a=>a.ref===r));
+  const bar=`<div class="ajlote"><small class="muted">Marque as atividades para transferir de conta ou de mês.</small>${S0.length?`<button class="btn sm primary" data-act="ajLote">Transferir ${S0.length} selecionada(s)</button><button class="btn sm" data-act="ajLimpa">Desmarcar</button>`:''}</div>`;
+  return h.replace('<div class="f4ats">',bar+'<div class="f4ats">')}}
+/* depois de fechado, só a analista do financeiro e a coordenação alteram o mês */
+{const _e=f2Edita;f2Edita=function(){const r=_e.apply(this,arguments);if(!r)return r;try{if(ui.cat==='fin'&&ajFech(f4M())&&!ajPode())return false}catch(e){}return r}}
+/* budget com motivo (registro na Conta contábil) */
+{const _b=CH.f5Bud;if(_b)CH.f5Bud=function(el){const c=el.dataset.c,m=f4M(),ant=+f2Bud(m,c)||0,nv=+f2Num(el.value)||0;if(Math.abs(nv-ant)<0.005)return _b.apply(this,arguments);
+  ui.ajBud={c,m,ant,nv,el:{dataset:Object.assign({},el.dataset),value:el.value}};
+  openModal(`<h3 style="margin-top:0">Budget de ${esc(c)} · ${ajMesN(m)}</h3><p class="muted">De ${brl(ant)} para ${brl(nv)}.</p><label class="f"><span>Motivo da alteração *</span><textarea class="inp" id="ajBM" rows="2"></textarea></label><div class="actions"><button class="btn" data-act="ajBudNo">Cancelar</button><button class="btn primary" data-act="ajBudOk">Salvar budget</button></div>`)}
+  Object.assign(ACT,{ajBudNo:()=>{ui.ajBud=null;closeModal();render()},ajBudOk:async()=>{const B=ui.ajBud;if(!B)return;const mot=(($('ajBM')||{}).value||'').trim();if(!mot){toast('Escreva o motivo.','bad');return}
+    closeModal();await _b.call(this,B.el);ui.ajBud=null;await ajGrava([{tipo:'bud',ref:'bud:'+B.c+':'+B.m,chave:null,nome:'Budget',descr:'Budget '+B.c+' · '+fcNome(B.c),valor:B.nv,de:{conta:B.c,mes:B.m,valor:B.ant},para:{valor:B.nv},motivo:mot,status:'apr',modo:'reg',pedido_nome:meNome(),pedido_em:new Date().toISOString(),decisao_nome:meNome(),decisao_em:new Date().toISOString()}]);render()}})}
+
+/* ---------- tela: Ajustes e fechamento ---------- */
+function viewFinAj(){if(!f2Ok())return f2Top('Ajustes e fechamento','Ajustes de lançamento e fechamento do mês.')+f2Wait('o financeiro');
+  const m=f4M(),pode=ajPode(),P=FA.aj.filter(a=>a.status==='pend').sort((a,b)=>(Date.parse(a.pedido_em)||0)-(Date.parse(b.pedido_em)||0)),F=ui.ajF||'mes';
+  const H=FA.aj.filter(a=>a.status!=='pend'&&(F==='todos'||(a.de||{}).mes===m||(a.para||{}).mes===m||a.mes_efeito===m||String(a.pedido_em||'').slice(0,7)===m)).sort((a,b)=>(Date.parse(b.decisao_em||b.pedido_em)||0)-(Date.parse(a.decisao_em||a.pedido_em)||0));
+  const fe=ajFe(m),fx=FA.fe.filter(f=>f.fechado).sort((a,b)=>b.mes.localeCompare(a.mes)),ult=FA.fe.find(f=>f.mes===m);
+  const aviso=ajSemBanco()?'<div class="result warn"><b>As tabelas de ajustes ainda não existem.</b> Rode o <b>agenda_ajuste_106_ajustes_financeiro.sql</b> no Supabase.</div>':'';
+  const tipoN=a=>({lpu:'Atividade',ctr:'Contrato fixo',fat:'Fatura',bud:'Budget'})[a.tipo]||a.tipo;
+  return f2Top('Ajustes e fechamento','Pedidos de troca de conta, de mês e de período (atividades e contratos), a aprovação e o fechamento do mês. Depois de fechado, o mês não muda: o que chegar depois cai no próximo mês aberto.','')+aviso+
+   `<div class="kpis"><div class="kpi ${P.length?'warn':''}"><b>${P.length}</b><span>Aguardando aprovação</span></div><div class="kpi"><b>${FA.aj.filter(a=>a.status==='apr'&&String(a.decisao_em||'').slice(0,7)===hoje().slice(0,7)).length}</b><span>Aprovados neste mês</span></div><div class="kpi ${fe?'ok':''}"><b>${fe?'Fechado':'Aberto'}</b><span>${ajMesN(m)}</span></div></div>
+   <section class="fgcard"><div class="fgtop" style="margin-bottom:6px"><div><h3 style="margin:0">Fechamento de ${ajMesN(m)}</h3><p class="muted" style="margin:2px 0 0;font-size:13px">${fe?`Fechado por ${esc(fe.por_nome||'—')} em ${ajDia(fe.em)} com ${brl(+fe.total||0)} em ${(fe.refs||[]).length} lançamento(s).`:'Aberto: recebe o que for aprovado com data deste mês.'}</p></div>
+    ${pode?`<div class="tools">${fe?`<button class="btn" data-act="ajReabre" data-m="${m}">Reabrir o mês</button>`:`<button class="btn primary" data-act="ajFecha" data-m="${m}">Fechar ${ajMesN(m)}</button>`}</div>`:''}</div>
+    ${ult&&(ult.hist||[]).length?`<details><summary>Histórico do fechamento (${ult.hist.length})</summary><ul class="ajul">${ult.hist.slice().reverse().map(h=>`<li>${esc(h.acao)} · ${esc(h.por||'')} · ${dtBR(h.em)}</li>`).join('')}</ul></details>`:''}
+    ${fx.length?`<p class="muted" style="margin:6px 0 0;font-size:13px">Meses fechados: ${fx.map(f=>ajMesN(f.mes)).join(', ')}.</p>`:''}</section>
+   <section class="fgcard" style="margin-top:14px"><h3 style="margin:0 0 6px">Aguardando aprovação <small class="muted">(${P.length})</small></h3>
+    ${P.length?`<div class="tablewrap"><table class="f2t ajt"><thead><tr><th>Pedido</th><th>Tipo</th><th>Alteração</th><th></th></tr></thead><tbody>${P.map(a=>`<tr><td class="nw">${ajDia(a.pedido_em)}<br><small class="muted">${esc(a.pedido_nome||'')}</small></td><td>${tipoN(a)}</td><td>${ajTxt(a)}</td><td class="r nw">${pode?`<button class="btn sm primary" data-act="ajApr" data-id="${a.id}">Aprovar</button> <button class="btn sm" data-act="ajRej" data-id="${a.id}">Recusar</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted" style="margin:0">Nada aguardando aprovação.</p>'}</section>
+   <section class="fgcard" style="margin-top:14px"><div class="fgtop" style="margin-bottom:6px"><h3 style="margin:0">Histórico de alterações</h3><div class="fgchips" style="margin:0">${[['mes',ajMesN(m)],['todos','Todos os meses']].map(([k,n])=>`<button class="chip ${F===k?'on':''}" data-act="f2Set" data-k="ajF" data-v="${k}" aria-pressed="${F===k}">${n}</button>`).join('')}</div></div>
+    ${H.length?`<div class="tablewrap"><table class="f2t ajt"><thead><tr><th>Data</th><th>Tipo</th><th>Alteração</th><th>Situação</th></tr></thead><tbody>${H.map(a=>`<tr><td class="nw">${ajDia(a.decisao_em||a.pedido_em)}</td><td>${tipoN(a)}</td><td>${ajTxt(a)}</td><td>${ajStChip(a)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted" style="margin:0">Nenhuma alteração.</p>'}</section>`}
+RP_VIEWS.finAj=function(){f4M();return f4Bar()+viewFinAj()};
+document.head.insertAdjacentHTML('beforeend',`<style>
+.ajat{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:6px;align-items:start}.ajat>.f4at{min-width:0}.ajck{padding-top:10px;display:flex;justify-content:center}.ajck input{width:17px;height:17px}
+.ajat2{display:flex;gap:6px;align-items:center;padding-top:6px;flex-wrap:wrap;justify-content:flex-end}
+.ajlote{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px}
+.ajbox{border:1px solid var(--line);border-left:3px solid var(--info);border-radius:10px;padding:8px 12px;margin-top:10px;background:var(--surface)}.ajbox ul{margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:13.5px}
+.ajform{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ajform .ajw{grid-column:1/-1}@media(max-width:600px){.ajform{grid-template-columns:1fr}}
+.ajtag{margin-left:6px;font-size:11px}.ajt td{vertical-align:top}.ajul{margin:6px 0 0;padding-left:18px;font-size:13px}.f4venc .chip{margin-top:3px}
+</style>`);
+
+/* ---------- 03/12: Financeiro · ajustes de tela (documento "SIGONET · Ajustes solicitados") ----------
+   2. Filtro de período logo abaixo do título e da descrição de cada tela (um filtro só; vale para todas as telas).
+      Na Visão geral do ano o filtro é pelo ano, com os meses para marcar, no mesmo lugar.
+   3. Gráfico Mês a mês: valor em cima de cada barra, budget como linha contínua com ponto em cada mês; o mês que passou
+      do budget fica em verde escuro com hachura e o excedente escrito em cima (sem depender de vermelho × verde).
+   4. Comparar períodos e Conta contábil (Visão geral do ano) abrem e fecham pela setinha; a tela lembra a escolha.
+   6.1/6.3 Contas a pagar: "Todos" junto de LPU e Contrato fixo; filtro de vencimento (dia ou de/até), ordenar pela coluna
+      Vencimento, data sem quebrar e a planilha da lista filtrada.
+   7.1 Contrato fixo: sai o bloco "Contratos do mês" (o filtro de período já mostra o mês); "Outros contratos" e
+      "Contratos cadastrados" abrem e fecham e começam fechados, com a quantidade e o total no título.
+   8/9.1 Listas de terceiros (Solicitar NF e Terceiros e técnicos) em linhas compactas.
+   9.2 Terceiro com Vínculo (Freelance ou Contrato) e Solicitante (O&M ou Delivery): no cadastro, nos filtros da lista e
+      como etiqueta ao lado do nome. Vale para a empresa (terceiro).
+   9.3 Gastos por mês: valor em cima de cada barra (LPU e contrato fixo na mesma barra), total dos 12 meses em destaque,
+      ícone nos meses com alteração e, abaixo, as observações vindas do histórico de alterações. */
+const F6_LS='f6blk:';
+const f6Aberto=(k,def)=>{try{const v=localStorage.getItem(F6_LS+k);return v==null?def:v==='1'}catch(e){return def}};
+document.addEventListener('toggle',e=>{const d=e.target;if(!d||!d.matches||!d.matches('details.f6blk[data-blk]'))return;try{localStorage.setItem(F6_LS+d.dataset.blk,d.open?'1':'0')}catch(x){}},true);
+function f6DivFim(h,i){const re=/<div\b|<\/div>/g;re.lastIndex=i;let d=0,m;while((m=re.exec(h))){d+=m[0]==='</div>'?-1:1;if(d===0)return re.lastIndex}return -1}
+const f6Curto=v=>{const a=Math.abs(v),s=v<0?'−':'';return a>=1e6?s+(a/1e6).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mi':a>=1000?s+(a/1000).toLocaleString('pt-BR',{maximumFractionDigits:a>=1e5?0:1})+' mil':a?s+Math.round(a).toLocaleString('pt-BR'):'0'};
+
+/* ---------- 2. período abaixo do título ---------- */
+{const _r=render;render=function(){const o=_r.apply(this,arguments);try{if(ui.cat==='fin')f6Periodo()}catch(e){console.warn('f6per',e)}return o}}
+function f6Periodo(){const mn=document.querySelector('main');if(!mn)return;const bar=mn.querySelector('.f4bar'),top=[...mn.querySelectorAll('.fgtop,.toolbar')].find(e=>!bar||!bar.contains(e));if(!bar||!top)return;
+  if(top.compareDocumentPosition(bar)&Node.DOCUMENT_POSITION_PRECEDING)top.after(bar);bar.classList.add('f6bar');
+  if(ui.tab==='finAno'){const mes=bar.querySelector('[data-ch="f4Mes"]');if(mes)mes.remove();const bt=bar.querySelector('[data-act="f4Hoje"]');if(bt)bt.textContent='Ano atual';
+    const ms=mn.querySelector('.f5top .f5ms');if(ms){const sm=bar.querySelector('small');bar.insertBefore(ms,sm||null);const t=mn.querySelector('.f5top');if(t&&!t.children.length)t.remove()}
+    const sm=bar.querySelector('small');if(sm)sm.textContent='O ano vale para todas as telas do Financeiro.';}}
+
+/* ---------- 3. gráfico Mês a mês ---------- */
+f2Chart=function(D,sel){const W=760,H=270,P={l:52,r:12,t:30,b:28},tE=o=>Object.values(o.c).reduce((s,x)=>s+x.e,0),tB=o=>Object.values(o.c).reduce((s,x)=>s+x.b,0);
+  const mx=Math.max(1,...D.map(o=>Math.max(tE(o),tB(o))))*1.12,iw=(W-P.l-P.r)/12,y=v=>P.t+(H-P.t-P.b)*(1-v/mx);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Executado e budget mês a mês" class="f2svg f6ch"><defs><pattern id="f6hach" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="var(--f6ex,#2F5A0E)"/><line x1="0" y1="0" x2="0" y2="7" stroke="rgba(255,255,255,.45)" stroke-width="3"/></pattern></defs>`;
+  [0,.25,.5,.75,1].forEach(f=>{const v=mx/1.12*f;s+=`<line x1="${P.l}" x2="${W-P.r}" y1="${y(v)}" y2="${y(v)}" class="gl"/><text x="${P.l-6}" y="${y(v)+4}" text-anchor="end">${f6Curto(v)}</text>`});
+  const pts=[];D.forEach((o,i)=>{const e=tE(o),b=tB(o),x=P.l+i*iw,bw=iw*.56,op=sel.includes(i)?1:.32,pass=b&&e>b;
+    if(e){s+=`<rect x="${x+(iw-bw)/2}" y="${y(e)}" width="${bw}" height="${Math.max(0,y(0)-y(e))}" rx="3" fill="${pass?'url(#f6hach)':'var(--brand,#8CBF3F)'}" opacity="${op}"><title>${f4Cap(MESES_N[i])}: ${brl(e)}${b?' de '+brl(b)+' ('+f2Pct(e,b)+'%)':''}</title></rect>`;
+      const den=y(0)-y(e)>40;s+=`<text x="${x+iw/2}" y="${den?(y(e)+y(0))/2+4:y(e)-(pass?17:5)}" text-anchor="middle" class="f6v ${den?'f6vin':''}" opacity="${op}">${f6Curto(e)}</text>`;if(pass)s+=`<text x="${x+iw/2}" y="${Math.min(y(e),y(b))-6}" text-anchor="middle" class="f6x" opacity="${op}">+${f6Curto(e-b)}</text>`}
+    if(b)pts.push([x+iw/2,y(b)]);s+=`<text x="${x+iw/2}" y="${H-9}" text-anchor="middle">${MESES_N[i].slice(0,3)}</text>`});
+  if(pts.length){s+=`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>`+pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="var(--surface,#fff)" stroke="var(--ink)" stroke-width="2"/>`).join('')}
+  return s+'</svg>'};
+
+/* ---------- 4. blocos que abrem e fecham (Visão geral do ano) ---------- */
+{const v=RP_VIEWS.finAno;RP_VIEWS.finAno=function(){let h=v.apply(this,arguments);try{
+  h=h.replace('<span><i style="background:var(--bad)"></i>Passou do budget</span>','<span><i class="f6hl"></i>Passou do budget (valor a mais em cima)</span>');
+  const k='<div class="fgcard f4cmp" style="margin-top:14px">',i=h.indexOf(k);if(i>=0){const e=f6DivFim(h,i),t0=h.indexOf('<div class="fgtop"',i),t1=f6DivFim(h,t0);if(e>0&&t1>0){const inner=h.slice(t1,e-6),top=h.slice(t0,t1);
+    const tit=(top.match(/<h3[^>]*>([\s\S]*?)<\/h3>/)||[0,'Comparar períodos'])[1],sub=(top.match(/<p class="muted"[^>]*>([\s\S]*?)<\/p>/)||[0,''])[1],tools=(top.match(/<div class="tools">([\s\S]*)<\/div><\/div>$/)||[0,''])[1];
+    h=h.slice(0,i)+`<details class="fgcard f4cmp f6blk" data-blk="cmp" style="margin-top:14px" ${f6Aberto('cmp',true)?'open':''}><summary><h3>${tit}</h3><small class="muted">${sub}</small></summary><div class="f6tools">${tools}</div>${inner}</details>`+h.slice(e)}}
+  const k2='<div class="tablewrap" style="margin-top:14px"><table class="f2t"><thead><tr><th>Conta contábil</th>',j=h.indexOf(k2);if(j>=0){const e=f6DivFim(h,j);if(e>0){const tb=h.slice(j,e),tot=(tb.match(/<td colspan="3"><b>Total<\/b><\/td><td class="r"><b>([^<]*)<\/b>/)||[0,''])[1];
+    h=h.slice(0,j)+`<details class="fgcard f6blk" data-blk="anoConta" style="margin-top:14px" ${f6Aberto('anoConta',true)?'open':''}><summary><h3>Conta contábil</h3><small class="muted">executado por conta nos meses marcados${tot?' · '+tot:''}</small></summary>${tb.replace('style="margin-top:14px"','')}</details>`+h.slice(e)}}
+ }catch(e){console.warn('f6ano',e)}return h}}
+
+/* ---------- 6.3 vencimento ---------- */
+{const _a=f4pfAplica;f4pfAplica=function(L){let R=_a.apply(this,arguments);const d=ui.f6Vd||'',a=ui.f6Va||'';if(d||a)R=R.filter(g=>{const v=f2Venc(g);if(!v)return false;if(d&&v<d)return false;if(a&&v>a)return false;return true});return R}}
+{const _t=f4pfAtivo;f4pfAtivo=function(){return _t.apply(this,arguments)||!!(ui.f6Vd||ui.f6Va)}}
+{const _b=f4pfBarra;f4pfBarra=function(){const h=_b.apply(this,arguments);const v=`<span class="f6vf"><span class="muted">Vencimento</span><input class="inp" type="date" data-ch="f4PF" data-k="f6Vd" value="${esc(ui.f6Vd||'')}" aria-label="Vencimento de"><span class="muted">até</span><input class="inp" type="date" data-ch="f4PF" data-k="f6Va" value="${esc(ui.f6Va||'')}" aria-label="Vencimento até"></span>`;
+  return h.replace('<select class="inp" data-ch="f4PF" data-k="f4POrd"',v+'<select class="inp" data-ch="f4PF" data-k="f4POrd"')}}
+{const _l=ACT.f4PLimpa;ACT.f4PLimpa=function(){ui.f6Vd='';ui.f6Va='';return _l.apply(this,arguments)}}
+ACT.f6OrdV=()=>{ui.f4POrd=ui.f4POrd==='venc'?'':'venc';render()};
+
+/* ---------- Contas a pagar: cabeçalho, planilha filtrada e contrato fixo (7.1) ---------- */
+{const v=f4ViewPagar;f4ViewPagar=function(){let h=v.apply(this,arguments);if(!F2.ok)return h;try{
+  h=h.replace('<th>Vencimento</th>',`<th><button type="button" class="f6th" data-act="f6OrdV" aria-pressed="${ui.f4POrd==='venc'}">Vencimento ${ui.f4POrd==='venc'?'↑':'↕'}</button></th>`);
+  if(typeof f4pfAtivo==='function'&&f4pfAtivo())h=h.replace('>Baixar planilha</button>','>Baixar lista filtrada</button>');
+  if((ui.f4PagT||'todos')==='ctr'){
+    const a=h.indexOf('<h3 class="f5h3">Contratos do mês</h3>'),b=h.indexOf('<h3 style="margin:4px 0 8px">Outros contratos (cadastrados no Financeiro)</h3>');
+    if(a>=0){const ib=h.indexOf('<div class="fgcard" style="margin-bottom:14px"><h3 style="margin:0">Contratos das áreas',a);let cut=b>=0?b:-1;if(cut<0&&ib>=0){const e=f6DivFim(h,ib);cut=e}if(cut>0)h=h.slice(0,a)+h.slice(cut)}
+    const b2=h.indexOf('<h3 style="margin:4px 0 8px">Outros contratos (cadastrados no Financeiro)</h3>'),c2=h.indexOf('<h3 class="f5h3">Contratos cadastrados');
+    if(b2>=0){const fimO=c2>b2?c2:h.length,blk=h.slice(b2,fimO).replace('<h3 style="margin:4px 0 8px">Outros contratos (cadastrados no Financeiro)</h3>',''),m=f4M(),L=f2CtrMes(m),tot=L.reduce((s,c)=>s+f2Calc(c,m).total,0);
+      h=h.slice(0,b2)+`<details class="fgcard f6blk" data-blk="ctrOutros" ${f6Aberto('ctrOutros',false)?'open':''}><summary><h3>Outros contratos (cadastrados no Financeiro)</h3><small class="muted">${L.length} no mês · ${brl(tot)}</small></summary>${blk}</details>`+h.slice(fimO)}
+    const c3=h.indexOf('<h3 class="f5h3">Contratos cadastrados');if(c3>=0){const n=((h.slice(c3).match(/<small class="muted">\((\d+)\)<\/small>/)||[])[1])||'',rest=h.slice(c3).replace(/^<h3 class="f5h3">Contratos cadastrados <small class="muted">\(\d+\)<\/small><\/h3>/,'');
+      let ativos=0,fx=0;try{(CF.rows||[]).filter(x=>x.tipo==='contrato'&&x.ativo!==false).forEach(k=>{ativos++;fx+=+k.fixo||0});(F2.ctr||[]).filter(c=>c.ativo!==false).forEach(c=>{ativos++;fx+=c.tipo==='avulso'?0:+c.fixo||0})}catch(e){}
+      h=h.slice(0,c3)+`<details class="fgcard f6blk" data-blk="ctrCad" ${f6Aberto('ctrCad',false)?'open':''}><summary><h3>Contratos cadastrados</h3><small class="muted">${n} contrato(s) · ${ativos} ativo(s) · ${brl(fx)} fixo/mês</small></summary>${rest}</details>`}}
+ }catch(e){console.warn('f6pag',e)}return h}}
+
+/* ---------- 9.2 classificação do terceiro ---------- */
+const F6_VI=[['freelance','Freelance'],['contrato','Contrato']],F6_SO=[['om','O&M'],['delivery','Delivery']];
+const f6Tags=f=>[(F6_VI.find(x=>x[0]===(f&&f.vinculo))||[])[1],(F6_SO.find(x=>x[0]===(f&&f.solicitante))||[])[1]].filter(Boolean);
+{const _m=f2TerModal;f2TerModal=function(ch){const r=_m.apply(this,arguments);try{const t=f2TercLista().find(x=>x.chave===ch)||{},f=t.fin||{},mb=$('modal');const ac=mb&&mb.querySelector('.actions');if(ac&&!mb.querySelector('#f6vi')){
+  const op=(L,v)=>'<option value="">Não informado</option>'+L.map(([k,n])=>`<option value="${k}" ${v===k?'selected':''}>${n}</option>`).join('');
+  ac.insertAdjacentHTML('beforebegin',`<div class="f2form" style="margin-top:8px"><label class="f"><span>Vínculo</span><select class="inp" id="f6vi">${op(F6_VI,f.vinculo)}</select><small class="muted">Freelance: sem contrato com a empresa (ex.: escolta).</small></label><label class="f"><span>Quem costuma solicitar</span><select class="inp" id="f6so">${op(F6_SO,f.solicitante)}</select><small class="muted">Área principal do terceiro.</small></label></div>`)}}catch(e){}return r}}
+{const _o=ACT.f2TerOk;ACT.f2TerOk=async function(el){const vi=($('f6vi')||{}).value,so=($('f6so')||{}).value,_s=f2Salva;
+  if(vi!==undefined)f2Salva=function(t,row){if(t==='ag_fin_terceiros')Object.assign(row,{vinculo:vi||null,solicitante:so||null});return _s.apply(this,arguments)};try{return await _o.apply(this,arguments)}finally{f2Salva=_s}}}
+let F6_TER=false;
+{const _l=f2TercLista;f2TercLista=function(){const L=_l.apply(this,arguments);if(!F6_TER)return L;const vi=ui.f6Vi||'',so=ui.f6So||'';if(!vi&&!so)return L;return L.filter(t=>(!vi||(t.fin&&t.fin.vinculo)===vi)&&(!so||(t.fin&&t.fin.solicitante)===so))}}
+{const v=RP_VIEWS.finTerc;RP_VIEWS.finTerc=function(){F6_TER=true;let h;try{h=v.apply(this,arguments)}finally{F6_TER=false}if(!F2.ok)return h;try{
+  const vi=ui.f6Vi||'',so=ui.f6So||'',ch=(L,k,cur)=>L.map(([x,n])=>`<button class="chip ${cur===x?'on':''}" data-act="f2Set" data-k="${k}" data-v="${cur===x?'':x}" aria-pressed="${cur===x}">${n}</button>`).join('');
+  const fl=`<div class="f6tf"><span class="muted">Vínculo</span>${ch(F6_VI,'f6Vi',vi)}<span class="muted">Solicitante</span>${ch(F6_SO,'f6So',so)}</div>`;
+  h=h.replace('<input class="inp" type="search" id="ftQ"',fl+'<input class="inp" type="search" id="ftQ"');
+  const T=f2TercLista();h=h.replace(/(<button class="f2ti[^"]*" data-act="f2Set" data-k="ftSel" data-v="([^"]*)"><b>)([\s\S]*?)(<\/b>)/g,(m,a,k,nome,z)=>{const t=T.find(x=>esc(x.chave)===k),tg=t?f6Tags(t.fin):[];return a+nome+z+(tg.length?`<span class="f6tags">${tg.map(x=>`<i>${esc(x)}</i>`).join('')}</span>`:'')});
+  /* 9.3 gráfico com valores, alterações e observações */
+  const sel=(h.match(/class="f2ti on" data-act="f2Set" data-k="ftSel" data-v="([^"]*)"/)||[])[1];const sc=sel&&T.find(x=>esc(x.chave)===sel);
+  if(sc){const g=f2Gastos(sc.chave),i=h.indexOf('<h4 class="f2h4">Gastos por mês</h4>'),l=h.indexOf('<div class="f2leg">',i);if(i>=0&&l>0){const e=f6DivFim(h,l);if(e>0)h=h.slice(0,i)+f6Gastos(sc,g)+h.slice(e)}
+    const tg=f6Tags(sc.fin);if(tg.length)h=h.replace(/(<h3 style="margin:0">[\s\S]*?)(<\/h3>)/,(m,a,b)=>a+' '+tg.map(x=>`<span class="chip info">${esc(x)}</span>`).join(' ')+b)}
+ }catch(e){console.warn('f6ter',e)}return h}}
+function f6Gastos(t,g){const W=760,H=190,top=34,base=150,mx=Math.max(1,...g.map(x=>x.lpu+x.ctr+(x.hist||0))),w=W/g.length,tot=g.reduce((s,x)=>s+x.lpu+x.ctr+(x.hist||0),0);
+  const A=(typeof FA!=='undefined'?FA.aj:[]).filter(a=>a.chave===t.chave&&a.status!=='rej'),mesA=a=>a.tipo==='fat'?String(a.ref).split('|')[1]:a.mes_efeito||(a.para||{}).mes||(a.de||{}).mes,porM={};A.forEach(a=>{const m=mesA(a);if(m)(porM[m]=porM[m]||[]).push(a)});
+  const bars=g.map((x,i)=>{const sc=v=>v/mx*(base-top),h1=sc(x.lpu),h2=sc(x.ctr),h3=sc(x.hist||0),cx=i*w+w/2,bw=w*.56,x0=i*w+(w-bw)/2,v=x.lpu+x.ctr+(x.hist||0),yt=base-h1-h2-h3,al=porM[x.m];
+    return `${h3?`<rect x="${x0}" y="${base-h3}" width="${bw}" height="${h3}" fill="var(--muted)" opacity=".5" rx="3"><title>${f2MesN(x.m)}: histórico SAP ${brl(x.hist)}</title></rect>`:''}${h2?`<rect x="${x0}" y="${base-h3-h2}" width="${bw}" height="${h2}" fill="var(--f6ctr,#1F4E79)" rx="2"><title>${f2MesN(x.m)}: contrato fixo ${brl(x.ctr)}</title></rect>`:''}${h1?`<rect x="${x0}" y="${yt}" width="${bw}" height="${h1}" fill="var(--brand,#8CBF3F)" rx="3"><title>${f2MesN(x.m)}: LPU ${brl(x.lpu)}</title></rect>`:''}
+     ${v?`<text x="${cx}" y="${yt-5}" text-anchor="middle" class="f6v">${f6Curto(v)}</text>`:''}${al?`<g><circle cx="${cx}" cy="${Math.max(10,yt-(v?22:8))}" r="7" fill="var(--warn,#B7791F)"/><text x="${cx}" y="${Math.max(10,yt-(v?22:8))+4}" text-anchor="middle" class="f6ic">!</text><title>${al.length} alteração(ões) em ${f2MesN(x.m)}</title></g>`:''}<text x="${cx}" y="${base+18}" text-anchor="middle">${MESES_N[+x.m.slice(5)-1].slice(0,3)}</text>`}).join('');
+  const obs=Object.keys(porM).sort().reverse().map(m=>porM[m].map(a=>`<li><b>${f4Cap(f2MesN(m))}</b> — ${ajTxt(a)}</li>`).join('')).join('');
+  return `<div class="f6gh"><h4 class="f2h4" style="margin:0">Gastos por mês</h4><div class="f6tot"><span>12 meses</span><b>${brl(tot)}</b></div></div>
+   <svg viewBox="0 0 ${W} ${H}" width="100%" class="f2svg f6ch" role="img" aria-label="Gastos por mês de ${esc(t.nome)}">${bars}</svg>
+   <div class="f2leg"><span><i style="background:var(--brand,#8CBF3F)"></i>LPU</span><span><i style="background:var(--f6ctr,#1F4E79)"></i>Contrato fixo</span>${g.some(x=>x.hist)?'<span><i style="background:var(--muted);opacity:.5"></i>Histórico SAP</span>':''}<span><i style="background:var(--warn,#B7791F);border-radius:50%"></i>Mês com alteração</span></div>
+   ${obs?`<div class="ajbox" style="margin-top:6px"><b>Observações (histórico de alterações)</b><ul>${obs}</ul></div>`:''}`}
+
+document.head.insertAdjacentHTML('beforeend',`<style>
+:root{--f6ex:#2F5A0E;--f6ctr:#1F4E79}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--f6ex:#4E8A1E;--f6ctr:#5B8FC7}}:root[data-theme="dark"]{--f6ex:#4E8A1E;--f6ctr:#5B8FC7}
+.f4bar.f6bar{margin:10px 0 14px}
+.f6ch .f6v{font-size:11.5px;font-weight:700;fill:var(--ink)}.f6ch .f6v.f6vin{fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.35);stroke-width:2px}.f6ch .f6x{font-size:11px;font-weight:700;fill:var(--f6ex)}.f6ch .f6ic{font-size:11px;font-weight:800;fill:#fff}
+.f2leg i.f6hl{background:repeating-linear-gradient(45deg,var(--f6ex) 0 3px,rgba(255,255,255,.5) 3px 5px)}
+details.f6blk>summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:2px 0}details.f6blk>summary::-webkit-details-marker{display:none}
+details.f6blk>summary h3{margin:0;display:inline-flex;align-items:center;gap:8px}details.f6blk>summary h3::before{content:'▸';font-size:14px;color:var(--muted);transition:transform .15s}details.f6blk[open]>summary h3::before{transform:rotate(90deg)}
+details.f6blk[open]>summary{margin-bottom:8px}details.f6blk{margin-top:14px}.f6tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 8px}.f6tools .fgchips{margin:0}
+.f6vf{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}.f4pf .f6vf input{flex:0 0 150px;width:150px;min-width:0}.f6bar .f5ms b,.f6bar .f5ms span{text-transform:none;letter-spacing:0;font-size:14px}
+.f6th{all:unset;cursor:pointer;font-weight:inherit;white-space:nowrap}.f6th:hover,.f6th:focus-visible{text-decoration:underline}
+.f2pag td.f4venc{white-space:nowrap}.f4nw{white-space:nowrap}
+.f2tl{gap:3px!important}.f2ti{display:flex!important;flex-wrap:wrap;align-items:center;gap:2px 6px!important;padding:5px 9px!important;border-radius:8px!important;font-size:13px}
+.f2ti>b{flex:1 1 100%;font-size:13px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.f2ti>span{font-size:12px!important;flex:1 1 auto}.f2ti .chip{font-size:10.5px;padding:1px 6px}
+.f6tags{display:inline-flex;gap:3px;flex:0 0 auto}.f6tags i{font-style:normal;font-size:10.5px;border:1px solid var(--line);border-radius:6px;padding:0 5px;color:var(--muted)}
+.f6tf{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin:0 0 8px;font-size:12.5px}.f6tf .chip{font-size:11.5px}
+.f6gh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px}.f6tot{display:flex;flex-direction:column;align-items:flex-end;border:1px solid var(--line);border-radius:10px;padding:4px 12px}.f6tot span{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}.f6tot b{font-size:18px}
+</style>`);
 
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
    Tudo o que a ferramenta lê e grava no Supabase passa por aqui (createClient com global.fetch = OFF.fetch).
