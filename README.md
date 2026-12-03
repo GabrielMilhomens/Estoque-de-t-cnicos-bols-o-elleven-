@@ -1,6 +1,6 @@
-# Ferramenta de Gestão O&M — Net Turbo Telecom
+# SigoNet — Net Turbo Telecom
 
-(Antes chamada **Agenda de Implantação**. O arquivo principal continua `agenda.html`, para não mudar o endereço nem o app já instalado nos celulares.)
+(Antes chamada **Ferramenta de Gestão O&M** e, antes disso, **Agenda de Implantação**. O arquivo principal continua `agenda.html`, para não mudar o endereço nem o app já instalado nos celulares.)
 
 Sistema web de gestão das atividades de campo de O&M em duas categorias: **Implantação** e **GTD Manutenção** (chamados do NOC para equipamentos em clientes). Na Implantação: agendamento das fases de construção de circuitos, execução pelos técnicos no celular, relatórios fotográficos, LPU (lista de preços unitários) com assinatura digital, aprovação financeira, controle de estoque dos técnicos e indicadores de desempenho. No GTD Manutenção: chamados criados a partir do texto do NOC, Kanban, agenda, despacho, validação pelo NOC, MTTR e SLA, RFO, LPU com conta fixa de Manutenção cliente, relatórios por cliente e KPIs. As duas categorias têm mensagens (chat com fotos) e o sino de avisos.
 
@@ -41,7 +41,7 @@ Sistema web de gestão das atividades de campo de O&M em duas categorias: **Impl
 
 | Arquivo | Função |
 |---|---|
-| `agenda.html` | Aplicação principal, a Ferramenta de Gestão O&M (todas as telas da gestão, do NOC, do Delivery e dos técnicos, nas categorias Implantação e GTD Manutenção). Aproximadamente 595 KB. |
+| `agenda.html` | Aplicação principal, o SigoNet (todas as telas da gestão, do NOC, do Delivery e dos técnicos, nas categorias Implantação e GTD Manutenção). Aproximadamente 595 KB. |
 | `relatorio-ativacao.html` | Relatório de Entrega de Circuito (ativação). Abre na mesma janela a partir da agenda, com o mesmo visual das telas do técnico (barra "Voltar para a atividade", cartão do cliente, seções numa única página e progresso de itens preenchidos). Gera o PDF no modelo original, envia ao Storage e retorna para a atividade. Nenhum item é obrigatório. |
 | `sw.js` | Service worker: recebe e exibe as notificações push e abre a atividade ao tocar. Não faz cache de páginas. |
 | `manifest.webmanifest` | Manifesto PWA (nome, ícones, cores, `id` do app). Permite instalar no celular e no computador. |
@@ -1278,6 +1278,8 @@ Terceira área de manutenção, sobre o mesmo motor do GTD (`ag_chamados` com `d
   - **Listas de terceiros (8 e 9.1):** Solicitar NF e Terceiros e técnicos em linhas compactas.
   - **Terceiros e técnicos (9.2 e 9.3):** **Vínculo** (Freelance ou Contrato) e **Quem costuma solicitar** (O&M ou Delivery) no cadastro do terceiro (vale para a empresa), com filtros na lista e etiquetas; Gastos por mês com o valor em cada barra (LPU em verde e contrato fixo em azul-escuro), total dos 12 meses em destaque, ícone nos meses com alteração e as observações do histórico de alterações abaixo do gráfico.
 
+- **Novo nome: SigoNet (03/12, `patch1.py`, `sigonet_logo.png`, `sw.js`):** "Ferramenta de Gestão O&M" passa a se chamar **SigoNet** em toda a ferramenta (título da aba, login, cabeçalho, avisos do celular, PDFs, KML e mensagens). Logo novo no mesmo padrão da Net Turbo: o selo N da empresa no círculo, "Sigo" em verde e "Net" no cinza da marca, "Gestão O&M" embaixo. Sai do login a frase "Mesmo login do Estoque de Materiais". O selo continua o mesmo, então os ícones do app (`icon-192.png`, `icon-512.png`) não mudam. O logo entra no `agenda.html` (o `patch1.py` lê `sigonet_logo.png`); os arquivos do logo em SVG e PNG (claro e para fundo escuro) ficam fora do repositório. No `manifest.webmanifest`, trocar `name` e `short_name` para "SigoNet" (sem mexer no `id`, para o app instalado continuar o mesmo).
+
 ## 8. Publicação
 
 **Atual (piloto):** GitHub Pages, servindo os arquivos estáticos da raiz do repositório. Uma alteração publicada chega aos usuários em alguns minutos, sem reinstalar o app.
@@ -1342,6 +1344,7 @@ Registro das mudanças no código. A cada alteração, este README é atualizado
 
 | Data | Alteração | Arquivos e passos |
 |---|---|---|
+| 03/12/2026 | Novo nome **SigoNet** e logo novo (selo N da Net Turbo + SigoNet + Gestão O&M) | `agenda.html` (`patch1.py`, `sigonet_logo.png`), `sw.js`. No `manifest.webmanifest`, trocar `name` e `short_name` para "SigoNet" (manter o `id`). Sem SQL novo. |
 | 03/12/2026 | Financeiro (SIGONET · ajustes solicitados): ajustes de lançamento (conta, mês e período de atividades e contratos) com aprovação, histórico na Conta contábil e fechamento do mês; Contas a pagar com Todos, situação, editar fatura e filtro de vencimento; Contrato fixo enxuto; período abaixo do título; gráficos com valores; listas compactas; vínculo e solicitante do terceiro | **Rodar `agenda_ajuste_106_ajustes_financeiro.sql`** (item 107) no Supabase, depois `agenda.html` (`mod/finaj.js`, `mod/finvis.js`, `mod/finmod.js`, `mod/finpam.js`, `mod/finpam2.js`, `mod/finpagfil.js`, `patch1.py`). Dar a permissão **fin_a_ajuste** à analista do financeiro em Acessos. |
 | 03/12/2026 | Rede Externa (pacote 2): menu no topo em todas as áreas da gestão; Cadastro GeoGrid da RE no layout da Implantação com pedido de ajuste da localização ao técnico; Material usado (opcional) do estoque do técnico; conta contábil 0101 ou 0008 no despacho da Preventiva; Esteira das programadas no layout dos Chamados; Agenda do dia sem as atrasadas planejadas por cima; Painel de KPIs da RE Corretiva no padrão novo | **Rodar `agenda_ajuste_105_geogrid_ajuste_avisos.sql`** (item 106) no Supabase, depois `agenda.html` (`mod/topnav.js`, `mod/regeo2.js`, `mod/matusado.js`, `mod/conta08.js`, `mod/rpesteira.js`, `mod/rekpi2.js`, `mod/gtdkpi.js`, `mod/reprev.js`, `patch1.py`). |
 | 03/12/2026 | Rede Externa (pacote 1): Implantação some da barra para quem não tem tela própria da Implantação; atualização automática mantém o RFO aberto e a posição da tela; contador de LPU da Preventiva separado da Corretiva; Histórico com RFO pendente e LPU pendente separados; Rota percorrida sem antes/depois; Retirada (novo nome) com equipamentos previstos e retirados | `agenda.html` (`mod/refix.js`, `patch1.py`, `mod/rpdet.js`, `mod/rpfluxo.js`, `mod/plfin.js`). Sem SQL novo. |

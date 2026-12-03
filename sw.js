@@ -1,11 +1,11 @@
-// Ferramenta de Gestão O&M — service worker (notificações e modo sem internet)
+// SigoNet — service worker (notificações e modo sem internet)
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data.json(); } catch (x) { d = { body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Ferramenta de Gestão O&M', {
+  e.waitUntil(self.registration.showNotification(d.title || 'SigoNet', {
     body: d.body || '',
     icon: 'icon-192.png',
     badge: 'badge-96.png',  // ícone da barra de status (Android): silhueta branca com fundo transparente
