@@ -25302,7 +25302,7 @@ function tnHtml(){const o=NAVD,todas=navTodas(),grupos=[...new Set(o.vis.map(t=>
   const seta='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   let nav='';
   if(todas.length<=5)nav=o.vis.map(t=>`<button class="tng" data-act="navGo" data-t="${t}" aria-current="${t===ui.tab}">${esc(tabLabel(t))}${navBd(navNum(t))}</button>`).join('');
-  else nav=grupos.map(g=>{const its=o.vis.filter(t=>o.GRP[t]===g),n=its.reduce((s,t)=>s+navNum(t),0),um=its.length===1;
+  else nav=grupos.map(g=>{const its=o.vis.filter(t=>o.GRP[t]===g),n=its.reduce((s,t)=>s+navNum(t),0),um=its.length===1&&!tnSubs(its[0]).length;
     return `<div class="tngw"><button class="tng ${dd===g?'open':''}" ${um?`data-act="navGo" data-t="${its[0]}"`:`data-act="tnDrop" data-g="${esc(g)}" aria-haspopup="true" aria-expanded="${dd===g}"`} aria-current="${g===gAt}">${esc(g)}${n&&dd!==g?navBd(n):''}${um?'':seta}</button>${dd===g?tnDropHtml(g,its):''}</div>`}).join('');
   const pins=todas.length>5?NAVS.pins.filter(t=>o.vis.includes(t)):[];
   const wb=$('whoBox'),cp=s=>{const b=wb&&wb.querySelector(s);return b?b.outerHTML:''};
@@ -25312,18 +25312,47 @@ function tnHtml(){const o=NAVD,todas=navTodas(),grupos=[...new Set(o.vis.map(t=>
     <span class="tnic">${cp('.sino')}${cp('[data-act="conta"]')}${cp('[data-act="logout"]')}</span>
     <span class="tnwho"><span class="tnavt">${esc(sig)}</span><span class="tnwn"><b>${esc(ME.nome)}</b><small>${esc(PERFIS[ui.perfil].n)}</small></span></span></div>
    <div class="tnnav"><nav class="tngs" aria-label="Telas">${nav}</nav>${pins.length?`<span class="tnfx"><span class="tnfl">Fixados</span>${pins.map(t=>`<button class="tnpin" data-act="navGo" data-t="${t}" aria-current="${t===ui.tab}">${navIc(t)}${esc(tabLabel(t))}${navBd(navNum(t))}</button>`).join('')}</span>`:''}</div>`}
-function tnDropHtml(g,its){return `<div class="tndrop" role="menu"><div class="tndh">${esc(g)}</div>${its.map(t=>{const on=NAVS.pins.includes(t),lb=esc(tabLabel(t));
-    return `<div class="tnrow ${t===ui.tab?'on':''}"><button class="tni" role="menuitem" data-act="navGo" data-t="${t}">${navIc(t)}<span>${lb}</span>${navBd(navNum(t))}</button><button class="tnst ${on?'on':''}" data-act="tnPin" data-t="${t}" aria-label="${on?'Tirar dos fixados':'Fixar na barra'}: ${lb}" title="${on?'Tirar dos fixados':'Fixar na barra'}">${navStar(on)}</button></div>`}).join('')}</div>`}
+/* 03/12: telas com seções (Painel de KPIs, Cadastro Geogrid) abrem uma segunda lista pela seta ▸; as abas dentro da página saem */
+const TN_SETA='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+const TN_SK=['pSec','gpSec','geoSub'];
+function tnChipsDe(t,mut){const sv={tab:ui.tab,pSec:ui.pSec,finSub:ui.finSub,gSec:ui.gSec,gFinSub:ui.gFinSub};let h='';try{ui.tab=t;if(mut)mut();h=navChips()||''}catch(e){h=''}finally{Object.assign(ui,sv)}
+  const d=document.createElement('div');d.innerHTML=h;return d}
+const tnBtn=b=>{const D=b.dataset;return {a:D.act,v:D.v||'',s:D.s||'',n:(b.childNodes[0]&&b.childNodes[0].nodeType===3?b.childNodes[0].textContent:b.textContent).trim(),bd:b.querySelector('.nbadge,.nchn,em,b')?b.querySelector('.nbadge,.nchn,em,b').textContent.trim():''}};
+const TN_SC={};
+function tnSubs(t){if(TN_SC[t]&&TN_SC[t].k===ui.tab+'|'+ui.pSec+'|'+ui.finSub)return TN_SC[t].L;
+  const d=tnChipsDe(t),M=d.querySelector('.npchips:not(.sub)');const L=M?[...M.querySelectorAll('button[data-act]')].filter(b=>TN_SK.includes(b.dataset.act)).map(tnBtn):[];
+  L.forEach(x=>{if(x.v!=='fin')return;const f=tnChipsDe(t,()=>{if(t==='painel')ui.pSec='fin';else ui.gSec='fin'}),S=f.querySelector('.npchips.sub');x.kids=[];
+    if(S)[...S.children].forEach(c=>{if(c.matches('button[data-act]'))x.kids.push(tnBtn(c));else if(c.textContent.trim())x.kids.push({h:c.textContent.trim()})});
+    /* separa Contrato LPU × Contrato fixo, como no menu lateral */
+    if(!x.kids.some(k=>k.h)&&x.kids.some(k=>/^cfi/.test(k.s))&&x.kids.some(k=>!/^cfi/.test(k.s))){const a=x.kids.filter(k=>!/^cfi/.test(k.s)),b=x.kids.filter(k=>/^cfi/.test(k.s));x.kids=[{h:'Contrato LPU'}].concat(a,[{h:'Contrato fixo'}],b)}
+    const na=navNum(t);if(na){x.bd=String(na);const ap=x.kids.find(k=>k.s==='aprov');if(ap)ap.bd=String(na)}});
+  TN_SC[t]={k:ui.tab+'|'+ui.pSec+'|'+ui.finSub,L};return L}
+function tnSubOn(t,x){if(ui.tab!==t)return false;if(x.a==='geoSub')return geoSubAt()===x.s;if(x.a==='pSec')return (ui.pSec||'geral')===x.v&&(!x.kids&&x.v==='fin'?(ui.finSub||'budget')===x.s:true);if(x.a==='gpSec')return (ui.gSec||'geral')===x.v;return false}
+const tnSubBt=(t,x,cls)=>`<button class="${cls} ${tnSubOn(t,x)&&!x.kids?'on':''}" role="menuitem" data-act="tnGo" data-t="${t}" data-a="${x.a}" data-v="${esc(x.v)}" data-s="${esc(x.s)}"><span>${esc(x.n)}</span>${x.bd&&x.bd!=='0'?navBd(+x.bd||x.bd):''}</button>`;
+/* 03/12 (opção A): tela com seções abre um painel em colunas, tudo visível (sem janela que abre para o lado);
+   no grupo com várias telas, as seções aparecem logo abaixo da tela, recuadas */
+function tnCols(t,L){const C=[{h:'Indicadores',L:[]}];L.forEach(x=>{if(!x.kids||!x.kids.length){C[0].L.push(x);return}
+    let cur=null;x.kids.forEach(y=>{if(y.h){cur={h:x.n+' · '+y.h,L:[]};C.push(cur)}else{if(!cur){cur={h:x.n,L:[]};C.push(cur)}cur.L.push(Object.assign({},y,{fin:1}))}})});
+  return C.filter(c=>c.L.length)}
+const tnOnK=(t,y)=>y.fin?tnSubOn(t,{a:y.a,v:y.v})&&(ui.finSub||'budget')===y.s:tnSubOn(t,y);
+function tnDropHtml(g,its){
+  if(its.length===1){const t=its[0],C=tnCols(t,tnSubs(t));
+    return `<div class="tndrop tnmega" role="menu" style="--tnc:${C.length}">${C.map(c=>`<div class="tnmc"><div class="tndh">${esc(c.h)}</div>${c.L.map(y=>`<div class="tnrow ${tnOnK(t,y)?'on':''}">${tnSubBt(t,y,'tni')}</div>`).join('')}</div>`).join('')}</div>`}
+  return `<div class="tndrop" role="menu"><div class="tndh">${esc(g)}</div>${its.map(t=>{const on=NAVS.pins.includes(t),lb=esc(tabLabel(t)),L=tnSubs(t);
+    return `<div class="tnrow ${t===ui.tab&&!L.length?'on':''}"><button class="tni" role="menuitem" data-act="navGo" data-t="${t}">${navIc(t)}<span>${lb}</span>${navBd(navNum(t))}</button><button class="tnst ${on?'on':''}" data-act="tnPin" data-t="${t}" aria-label="${on?'Tirar dos fixados':'Fixar na barra'}: ${lb}" title="${on?'Tirar dos fixados':'Fixar na barra'}">${navStar(on)}</button></div>`
+      +(L.length?`<div class="tnkids">${L.map(x=>`<div class="tnrow ${tnSubOn(t,x)?'on':''}">${tnSubBt(t,x,'tni')}</div>`).join('')}</div>`:'')}).join('')}</div>`}
 {const _r=render;render=function(){const o=_r.apply(this,arguments);try{const on=tnOn();document.body.classList.toggle('tnav',on);
   let el=$('tnbar');if(!on){if(el)el.remove();ui.tnDrop=null;return o}
   const sh=document.querySelector('.shell');if(!el){el=document.createElement('header');el.id='tnbar';sh.insertBefore(el,sh.firstChild)}
   if(ui.tnDrop&&!NAVD.vis.some(t=>NAVD.GRP[t]===ui.tnDrop))ui.tnDrop=null;tnPaint()}catch(e){console.warn('tnav',e)}return o}}
-{const _g=ACT.navGo;ACT.navGo=function(){ui.tnDrop=null;return _g.apply(this,arguments)}}
-Object.assign(ACT,{tnDrop:el=>{const g=el.dataset.g;ui.tnDrop=ui.tnDrop===g?null:g;tnPaint()},
+{const _g=ACT.navGo;ACT.navGo=function(){ui.tnDrop=null;ui.tnSub=null;return _g.apply(this,arguments)}}
+Object.assign(ACT,{tnDrop:el=>{const g=el.dataset.g;ui.tnDrop=ui.tnDrop===g?null:g;ui.tnSub=null;tnPaint()},
+  tnSub:el=>{const k=el.dataset.k;ui.tnSub=ui.tnSub===k?null:k;tnPaint()},
+  tnGo:el=>{const D=el.dataset,f={dataset:{v:D.v,s:D.s}};ui.tnDrop=null;ui.tnSub=null;if(ui.tab!==D.t)ACT.navGo({dataset:{t:D.t}});if(ACT[D.a])ACT[D.a](f);else render();scrollTo(0,0)},
   tnPin:el=>{const t=el.dataset.t,on=NAVS.pins.includes(t);NAVS.pins=on?NAVS.pins.filter(x=>x!==t):NAVS.pins.concat([t]);navGrava('pins',NAVS.pins);navNuvemSalvar();render();toast(on?'Tela tirada dos fixados.':'Tela fixada na barra.')}});
 /* fecha a lista sem remontar a tela (não tira o foco de campos) */
 function tnPaint(){const el=$('tnbar');if(!el||!tnOn())return;el.innerHTML=tnHtml();el.querySelectorAll('.tnic button').forEach(b=>{b.classList.remove('wbb');b.removeAttribute('data-l');const a=b.dataset.act;b.title=TN_AV[a==='avisos'?'sino':a]||b.title})}
-document.addEventListener('click',e=>{if(!ui.tnDrop||e.target.closest('.tngw'))return;ui.tnDrop=null;tnPaint()},true);
+document.addEventListener('click',e=>{if(!ui.tnDrop||e.target.closest('.tngw'))return;ui.tnDrop=null;ui.tnSub=null;tnPaint()},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui.tnDrop){ui.tnDrop=null;tnPaint()}});
 document.head.insertAdjacentHTML('beforeend',`<style>
 #tnbar{display:none}
@@ -25332,7 +25361,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
  body.tnav .shell{margin-left:0}
  body.tnav.arail .shell{margin-left:76px}
  body.tnav #tnbar{display:block;position:sticky;top:0;z-index:24;background:var(--surface);border-bottom:1px solid var(--line);box-shadow:0 1px 0 rgba(0,0,0,.02)}
- body.tnav .npwrap{display:block;margin-bottom:6px}
+ body.tnav .npwrap{display:none}
  body.tnav .npchips{flex-wrap:wrap;overflow:visible;align-items:center}
  body.tnav .npchips:not(.sub)>.cfigl{display:none}
  body.tnav .npchips.sub>.cfigl{align-self:center;white-space:nowrap}
@@ -25362,6 +25391,12 @@ document.head.insertAdjacentHTML('beforeend',`<style>
  .tni{all:unset;cursor:pointer;flex:1;display:flex;align-items:center;gap:10px;padding:8px 6px 8px 16px;font-size:14px;color:var(--ink)}.tnrow.on .tni{font-weight:700;color:#2f5a12}
  .tni .nic{display:flex;color:#3f6b2f}.tni .nic svg{width:18px;height:18px}.tni .nbadge{margin-left:auto}
  .tnst{all:unset;cursor:pointer;padding:8px 14px 8px 8px;color:var(--muted);display:flex}.tnst:hover,.tnst.on{color:#c58a00}
+ .tnrow{position:relative}
+ .tnmega{display:grid;grid-template-columns:repeat(var(--tnc),minmax(240px,max-content));padding:12px 6px;min-width:0}
+ .tnmc{padding:0 6px;border-right:1px solid var(--line)}.tnmc:last-child{border-right:0}.tnmc .tni{padding-left:12px;border-radius:6px}.tnmc .tndh{padding:4px 12px 8px;white-space:nowrap}
+ .tnkids{margin:-2px 0 4px 44px;border-left:1px solid var(--line)}.tnkids .tni{padding:5px 12px;font-size:13px;color:var(--muted)}.tnkids .tnrow.on .tni{color:#2f5a12;font-weight:700}
+ .tnrow.on>.tni,.tndrop .tni.on{font-weight:700;color:#2f5a12}
+ .tnfh{padding:8px 16px 4px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
  .tnfx{margin-left:auto;display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden}
  .tnfl{font-size:12px;color:var(--muted)}
  .tnpin{all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--line);border-radius:999px;font-size:12.5px;white-space:nowrap}
