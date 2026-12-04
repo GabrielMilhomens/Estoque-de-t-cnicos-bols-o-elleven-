@@ -25978,6 +25978,28 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .ajtag{margin-left:6px;font-size:11px}.ajt td{vertical-align:top}.ajul{margin:6px 0 0;padding-left:18px;font-size:13px}.f4venc .chip{margin-top:3px}
 </style>`);
 
+/* ---------- 04/12: mudou o mês de competência, a fatura vai junto ----------
+   Quando todas as atividades de uma fatura (terceiro + mês + tipo) passam para outro mês, a fatura deixa de aparecer no
+   mês antigo e passa para o novo com o que já tinha (etapa, vencimento, data do pagamento, ticket SAP e histórico).
+   Na aprovação, a fatura gravada muda de mês no banco, com o registro "Competência alterada de X para Y" no histórico.
+   Se só parte das atividades mudou, a fatura do mês antigo continua com o que sobrou. */
+const ajFatDest=f=>{const L=(FA.aj||[]).filter(a=>a.status==='apr'&&a.chave===f.chave&&a.tipo===f.tipo&&a.de&&a.de.mes===f.mes&&a.para&&a.para.mes&&a.para.mes!==f.mes);
+  if(!L.length)return null;L.sort((x,y)=>(Date.parse(y.decisao_em||y.pedido_em)||0)-(Date.parse(x.decisao_em||x.pedido_em)||0));return L[0].mes_efeito||L[0].para.mes};
+const f2FatBase=f2Faturas;
+/* o mês de destino só recebe a fatura se tudo o que ele tem desse terceiro veio do mês antigo (senão são notas diferentes) */
+const ajFatSoMov=(f,dest)=>{const g=f2FatBase(dest).find(g=>g.chave===f.chave&&g.tipo===f.tipo);if(!g)return true;
+  return g.itens.every(o=>(ajDoRef(ajRefOf(o,g))||[]).some(a=>a.status==='apr'&&a.de&&a.de.mes===f.mes&&a.para&&a.para.mes))};
+const ajFatTem=f=>f2FatBase(f.mes).some(g=>g.chave===f.chave&&g.tipo===f.tipo&&g.itens.length);
+f2Faturas=function(m){const L=f2FatBase.apply(this,arguments);try{if(!FA.ok||!FA.aj.length)return L;
+  const out=L.filter(g=>{if(!(g.s&&!g.itens.length))return true;const d=ajFatDest(g.s);return !(d&&ajFatSoMov(g.s,d))});
+  out.forEach(g=>{if(g.s)return;const f=F2.fat.find(f=>f.chave===g.chave&&f.tipo===g.tipo&&f.mes!==m&&ajFatDest(f)===m&&!ajFatTem(f)&&ajFatSoMov(f,m));if(f){g.s=f;g.etapa=+f.etapa;g._movDe=f.mes}});
+  return out}catch(e){console.warn('ajFat',e);return L}};
+async function ajFatMigra(a){try{if(!a||!a.para||!a.para.mes||!a.de||!a.de.mes)return;const f=F2.fat.find(f=>f.chave===a.chave&&f.tipo===a.tipo&&f.mes===a.de.mes);if(!f)return;
+  const dest=a.mes_efeito||a.para.mes;F2C=null;AJC=null;if(ajFatTem(f)||!ajFatSoMov(f,dest))return;if(F2.fat.some(x=>x!==f&&x.chave===f.chave&&x.tipo===f.tipo&&x.mes===dest))return;
+  const hist=(f.hist||[]).concat({etapa:+f.etapa,acao:'Competência alterada de '+ajMesN(f.mes)+' para '+ajMesN(dest)+' · motivo: '+(a.motivo||''),por:meNome(),em:Date.now()});
+  const r=await sb.from('ag_fin_faturas').update({mes:dest,hist}).eq('chave',f.chave).eq('mes',f.mes).eq('tipo',f.tipo).select();if(r.error){console.warn('ajFatMigra',r.error);return}f.mes=dest;f.hist=hist;F2C=null}catch(e){console.warn('ajFatMigra',e)}}
+{const _d=ajDecide;ajDecide=async function(a,ok){const r=await _d.apply(this,arguments);if(r&&ok)await ajFatMigra(a);return r}}
+
 /* ---------- 03/12: Financeiro · ajustes de tela (documento "SIGONET · Ajustes solicitados") ----------
    2. Filtro de período logo abaixo do título e da descrição de cada tela (um filtro só; vale para todas as telas).
       Na Visão geral do ano o filtro é pelo ano, com os meses para marcar, no mesmo lugar.
