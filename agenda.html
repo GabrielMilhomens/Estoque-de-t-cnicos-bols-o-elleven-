@@ -26279,6 +26279,20 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .acpap{display:flex;gap:8px;align-items:center}.acpap select{flex:1;min-width:0}.acc2{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.acc2 small{margin-right:auto}
 </style>`);
 
+/* ---------- 04/12: Corrigir LPU devolvida fica na área do chamado ----------
+   A LPU devolvida para ajuste abria sempre com a conta e os serviços do GTD Manutenção, mesmo sendo da RE Corretiva
+   (ou da Melhoria de rede). Agora "Corrigir LPU" e o reenvio usam a área do chamado: conta da própria LPU, catálogo de
+   serviços da área e o texto "fixa na Rede Externa" / "fixa na Melhoria de rede". */
+const lajCh=lid=>{const l=(G.lpus||[]).find(x=>x.id===lid);return{l,c:l&&(G.ch||[]).find(x=>x.id===l.chamado)}};
+function lajModo(c,fn){if(c&&reDe(c))return reModo(true,fn);if(c&&c.txMel&&typeof melContaModo==='function')return melContaModo(c,fn);return fn()}
+const lajNome=c=>c&&reDe(c)?'fixa na Rede Externa':c&&c.txMel?'fixa na Melhoria de rede':'';
+{const _o=gOpenAjuste;gOpenAjuste=function(lid){const {l,c}=lajCh(lid),nm=lajNome(c);if(!l||!nm)return _o.apply(this,arguments);const x=arguments;
+  return lajModo(c,()=>{const k='GL:'+lid,cta=l.conta||GTD_CONTA;if(ui.draft[k])ui.draft[k].conta=cta;const _e=lpuEditor,_m=openModal;
+    lpuEditor=function(key){if(key===k&&ui.draft[k])ui.draft[k].conta=cta;return _e.apply(this,arguments).replace(/\(fixa no GTD Manutenção\)/g,'('+nm+')')};
+    try{const r=_o.apply(this,x);if(ui.draft[k])ui.draft[k].conta=cta;return r}finally{lpuEditor=_e}})}}
+{const _r=ACT.gReenviar;ACT.gReenviar=function(el){const {c}=lajCh(el&&el.dataset&&el.dataset.id);return lajModo(c,()=>_r.apply(this,arguments))}}
+{const _f=lpuRefresh;lpuRefresh=function(key){const m=/^GL:(.+)$/.exec(String(key||''));if(!m)return _f.apply(this,arguments);const {c}=lajCh(m[1]),x=arguments;return lajModo(c,()=>_f.apply(this,x))}}
+
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
    Tudo o que a ferramenta lê e grava no Supabase passa por aqui (createClient com global.fetch = OFF.fetch).
    - Leitura com internet: vai ao banco e guarda uma cópia no aparelho (IndexedDB "impl_offline": linhas por tabela e a
