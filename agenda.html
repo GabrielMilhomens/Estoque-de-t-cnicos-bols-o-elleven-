@@ -2423,10 +2423,10 @@ body:has(#klab) .modal{z-index:230}body:has(#klab) #toast{z-index:240}
   <label class="f"><span>Senha</span><input class="inp" id="lgSenha" type="password" autocomplete="current-password"></label>
   <p class="aerr hidden" id="lgErr"></p><button class="btn primary wide" data-act="login">Entrar</button>
   <div class="alinks"><button class="link" data-act="authCard" data-c="cSignup">Criar conta</button><button class="link" data-act="authCard" data-c="cForgot">Esqueci minha senha</button></div></div>
- <div class="acard hidden" id="cSignup"><h3>Criar conta</h3><p class="muted">O acesso é liberado depois da aprovação da coordenação.</p>
+ <div class="acard hidden" id="cSignup"><h3>Criar conta</h3><p class="muted">O acesso é liberado depois da aprovação.</p>
   <label class="f" style="margin-top:12px"><span>Nome completo</span><input class="inp" id="suNome"></label>
-  <label class="f"><span>Tipo</span><select class="inp" id="suTipo" data-ch="suTipo"><option value="tecnico">Técnico de campo (próprio ou terceiro)</option><option value="om">Gestão</option></select></label>
-  <label class="f" id="suDocW"><span>CPF ou CNPJ</span><input class="inp" id="suDoc" inputmode="numeric"></label>
+  
+  <label class="f" id="suDocW"><span>CPF ou CNPJ *</span><input class="inp" id="suDoc" inputmode="numeric"></label>
   <label class="f"><span>E-mail</span><input class="inp" id="suEmail" type="email"></label>
   <label class="f"><span>Senha (mínimo 6 caracteres)</span><input class="inp" id="suSenha" type="password" autocomplete="new-password"></label>
   <p class="aerr hidden" id="suErr"></p><button class="btn primary wide" data-act="signup">Criar conta</button>
@@ -26071,6 +26071,161 @@ details.f6blk[open]>summary{margin-bottom:8px}details.f6blk{margin-top:14px}.f6t
 .f6tags{display:inline-flex;gap:3px;flex:0 0 auto}.f6tags i{font-style:normal;font-size:10.5px;border:1px solid var(--line);border-radius:6px;padding:0 5px;color:var(--muted)}
 .f6tf{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin:0 0 8px;font-size:12.5px}.f6tf .chip{font-size:11.5px}
 .f6gh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px}.f6tot{display:flex;flex-direction:column;align-items:flex-end;border:1px solid var(--line);border-radius:10px;padding:4px 12px}.f6tot span{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}.f6tot b{font-size:18px}
+</style>`);
+
+/* ---------- 03/12: Acessos por setor e cargo ----------
+   1. Criar conta: sai a escolha "Técnico de campo / Gestão"; CPF ou CNPJ obrigatório para todos. Quem é técnico ou
+      gestão é a coordenação que define, ao liberar o acesso.
+   2. Usuários e acessos agrupados por setor: CS, Delivery › Implantação, Delivery › Validação, O&M, TI, Supply Chain e NOC.
+      Técnicos próprios, técnicos terceiros (administrador da empresa) e funcionários de terceiros continuam como antes.
+   3. Cada setor tem cargos (NOC: Analista e Gestão; Implantação: Gestor de Projetos e Supervisor de Implantação…) e cada
+      cargo tem o acesso padrão (papel base + telas e ações). Só a coordenação define. Mudou o padrão do cargo, muda para
+      todos do cargo, menos quem tem ajuste individual (fica marcado como "Personalizado").
+   Os cargos ficam em ag_config (chave acesso_cargos); setor, cargo e o "personalizado" de cada pessoa em agenda_papeis
+   (ajuste 107 no banco). */
+const AC_MARK=['_v18','_v19','_v22','_v23','_v24','_v25'];
+const AC_SET=[['cs','CS'],['deliv_impl','Delivery › Implantação'],['deliv_val','Delivery › Validação'],['om','O&M'],['ti','TI'],['supply','Supply Chain'],['noc','NOC']];
+const AC_PAP=[['coordenador','Coordenador (acesso total)'],['supervisor','Supervisor'],['encarregado','Encarregado'],['delivery','Delivery (só Implantação)'],['noc','NOC'],['supply','Supply Chain'],['visualizacao','Visualização']];
+const acFin=()=>['fin_ano','fin_conta','fin_pagar','fin_nf','fin_terc','fin_cod','fin_a_editar','fin_a_budget','fin_a_ajuste','fin_prest','fin_det','fin_lpu'];
+const AC_DEF=()=>[
+  {id:'cs_analista',setor:'cs',nome:'Analista',papel:'visualizacao',perms:['painelDia','relat']},
+  {id:'impl_gp',setor:'deliv_impl',nome:'Gestor de Projetos',papel:'delivery',perms:['painelDia','agenda','relat','base','prev','kanban','a_projInc','painel','p_geral','p_entregas']},
+  {id:'impl_sup',setor:'deliv_impl',nome:'Supervisor de Implantação',papel:'delivery',perms:['painelDia','agenda','a_agendar','a_reagendar','a_anexos','relat','base','prev','kanban','painel','p_geral','p_entregas','p_exec']},
+  {id:'val_analista',setor:'deliv_val',nome:'Analista de Validação',papel:'delivery',perms:['painelDia','agenda','relat','base','prev','a_projVal']},
+  {id:'om_coord',setor:'om',nome:'Coordenador',papel:'coordenador',perms:null},
+  {id:'om_sup',setor:'om',nome:'Supervisor',papel:'supervisor',perms:null},
+  {id:'om_enc',setor:'om',nome:'Encarregado',papel:'encarregado',perms:null},
+  {id:'om_fin',setor:'om',nome:'Analista financeiro',papel:'visualizacao',perms:['painelDia'].concat(acFin())},
+  {id:'ti_analista',setor:'ti',nome:'Analista',papel:'visualizacao',perms:['painelDia']},
+  {id:'ti_admin',setor:'ti',nome:'Administrador',papel:'visualizacao',perms:['painelDia']},
+  {id:'sup_analista',setor:'supply',nome:'Analista',papel:'supply',perms:null},
+  {id:'noc_analista',setor:'noc',nome:'Analista',papel:'noc',perms:null},
+  {id:'noc_gestao',setor:'noc',nome:'Gestão',papel:'noc',perms:['gCham','gAgenda','gNovo','gRel','a_gValidar','gPainel','g_tempos','painelDia','tx_cham','tx_agenda','tx_novo','tx_hist','tx_painel','re_cham','re_agenda','re_novo','re_hist','re_painel']}];
+const AC={ok:false,cargos:AC_DEF(),err:''};
+const acCargo=id=>AC.cargos.find(c=>c.id===id);
+const acSetN=k=>(AC_SET.find(s=>s[0]===k)||[k,k])[1];
+const acPapN=k=>(AC_PAP.find(p=>p[0]===k)||[k,k])[1].replace(/ \(.*\)$/,'');
+const acTpl=c=>c.papel==='coordenador'?[]:(Array.isArray(c.perms)?c.perms:(PERM_PAD[c.papel]||[])).filter(k=>PERM_ALL.includes(k));
+const acIgual=(a,b)=>{const A=new Set(a),B=new Set(b);return A.size===B.size&&[...A].every(k=>B.has(k))};
+function acPerms(c){if(c.papel==='coordenador')return null;const L=acTpl(c);return acIgual(L,PERM_PAD[c.papel]||[])?null:L.concat(AC_MARK)}
+async function acCarregar(){try{const r=await sb.from('ag_config').select('valor').eq('chave','acesso_cargos').maybeSingle();if(r.data&&r.data.valor&&Array.isArray(r.data.valor.cargos))AC.cargos=r.data.valor.cargos}catch(e){}AC.ok=true}
+async function acGravarCfg(){const r=await sb.from('ag_config').upsert({chave:'acesso_cargos',valor:{v:1,cargos:AC.cargos},atualizado_por:meNome(),atualizado_em:new Date().toISOString()},{onConflict:'chave'});
+  if(r.error){toast('Não foi possível salvar os cargos: '+r.error.message,'bad');return false}return true}
+const acSemCol=m=>/setor|cargo|perm_ind|column/i.test(m||'')?' (falta rodar o ajuste 107 no banco)':'';
+/* aplica o padrão do cargo a quem está nele e não tem ajuste individual */
+async function acPropaga(c){const L=USR?USR.pp.filter(x=>x.cargo===c.id&&!x.perm_ind&&x.ativo):[];let n=0;
+  for(const x of L){const r=await sb.from('agenda_papeis').update({papel:c.papel,permissoes:acPerms(c)}).eq('user_id',x.user_id);if(!r.error)n++}return n}
+{const _c=carregarUsuarios;carregarUsuarios=async function(){const r=await _c.apply(this,arguments);if(!AC.ok)await acCarregar();return r}}
+
+/* ---------- 1. criar conta ---------- */
+Object.assign(ACT,{signup:async()=>{aErr('suErr','');const nome=$('suNome').value.trim(),cnpj=docN($('suDoc').value),email=$('suEmail').value.trim(),senha=$('suSenha').value;
+  if(!nome||!email||senha.length<6||!cnpj){aErr('suErr','Preencha todos os campos, inclusive CPF ou CNPJ (senha com 6 ou mais caracteres).');return}
+  if(![11,14].includes(String(cnpj).replace(/\D/g,'').length)){aErr('suErr','Confira o CPF (11 números) ou o CNPJ (14 números).');return}
+  const{data,error}=await sb.auth.signUp({email,password:senha});if(error){aErr('suErr',/already|registered|exists/i.test(error.message)?'Este e-mail já tem cadastro. Entre em "Já tenho conta" (ou use "Esqueci minha senha"). Se o cadastro foi recusado antes, peça à coordenação para aprová-lo em Usuários e acessos.':error.message);return}
+  const{error:pe}=await sb.from('perfis').insert({id:data.user.id,nome,tipo:'om',cnpj,status:'pendente'});if(pe){aErr('suErr',pe.message);return}BOOT_UID=null;checarSessao()}});
+
+/* ---------- 2. usuários por setor ---------- */
+function acPap(x){return x?(x.papel==='tecnico'?(x.vinculo==='terceiro'&&x.empresa?'tecnico:func':'tecnico:'+x.vinculo):x.papel):''}
+function acGrupo(x){if(!x||!x.ativo)return 'sem';if(x.papel==='tecnico')return 'tec';const c=x.cargo&&acCargo(x.cargo);return c?c.setor:'semcargo'}
+function acSel(p,x){const v=!x||!x.ativo?'':x.papel==='tecnico'?acPap(x):x.cargo&&acCargo(x.cargo)?'cargo:'+x.cargo:'legado:'+x.papel;
+  const o=(val,n)=>`<option value="${val}" ${v===val?'selected':''}>${esc(n)}</option>`;
+  return `<select class="inp acsel" data-ch="acCargo" data-id="${p.id}" ${p.id===ME.id?'disabled':''} aria-label="Setor e cargo de ${esc(p.nome)}">${o('','Sem acesso')}
+   ${v.startsWith('legado:')?`<optgroup label="Sem cargo (acesso de antes)">${o(v,acPapN(x.papel)+' · escolha o cargo')}</optgroup>`:''}
+   ${AC_SET.map(([k,n])=>{const C=AC.cargos.filter(c=>c.setor===k);return C.length?`<optgroup label="${esc(n)}">${C.map(c=>o('cargo:'+c.id,n+' · '+c.nome)).join('')}</optgroup>`:''}).join('')}
+   <optgroup label="Técnicos (como antes)">${o('tecnico:clt','Técnico próprio (CLT)')}${o('tecnico:terceiro','Técnico terceiro (administrador da empresa)')}${o('tecnico:func','Funcionário de empresa terceira')}</optgroup></select>`}
+function acPermCel(p,x){if(!x||!x.ativo||x.papel==='tecnico')return '<small class="muted">—</small>';if(x.papel==='coordenador')return '<small class="muted">Acesso total</small>';
+  const L=permDe(x.papel,x.permissoes),nt=L.filter(k=>!k.startsWith('a_')&&!k.startsWith('_')).length,c=x.cargo&&acCargo(x.cargo);
+  return `<button class="btn sm" data-act="permAbrir" data-id="${p.id}">Definir</button><br><small class="muted">${nt} ${nt===1?'tela':'telas'}</small> ${c?(x.perm_ind?'<span class="chip warn">Personalizado</span>':'<span class="chip ok">Padrão do cargo</span>'):''}`}
+viewUsuarios=function(){if(USR&&ui.permSel)return viewPermissoes();if(!USR){carregarUsuarios().then(render).catch(e=>toast(e.message,'bad'));return '<p class="muted pad">Carregando usuários…</p>'}
+  if(ui.acTab==='cargos')return acViewCargos();
+  const ppOf=id=>USR.pp.find(p=>p.user_id===id),adms=USR.pp.filter(x=>x.papel==='tecnico'&&x.vinculo==='terceiro'&&!x.empresa&&x.ativo).map(x=>USR.pf.find(p=>p.id===x.user_id)).filter(Boolean);
+  const pend=USR.pf.filter(p=>p.status==='pendente'),q=normK(ui.uQ||''),fs=ui.acF||'';
+  const apr=USR.pf.filter(p=>p.status==='aprovado'&&(!q||normK(p.nome+' '+(p.equipe||'')+' '+(p.cnpj||'')).includes(q))&&uSupOk(p.id));
+  const G=[['semcargo','Precisa de cargo'],...AC_SET.map(([k,n])=>[k,n]),['tec','Técnicos e terceiros'],['sem','Sem acesso']];
+  const por=k=>apr.filter(p=>acGrupo(ppOf(p.id))===k);
+  const ini=n=>String(n||'?').trim().split(/\s+/).filter(w=>w.length>2||/^[A-ZÁ-Ú]/.test(w)).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';
+  const nomeDe=id=>(USR.pf.find(y=>y.id===id)||{}).nome||'';
+  const row=p=>{const x=ppOf(p.id),pa=acPap(x&&x.ativo?x:null),tec=['tecnico:terceiro','tecnico:func','tecnico:clt'].includes(pa),c=x&&x.cargo&&acCargo(x.cargo);
+    const tags=tec?[x.sem_lpu?'<span class="chip">Sem LPU</span>':'',x.supervisao?`<span class="chip info">Supervisão: ${esc(nomeDe(x.supervisao).split(' ')[0])}</span>`:'',pa==='tecnico:func'&&x.empresa?`<span class="chip">${esc(nomeDe(x.empresa))}</span>`:pa==='tecnico:func'?'<span class="chip bad">sem empresa</span>':'',pa==='tecnico:terceiro'&&!x.cnpj_empresa?'<span class="chip warn">sem CNPJ da empresa</span>':''].join(''):'';
+    const det=tec?`<details class="acdet"><summary>Ajustes do técnico ${tags}</summary><div class="acdetb">${pa==='tecnico:func'?`<label class="f"><span>Empresa</span><select class="inp" data-ch="uEmpresa" data-id="${p.id}" aria-label="Empresa do funcionário"><option value="">Escolha a empresa…</option>${adms.map(a=>`<option value="${a.id}" ${x.empresa===a.id?'selected':''}>${esc(a.nome)}</option>`).join('')}</select></label>`:''}${pa==='tecnico:terceiro'?uCnpjCampo(p.id):''}${uSemLpuCampo(p.id)}${uSupCampo(p.id)}</div></details>`:'';
+    const perm=!x||!x.ativo||tec?'':x.papel==='coordenador'?'<span class="chip ok">Acesso total</span>':(()=>{const L=permDe(x.papel,x.permissoes),nt=L.filter(k=>!k.startsWith('a_')&&!k.startsWith('_')).length;
+      return `${c?(x.perm_ind?'<span class="chip warn">Personalizado</span>':'<span class="chip ok">Padrão do cargo</span>'):''}<small class="muted">${nt} ${nt===1?'tela':'telas'}</small><button class="btn sm" data-act="permAbrir" data-id="${p.id}">Definir</button>`})();
+    return `<div class="acrow ${!x||!x.ativo?'acoff':''}"><div class="acwho"><span class="acav ${tec?'t':c?'c':''}">${esc(ini(p.nome))}</span><span><b>${esc(p.nome)}</b><small class="muted">${p.cnpj?esc(p.cnpj):'sem CPF/CNPJ'}</small></span></div>
+     <div class="accg">${acSel(p,x)}</div><div class="acperm">${perm}</div>${det}</div>`};
+  const cnt=k=>por(k).length;
+  const kpi=`<div class="kpis ackp">${[['','Pessoas',apr.length,''],['semcargo','Precisa de cargo',cnt('semcargo'),cnt('semcargo')?'warn':''],['tec','Técnicos e terceiros',cnt('tec'),''],['sem','Sem acesso',cnt('sem'),'']].map(([k,n,v,cl])=>`<button type="button" class="kpi kbtn ${cl}" data-act="f2Set" data-k="acF" data-v="${fs===k?'':k}" aria-pressed="${fs===k}"><b>${v}</b><span>${n}</span></button>`).join('')}</div>`;
+  const chips=`<div class="fgchips acchips"><span class="muted">Setor:</span>${AC_SET.map(([k,n])=>{const c=cnt(k);return `<button class="chip ${fs===k?'on':''}" data-act="f2Set" data-k="acF" data-v="${fs===k?'':k}" ${c?'':'disabled'}>${esc(n)} · ${c}</button>`}).join('')}</div>`;
+  const secs=G.filter(([k])=>!fs||fs===k).map(([k,n])=>{const L=por(k);if(!L.length)return '';const C=AC.cargos.filter(c=>c.setor===k);
+    return `<details class="panel acgrp ${k==='semcargo'?'acwarn':''}" ${k==='sem'&&!fs&&!q?'':'open'}><summary><b>${esc(n)}</b><span class="acn">${L.length}</span>${C.length?C.map(c=>{const v=L.filter(p=>(ppOf(p.id)||{}).cargo===c.id).length;return v?`<span class="chip">${esc(c.nome)} · ${v}</span>`:''}).join(''):''}</summary>
+     ${k==='semcargo'?'<p class="muted" style="margin:0 0 8px">Têm acesso de antes, ainda sem setor e cargo. Escolha o cargo de cada pessoa: o acesso passa a seguir o padrão do cargo.</p>':''}
+     <div class="aclist">${L.map(row).join('')}</div></details>`}).join('');
+  return `<div class="toolbar"><div><h2>Usuários e acessos</h2><p class="muted">Cada pessoa fica em um setor e em um cargo; o cargo dá o acesso padrão (telas e ações). Técnicos e terceiros continuam como antes. Os cadastros são os mesmos do Estoque de Materiais.</p></div><div class="tools">${ui.perfil==='coord'?'<a class="btn sm" href="armazenamento.html">Espaço de armazenamento</a>':''}</div></div>
+   ${acTabs()}
+   ${(()=>{const rj=USR.pf.filter(p=>p.status==='rejeitado');return rj.length?`<details class="panel" style="margin-bottom:14px"><summary><b>Cadastros recusados (${rj.length})</b> <small class="muted">quem foi recusado não consegue criar a conta de novo com o mesmo e-mail; aprove aqui se mudou de ideia</small></summary>${rj.map(p=>`<div class="item"><div><b>${esc(p.nome)}</b><small>${esc(p.cnpj||'')} · recusado</small></div><div class="right"><button class="btn sm primary" data-act="uApr" data-id="${p.id}">Aprovar</button></div></div>`).join('')}</details>`:''})()}
+   ${pend.length?`<section class="panel" style="margin-bottom:14px"><h3>Cadastros aguardando aprovação</h3><p class="muted" style="margin:0 0 6px">Aprovado, escolha o setor e o cargo (ou técnico) na lista.</p>${pend.map(p=>`<div class="item"><div><b>${esc(p.nome)}</b><small>${esc(p.cnpj||'sem CPF/CNPJ')}</small></div><div class="right"><button class="btn sm" data-act="uRej" data-id="${p.id}">Recusar</button><button class="btn sm primary" data-act="uApr" data-id="${p.id}">Aprovar</button></div></div>`).join('')}</section>`:''}
+   ${senhaPainel()}${kpi}<div class="tools" style="margin-bottom:8px"><input class="inp" type="search" id="uQ" placeholder="Buscar nome ou CPF/CNPJ" data-in="uQ" value="${esc(ui.uQ||'')}">${uSupFiltro()}</div>${chips}${secs||'<p class="muted">Nenhum usuário encontrado.</p>'}`};
+const acTabs=()=>`<div class="f5tabs actabs" role="tablist">${[['','Pessoas'],['cargos','Acessos padrão por cargo']].map(([k,n])=>`<button role="tab" class="${(ui.acTab||'')===k?'on':''}" aria-selected="${(ui.acTab||'')===k}" data-act="f2Set" data-k="acTab" data-v="${k}">${n}</button>`).join('')}</div>`;
+Object.assign(CH,{acCargo:async el=>{const id=el.dataset.id,v=el.value;
+  if(v.startsWith('legado:'))return;
+  if(v===''||v.startsWith('tecnico:')){await CH.uPapel({dataset:{id},value:v});if(USR.pp.some(x=>x.user_id===id)){await sb.from('agenda_papeis').update({setor:null,cargo:null,perm_ind:false}).eq('user_id',id)}
+    if(v.startsWith('tecnico:'))await sb.from('perfis').update({tipo:'tecnico'}).eq('id',id);await carregarUsuarios();render();return}
+  const c=acCargo(v.slice(6));if(!c)return;const row={user_id:id,papel:c.papel,vinculo:null,empresa:null,ativo:true,setor:c.setor,cargo:c.id,perm_ind:false,permissoes:acPerms(c)};
+  const r=await sb.from('agenda_papeis').upsert(row,{onConflict:'user_id'});if(r.error){toast('Erro: '+r.error.message+acSemCol(r.error.message),'bad');await carregarUsuarios();render();return}
+  await sb.from('perfis').update({tipo:c.setor==='supply'?'supply':'om'}).eq('id',id);await carregarUsuarios();render();toast(`${acSetN(c.setor)} · ${c.nome}: acesso padrão do cargo aplicado.`)}});
+
+/* ajuste individual: marca "Personalizado" (ou volta ao padrão do cargo) */
+{const _s=ACT.permSalvar;ACT.permSalvar=async function(){const id=ui.permSel;if(String(id).startsWith('cargo:'))return ACT.acTplSalvar();const pp=USR.pp.find(x=>x.user_id===id),c=pp&&pp.cargo&&acCargo(pp.cargo),L=(ui.permEd&&ui.permEd.set||[]).filter(k=>PERM_ALL.includes(k));
+  await _s.apply(this,arguments);if(c){const ind=!acIgual(L,acTpl(c));await sb.from('agenda_papeis').update({perm_ind:ind}).eq('user_id',id);await carregarUsuarios();render()}}}
+{const _p=ACT.permPadrao;ACT.permPadrao=function(){const id=ui.permSel;if(String(id).startsWith('cargo:')){const c=acCargo(id.slice(6));ui.permEd.set=(PERM_PAD[c.papel]||[]).slice();render();return}
+  const pp=USR.pp.find(x=>x.user_id===id),c=pp&&pp.cargo&&acCargo(pp.cargo);if(c){ui.permEd.set=acTpl(c).slice();render();return}return _p.apply(this,arguments)}}
+{const _f=ACT.permFechar;ACT.permFechar=function(){if(String(ui.permSel||'').startsWith('cargo:')){ui.permSel=null;ui.permEd=null;ui.acTab='cargos';render();return}return _f.apply(this,arguments)}}
+{const _v=viewPermissoes;viewPermissoes=function(){const id=ui.permSel;
+  if(String(id).startsWith('cargo:')){const c=acCargo(id.slice(6));if(!c){ui.permSel=null;return viewUsuarios()}const fpf={id,nome:acSetN(c.setor)+' · '+c.nome},fpp={user_id:id,papel:c.papel,permissoes:acTpl(c).concat(AC_MARK),ativo:false};
+    USR.pf.push(fpf);USR.pp.push(fpp);let h;try{h=_v.apply(this,arguments)}finally{USR.pf=USR.pf.filter(x=>x!==fpf);USR.pp=USR.pp.filter(x=>x!==fpp)}
+    const n=USR.pp.filter(x=>x.cargo===c.id&&x.ativo).length,ni=USR.pp.filter(x=>x.cargo===c.id&&x.ativo&&x.perm_ind).length;
+    return h.replace('‹ Usuários e acessos','‹ Acessos padrão por cargo').replace(/<h2>Permissões de [\s\S]*?<\/h2><p class="muted">[\s\S]*?<\/p>/,`<h2>Acesso padrão · ${esc(fpf.nome)}</h2><p class="muted">Papel base: ${esc(acPapN(c.papel))}. Vale para as ${n} pessoa(s) do cargo${ni?` (menos ${ni} com ajuste individual)`:''} e para quem entrar no cargo.</p>`)
+     .replace(/<select class="inp" data-ch="permCopia">[\s\S]*?<\/select>/,'').replace('Restaurar padrão do papel','Usar o padrão do papel base').replace('Como fica o menu dele','Como fica o menu do cargo').replace('>Salvar permissões<','>Salvar acesso padrão do cargo<')}
+  const h=_v.apply(this,arguments),pp=USR.pp.find(x=>x.user_id===id),c=pp&&pp.cargo&&acCargo(pp.cargo);if(!c)return h;
+  const ig=acIgual((ui.permEd&&ui.permEd.set||[]).filter(k=>PERM_ALL.includes(k)),acTpl(c));
+  return h.replace(/<span class="chip (ok|warn)">(Padrão do papel|Personalizado)<\/span>/,ig?'<span class="chip ok">Padrão do cargo</span>':'<span class="chip warn">Personalizado</span>').replace('Restaurar padrão do papel','Voltar ao padrão do cargo')
+   .replace(/(<p class="muted">)([^<.]*)\. /,`$1${esc(acSetN(c.setor)+' · '+c.nome)} (${esc(acPapN(c.papel))}). `)}}
+
+/* ---------- 3. acessos padrão por cargo ---------- */
+function acViewCargos(){if(ui.perfil!=='coord')return '<p class="muted pad">Só a coordenação define os acessos padrão.</p>';
+  const nPes=c=>USR.pp.filter(x=>x.cargo===c.id&&x.ativo).length,nInd=c=>USR.pp.filter(x=>x.cargo===c.id&&x.ativo&&x.perm_ind).length;
+  return `<div class="toolbar"><div><h2>Usuários e acessos</h2><p class="muted">O acesso padrão de cada cargo: papel base e telas. Mudou aqui, muda para todos do cargo, menos quem tem ajuste individual.</p></div></div>${acTabs()}
+   <div class="acgrid">${AC_SET.map(([k,n])=>{const C=AC.cargos.filter(c=>c.setor===k);return `<section class="panel acset"><div class="acseth"><h3>${esc(n)}</h3><button class="btn sm" data-act="acNovo" data-s="${k}">Novo cargo</button></div>
+    ${C.map(c=>{const L=acTpl(c),nt=L.filter(x=>!x.startsWith('a_')).length,np=nPes(c),ni=nInd(c);return `<div class="accargo"><div class="acc1"><b>${esc(c.nome)}</b><small class="muted">${np} ${np===1?'pessoa':'pessoas'}${ni?` · ${ni} personalizado(s)`:''}</small></div>
+      <label class="acpap"><span class="muted">Papel base</span><select class="inp" data-ch="acPapel" data-id="${c.id}">${AC_PAP.map(([v,nn])=>`<option value="${v}" ${c.papel===v?'selected':''}>${esc(nn)}</option>`).join('')}</select></label>
+      <div class="acc2"><small class="muted">${c.papel==='coordenador'?'Acesso total':nt+(nt===1?' tela':' telas')}</small>${c.papel==='coordenador'?'':`<button class="btn sm primary" data-act="acTpl" data-id="${c.id}">Editar acessos</button>`}<button class="btn sm" data-act="acRen" data-id="${c.id}">Renomear</button>${np?'':`<button class="btn sm" data-act="acDel" data-id="${c.id}">Excluir</button>`}</div></div>`}).join('')||'<p class="muted" style="margin:0">Nenhum cargo neste setor.</p>'}</section>`}).join('')}</div>
+   <p class="muted" style="font-size:13px">Técnicos próprios, técnicos terceiros e funcionários de terceiros não entram aqui: continuam como antes.</p>`}
+const acId=n=>normK(n).replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,24)+'_'+Date.now().toString(36).slice(-4);
+Object.assign(ACT,{
+  acTpl:el=>{ui.permSel='cargo:'+el.dataset.id;ui.permEd=null;render();window.scrollTo(0,0)},
+  acTplSalvar:async()=>{const c=acCargo(String(ui.permSel).slice(6));if(!c)return;c.perms=(ui.permEd.set||[]).filter(k=>PERM_ALL.includes(k));if(!await acGravarCfg())return;
+    const n=await acPropaga(c);await carregarUsuarios();ui.permSel=null;ui.permEd=null;ui.acTab='cargos';render();toast(`Acesso padrão de ${c.nome} salvo${n?` e aplicado a ${n} pessoa(s)`:''}.`)},
+  acNovo:el=>{const s=el.dataset.s;openModal(`<h3 style="margin-top:0">Novo cargo · ${esc(acSetN(s))}</h3><label class="f"><span>Nome do cargo</span><input class="inp" id="acNome"></label><label class="f"><span>Papel base</span><select class="inp" id="acPap">${AC_PAP.map(([v,n])=>`<option value="${v}" ${v==='visualizacao'?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
+    <p class="muted" style="font-size:13px">Depois de criar, toque em "Editar acessos" para escolher as telas.</p><div class="actions"><button class="btn" data-act="close">Cancelar</button><button class="btn primary" data-act="acNovoOk" data-s="${s}">Criar cargo</button></div>`)},
+  acNovoOk:async el=>{const nome=(($('acNome')||{}).value||'').trim(),papel=($('acPap')||{}).value;if(!nome){toast('Informe o nome do cargo.','bad');return}const c={id:acId(nome),setor:el.dataset.s,nome,papel,perms:null};AC.cargos.push(c);if(!await acGravarCfg()){AC.cargos=AC.cargos.filter(x=>x!==c);return}closeModal();render();toast('Cargo criado.')},
+  acRen:el=>{const c=acCargo(el.dataset.id);openModal(`<h3 style="margin-top:0">Renomear cargo</h3><label class="f"><span>Nome</span><input class="inp" id="acNome" value="${esc(c.nome)}"></label><div class="actions"><button class="btn" data-act="close">Cancelar</button><button class="btn primary" data-act="acRenOk" data-id="${c.id}">Salvar</button></div>`)},
+  acRenOk:async el=>{const c=acCargo(el.dataset.id),n=(($('acNome')||{}).value||'').trim();if(!n)return;const a=c.nome;c.nome=n;if(!await acGravarCfg()){c.nome=a;return}closeModal();render()},
+  acDel:async el=>{const c=acCargo(el.dataset.id);if(!c||USR.pp.some(x=>x.cargo===c.id&&x.ativo))return;AC.cargos=AC.cargos.filter(x=>x!==c);if(!await acGravarCfg())AC.cargos.push(c);render();toast('Cargo excluído.')}});
+Object.assign(CH,{acPapel:async el=>{const c=acCargo(el.dataset.id);if(!c)return;const a=c.papel;c.papel=el.value;if(c.papel!==a)c.perms=c.papel==='coordenador'?null:(Array.isArray(c.perms)?c.perms:(PERM_PAD[a]||[]).slice());
+  if(!await acGravarCfg()){c.papel=a;render();return}const n=await acPropaga(c);await carregarUsuarios();render();toast(`Papel base de ${c.nome}: ${acPapN(c.papel)}${n?` · aplicado a ${n} pessoa(s)`:''}.`)}});
+document.head.insertAdjacentHTML('beforeend',`<style>
+.acrow{display:grid;grid-template-columns:minmax(200px,1.2fr) minmax(240px,1.4fr) minmax(220px,1fr);gap:6px 14px;align-items:center;padding:9px 4px;border-top:1px solid var(--line)}.aclist>.acrow:first-child{border-top:0}
+.acrow.acoff{opacity:.75}.acwho{display:flex;gap:10px;align-items:center;min-width:0}.acwho>span:last-child{display:flex;flex-direction:column;min-width:0}.acwho b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.acwho small{font-size:12px}
+.acav{flex:0 0 34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 12.5px var(--font,inherit);background:var(--bg);color:var(--muted);border:1px solid var(--line)}.acav.c{background:#E9F2D6;color:#3F6B12;border-color:transparent}.acav.t{background:#E3ECF5;color:#1F4E79;border-color:transparent}
+.accg .acsel{width:100%;min-width:0}.acperm{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.acdet{grid-column:2/-1;margin:-2px 0 2px}.acdet>summary{cursor:pointer;font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap}.acdet .chip{font-size:11px}.acdet>summary{list-style:none}.acdet>summary::-webkit-details-marker{display:none}.acdet>summary::before{content:'▸';font-size:11px}.acdet[open]>summary::before{content:'▾'}.acdetb{display:flex;flex-direction:column;gap:6px;padding:8px 0 2px}
+.acgrp>summary{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.acn{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:0 9px;font-size:13px;font-weight:700}.acgrp>summary .chip{font-size:11.5px}
+.acwarn{border-color:var(--warn,#B7791F)}.ackp{grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 10px}.acchips{align-items:center}.acchips .chip[disabled]{opacity:.45}
+@media(max-width:820px){.acrow{grid-template-columns:1fr}.acperm{justify-content:flex-start}.acdet{grid-column:1}.ackp{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.acsel{min-width:230px;max-width:100%}.acchips{margin:0 0 10px}.acgrp{margin-bottom:12px}.acgrp>summary{cursor:pointer;padding:2px 0}.acgrp>summary b{font-size:17px}.acgrp[open]>summary{margin-bottom:8px}
+.actab td{vertical-align:top}.actabs{margin:0 0 12px}
+.acgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px;margin-bottom:10px}.acset{margin:0}.acseth{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.acseth h3{margin:0}
+.accargo{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;margin-top:8px;background:var(--surface)}.acc1{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.acpap{display:flex;gap:8px;align-items:center}.acpap select{flex:1;min-width:0}.acc2{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.acc2 small{margin-right:auto}
 </style>`);
 
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
