@@ -19305,6 +19305,8 @@ const kdLAB={all:'Chamados no período',ab:'Em aberto agora',rei:'Reincidências
 function kdLista(f){const P=KD.P,V=P.filter(c=>c.validadoEm),re=(ui.gArea||'gtd')==='re';
   if(f==='ok')return[V.filter(c=>kdD(c)>=0),re?'Dentro do prazo: chamados que ganharam':'Até 4 horas: chamados que ganharam','Validados no período dentro do prazo. A folga é quanto sobrou do prazo.'];
   if(f==='no')return[V.filter(c=>kdD(c)<0),re?'Fora do prazo: chamados que perderam':'Acima de 4 horas: chamados que perderam','Validados no período fora do prazo, do maior estouro para o menor.'];
+  if(f.startsWith('cs:')){const [k,sl]=f.slice(3).split('|');return[V.filter(c=>(k==='*'||(c.categoria||'—')===k)&&reLimH(c)===+sl),(k==='*'?'Todos os segmentos':'Segmento · '+k)+' · SLA '+sl+'\u2060h','Chamados validados no período.']}
+  if(f.startsWith('cat:')){const k=f.slice(4);return[V.filter(c=>(c.categoria||'—')===k),'Segmento · '+k,'Chamados validados no período.']}
   if(f.startsWith('grp:')){const k=f.slice(4);return[V.filter(c=>g4Grp(c)===k),(re?'Prioridade':'Categoria')+' · '+k,'Chamados validados no período.']}
   const F={all:c=>1,ab:c=>GTD_ABERTOS.includes(c.status),rei:c=>gReinc(c).length,mttr:c=>c.validadoEm,desp:c=>c.ts&&c.ts.despacho,sla:c=>c.validadoEm&&((ui.gArea||'gtd')==='re'||c.categoria==='Indisponibilidade'),imp:c=>c.desfecho==='Improdutivo',enc:c=>c.desfecho==='Encaminhado'}[f]||(c=>1);
   return[P.filter(F),kdLAB[f]||'Chamados',f==='desp'?'Do maior tempo até o despacho para o menor.':f==='ab'?'Ainda sem validação do NOC: o MTTR está contando.':'Chamados do período, pelo dia de início.']}
@@ -25152,10 +25154,10 @@ function gkCham(){const c=gkDados(),a=gkAnt(gkDados),P=c.P,V=c.V;KD.P=P;
   const cat=grp(P,x=>x.categoria),cA=grp(a.P,x=>x.categoria),top=cat[0],topA=top?(cA.find(x=>x[0]===top[0])||[0,[]])[1].length:0;
   const reiE={};P.filter(x=>gReinc(x).length).forEach(x=>{const e=x.etiqueta||x.cliente||x.id,o=reiE[e];if(!o||gIni(x)>gIni(o))reiE[e]=x});const RE=Object.values(reiE).sort((x,y)=>gReinc(y).length-gReinc(x).length||gIni(y)-gIni(x));
   const sR=V.filter(x=>!x.desfecho).length,sRA=a.V.filter(x=>!x.desfecho).length;
-  const cards=`<div class="gfk">${gkCard('Chamados',c.n,`${V.length} validados pelo NOC`,ikDl(c.n,a.n,'n'),'all')}${gkCard('Maior categoria',top?esc(top[0]):'—',top?`${top[1].length} chamados · ${Math.round(top[1].length/c.n*100)}%`:'&nbsp;',top?ikDl(top[1].length,topA,'n',true):null,top?'grp:'+top[0]:'')}
+  const cards=`<div class="gfk">${gkCard('Chamados',c.n,`${V.length} validados pelo NOC`,ikDl(c.n,a.n,'n'),'all')}${gkCard('Maior categoria',top?esc(top[0]):'—',top?`${top[1].length} chamados · ${Math.round(top[1].length/c.n*100)}%`:'&nbsp;',top?ikDl(top[1].length,topA,'n',true):null,top?'cat:'+top[0]:'')}
    ${gkCard('Reincidências',RE.length,'etiquetas com 2+ chamados em 30 dias',ikDl(RE.length,(()=>{const s=new Set();a.P.filter(x=>gReinc(x).length).forEach(x=>s.add(x.etiqueta||x.cliente||x.id));return s.size})(),'n',true),'rei')}${gkCard('Sem RFO',sR,'validados sem desfecho registrado',ikDl(sR,sRA,'n',true))}</div>`;
   const vOk=L=>L.filter(x=>x.validadoEm),tCat=`<section class="panel gfp"><div class="secth"><h3>Por categoria</h3><span class="muted">chamados · MTTR · SLA de 4h · toque para ver os chamados</span></div><div class="tablewrap"><table class="gft"><thead><tr><th>Categoria</th><th class="r">Chamados ↓</th><th class="r">%</th><th class="r">MTTR médio</th><th class="r">Dentro de 4h</th><th>Eficiência · meta ${G4_META}%</th></tr></thead><tbody>
-   ${cat.map(([k,L])=>{const v=vOk(L),o=v.filter(gkOk).length;return `<tr class="ifrow" data-act="kdA" data-f="grp:${esc(k)}" tabindex="0"><td><b>${esc(k)}</b></td><td class="r"><b>${L.length}</b></td><td class="r mu">${Math.round(L.length/c.n*100)}%</td><td class="r">${gkDur(gkMed(v.map(gkT)))}</td><td class="r">${o} de ${v.length}</td><td>${gkEf(o,v.length)}</td></tr>`}).join('')||'<tr><td colspan="6" class="mu">Nenhum chamado no período.</td></tr>'}</tbody>
+   ${cat.map(([k,L])=>{const v=vOk(L),o=v.filter(gkOk).length;return `<tr class="ifrow" data-act="kdA" data-f="cat:${esc(k)}" tabindex="0"><td><b>${esc(k)}</b></td><td class="r"><b>${L.length}</b></td><td class="r mu">${Math.round(L.length/c.n*100)}%</td><td class="r">${gkDur(gkMed(v.map(gkT)))}</td><td class="r">${o} de ${v.length}</td><td>${gkEf(o,v.length)}</td></tr>`}).join('')||'<tr><td colspan="6" class="mu">Nenhum chamado no período.</td></tr>'}</tbody>
    ${cat.length?`<tfoot><tr><td>Total</td><td class="r">${c.n}</td><td class="r">100%</td><td class="r">${gkDur(c.mttr)}</td><td class="r">${c.D.ok.length} de ${V.length}</td><td>${gkEf(c.D.ok.length,V.length)}</td></tr></tfoot>`:''}</table></div></section>`;
   const cid=grp(P,gkCid).slice(0,10),tCid=`<section class="panel gfp"><div class="secth"><h3>Por cidade</h3><span class="muted">10 com mais chamados</span></div><div class="tablewrap"><table class="gft"><thead><tr><th>Cidade</th><th class="r">Chamados ↓</th><th class="r">MTTR</th><th class="r">No SLA</th></tr></thead><tbody>
    ${cid.map(([k,L])=>{const v=vOk(L),o=v.filter(gkOk).length,p=v.length?Math.round(o/v.length*100):null;return `<tr><td><b>${esc(k)}</b></td><td class="r"><b>${L.length}</b></td><td class="r">${gkDur(gkMed(v.map(gkT)))}</td><td class="r">${p==null?'<span class="mu">—</span>':`<b class="${p<G4_META?'dn':''}">${p}%</b>`}</td></tr>`}).join('')||'<tr><td colspan="4" class="mu">—</td></tr>'}</tbody></table></div></section>`;
@@ -25748,6 +25750,33 @@ const rk2Txt=h=>String(h).replace(/Eficiência SLA 4h/g,'Eficiência SLA').repla
   .replace(/Até 4 horas/g,'Dentro do prazo').replace(/Acima de 4 horas/g,'Fora do prazo');
 {const _v=viewGPainel;viewGPainel=function(){const h=_v.apply(this,arguments);try{return gkRe()?rk2Txt(h):h}catch(e){return h}}}
 {const _o=openModal;openModal=function(h){try{if(typeof gkRe==='function'&&gkRe()&&ui.tab==='gPainel')h=rk2Txt(h)}catch(e){}return _o.apply(this,[h].concat([].slice.call(arguments,1)))}}
+/* 04/12: MTTR por segmento (categoria) × SLA (4h, 8h, 12h, 24h) na Visão geral da RE Corretiva.
+   Linhas = categorias (maior volume primeiro) + Todos; colunas = Geral (com a comparação do período anterior) e cada SLA.
+   Cada célula: MTTR médio, chamados e % no SLA; toque abre os chamados daquela categoria e SLA. */
+const RK2_SLA=[4,8,12,24],rk2Nome=h=>(Object.entries(RE_PRIO).find(([k,v])=>v===h)||[''])[0];
+function rk2Cel(L,f,cmp){const v=L.filter(x=>x.validadoEm),ab=L.length-v.length;if(!L.length)return `<td class="rk2c vz">—</td>`;
+  const mt=gkMed(v.map(gkT)),ok=v.filter(gkOk).length,ef=v.length?Math.round(ok/v.length*1000)/10:null;
+  let d='';if(cmp){const va=cmp.filter(x=>x.validadoEm),mtA=gkMed(va.map(gkT)),dl=mt!=null&&mtA!=null?ikDl(gkMin(mt),gkMin(mtA),'t',true):null;
+    d=dl?`<span class="d"><em class="${dl[1]}">${dl[0]}</em> vs. ${gkAntPer()[2]}</span>`:mt!=null&&!va.length?`<span class="d">sem validado em ${gkAntPer()[2]}</span>`:''}
+  return `<td class="rk2c${v.length?'':' vz'}"${v.length?` role="button" tabindex="0" data-act="kdA" data-f="${esc(f)}"`:''}><b class="v">${gkDur(mt)}</b><span class="s">${L.length} ${L.length===1?'chamado':'chamados'}${ab?` · ${ab} em aberto`:''}</span><span class="s">${ef==null?'SLA —':`<b class="${ef<G4_META?'dn':'up'}">${g4Pct(ef)}</b> no SLA`}</span>${d}</td>`}
+function rk2Seg(){const c=gkDados(),a=gkAnt(gkDados),g=L=>{const m={};L.forEach(x=>{const k=x.categoria||'—';(m[k]=m[k]||[]).push(x)});return m},M=g(c.P),MA=g(a.P);
+  const K=Object.keys(M).sort((x,y)=>M[y].length-M[x].length);if(!K.length)return '';
+  const sl=(L,h)=>L.filter(x=>reLimH(x)===h);
+  const lin=(nome,L,LA,fb,tot)=>`<tr class="${tot?'tot':''}"><th scope="row">${esc(nome)}</th>${rk2Cel(L,fb,LA||[])}${RK2_SLA.map(h=>rk2Cel(sl(L,h),(fb==='all'?'cs:*':fb.replace(/^cat:/,'cs:'))+'|'+h)).join('')}</tr>`;
+  return `<section class="panel gfp rk2seg"><div class="secth"><h3>MTTR por segmento e SLA</h3><span class="muted">MTTR do início à validação do NOC · % no SLA de cada chamado · toque na célula para ver os chamados</span></div>
+   <div class="tablewrap"><table class="rk2t"><thead><tr><th>Segmento</th><th>Geral</th>${RK2_SLA.map(h=>`<th>SLA ${h}&#8288;h<small>${esc(rk2Nome(h))}</small></th>`).join('')}</tr></thead>
+   <tbody>${K.map(k=>lin(k,M[k],MA[k],'cat:'+k)).join('')}${K.length>1?lin('Todos',c.P,a.P,'all',true):''}</tbody></table></div></section>`}
+{const _g=gkGeral;gkGeral=function(){const h=_g.apply(this,arguments);try{if(!gkRe())return h;const i=h.indexOf('<div class="ikline">');if(i<0)return h;const e=f6DivFim(h,i);if(e<0)return h;return h.slice(0,e)+rk2Seg()+h.slice(e)}catch(e){console.warn('rk2seg',e);return h}}}
+document.head.insertAdjacentHTML('beforeend',`<style>
+.rk2seg{margin-top:12px}.rk2t{width:100%;border-collapse:separate;border-spacing:0;min-width:760px}
+.rk2t th{text-align:left;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--line)}
+.rk2t th small{display:block;font-weight:500;text-transform:none;letter-spacing:0;font-size:11.5px}
+.rk2t tbody th{font-size:13px;color:inherit;letter-spacing:.02em;vertical-align:top;padding-top:12px;white-space:nowrap}
+.rk2t td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.rk2c{cursor:pointer}.rk2c:hover,.rk2c:focus-visible{background:rgba(140,191,63,.1);outline:none}.rk2c.vz{cursor:default;color:var(--muted)}
+.rk2c .v{display:block;font-size:19px}.rk2c .s,.rk2c .d{display:block;font-size:12.5px;color:var(--muted)}.rk2c .s b.dn{color:var(--bad,#c0504d)}.rk2c .s b.up{color:#3F6B12}
+.rk2t tr>td:nth-child(2){background:rgba(127,127,127,.05)}.rk2t tr.tot th,.rk2t tr.tot td{border-bottom:0;border-top:2px solid var(--line)}
+</style>`);
 
 /* ---------- 03/12: Financeiro · ajustes de lançamento com aprovação, histórico e fechamento do mês ----------
    (documento "SIGONET · Ajustes solicitados", ajustes 1, 5, 6.2, 6.4, 7.2 e 7.3)
