@@ -12658,7 +12658,7 @@ function klValores(){const D=KLB.D,M=KLB.M;if(!D||!M)return null;const E=klEd();
   return{mat,rem,vMat,mo,tot:Math.round((vMat+(mo.tot||0))*100)/100,sem:mat.filter(i=>i.vu==null)}}
 async function klabRefaz(manter){const D=KLB.D;if(!D)return;D.tot=Math.round(klCum(D.c).cum.slice(-1)[0]);
   D.tr.forEach(t=>{const a=labProj(D.c,t.a).s,b=labProj(D.c,t.b).s;t.c=klSub(D.c,Math.min(a,b),Math.max(a,b));t.m=Math.round(Math.abs(b-a))});
-  D.cordU.forEach(x=>{const A=labProj(D.c,x.a),B=labProj(D.c,x.b);x.c=A.d<25&&B.d<25&&Math.abs(B.s-A.s)>=5?klSub(D.c,Math.min(A.s,B.s),Math.max(A.s,B.s)):[x.a,x.b];x.m=Math.round(kmLen(x.c))});
+  D.cordU.forEach(x=>{const A=labProj(D.c,x.a),B=labProj(D.c,x.b);x.c=!klCordSolta(D,x)&&A.d<25&&B.d<25&&Math.abs(B.s-A.s)>=5?klSub(D.c,Math.min(A.s,B.s),Math.max(A.s,B.s)):[x.a,x.b];x.m=Math.round(kmLen(x.c))});
   D.pecas=klPecas(D);
   D.cordRt=[];D.rts.forEach((r,i)=>{const par=r.semCord?null:klRtPar(D,r);if(par)D.cordRt.push({nome:`CORDOALHA RT ${i+1}`,c:[par[0].ll,par[1].ll],r})});
   klOffset(D);const K=Object.assign({},D,{X:D.X.map(x=>x.k==='ceo'&&x.spl?Object.assign({},x,{nome:x.nome+' - SPLITTER '+x.spl.toUpperCase()}):x).concat(D.X.filter(x=>x.k==='ceo'&&x.spl).map(x=>({k:'spl',ll:x.ll,nome:'SPLITTER '+x.spl.toUpperCase()+' ('+x.nome+')'}))),cords:D.cords.concat(D.cordRt,D.cordU.map((x,i)=>({nome:`CORDOALHA ${i+1}`,c:x.c})))});
@@ -26404,8 +26404,8 @@ function klCaixaPop(m,LL,D,ix){const fim=ix!==0,ll=D.c[ix],tipo=fim?KLB.cxT:KLB.
 const KL_OFS=1.6;/* só a cordoalha sai do eixo: o cabo continua passando pelo centro do poste e os metros de cabo não mudam */
 function klDesloca(c,d){if(!c||c.length<2)return c;const T=kaPlano(c[0]),X=c.map(T.xy),n=X.length,o=[];
   for(let i=0;i<n;i++){const a=X[Math.max(0,i-1)],b=X[Math.min(n-1,i+1)],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1;o.push(T.ll([X[i][0]+d*dy/L,X[i][1]-d*dx/L]))}return o}
-function klOffset(D){try{const iv=[],perto=x=>x.d<25;
-  (D.cordU||[]).forEach(x=>{const A=labProj(D.c,x.a),B=labProj(D.c,x.b);if(perto(A)&&perto(B)&&Math.abs(B.s-A.s)>=5){iv.push([Math.min(A.s,B.s),Math.max(A.s,B.s)]);x.c=klDesloca(x.c,KL_OFS)}});
+function klOffset(D){klEsqLimpa(D);try{const iv=[],perto=x=>x.d<25;
+  (D.cordU||[]).forEach(x=>{if(klCordSolta(D,x))return;const A=labProj(D.c,x.a),B=labProj(D.c,x.b);if(perto(A)&&perto(B)&&Math.abs(B.s-A.s)>=5){iv.push([Math.min(A.s,B.s),Math.max(A.s,B.s)]);x.c=klDesloca(x.c,KL_OFS)}});
   (D.cordRt||[]).forEach(x=>{const A=labProj(D.c,x.c[0]),B=labProj(D.c,x.c[x.c.length-1]);if(perto(A)&&perto(B)&&Math.abs(B.s-A.s)>=2){const lo=Math.min(A.s,B.s),hi=Math.max(A.s,B.s);iv.push([lo,hi]);x.c=klDesloca(klSub(D.c,lo,hi),KL_OFS)}});
 }catch(e){console.warn('klOffset',e)}}
 
@@ -26416,6 +26416,24 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 body.klfs-on{overflow:hidden}
 .klsolto{opacity:.75;outline:2px dashed #dc2626;outline-offset:1px;border-radius:50%}
 </style>`);
+
+/* ---------- 05/12 (2): esquina sem cordoalha some; cordoalha em poste solto fica fixa ----------
+   Esquina: ao tirar a cordoalha em cruz, o centro da esquina (círculo branco) não fica mais sobrando; tocar no centro
+   oferece "Remover esquina" (cordoalha em cruz e os postes da esquina) ou "Remover só a cordoalha em cruz".
+   Cordoalha com ponta num poste solto: reta entre os postes, não acompanha o cabo quando ele é movido. Postes soltos e
+   essa cordoalha entram nos materiais e na LPU como os demais. */
+const klCordSolta=(D,x)=>(D.P||[]).some(p=>p.solto&&p.ll&&x&&((x.a&&kmHav(p.ll,x.a)<=1)||(x.b&&kmHav(p.ll,x.b)<=1)));
+const klCruzDe=(D,e)=>(D.cords||[]).filter(x=>(x.c||[]).length>1&&labProj(x.c,e.ll).d<=3);
+function klEsqLimpa(D){if(!D||!(D.esq||[]).length)return;D.esq=D.esq.filter(e=>e&&e.ll&&klCruzDe(D,e).length)}
+function klEsqRemove(D,e,tudo){(D.cords||[]).slice().forEach(x=>{if(klCruzDe(D,e).includes(x))D.cords.splice(D.cords.indexOf(x),1)});
+  if(tudo)D.P=D.P.filter(p=>!(p.esq&&kmHav(p.ll,e.ll)<=15));D.esq=(D.esq||[]).filter(x=>x!==e)}
+{const _k=klabMapa;klabMapa=async function(){const r=await _k.apply(this,arguments);try{const m=KLB.map,D=KLB.D,LL=window.L;if(!m||!D||KLB.modo==='via')return r;
+  m.eachLayer(l=>{if(!(l instanceof LL.Marker)||!l.options||!l.options.icon||l.options.icon.options.className!=='klesqh')return;const g=l.getLatLng(),e=(D.esq||[]).find(x=>Math.abs(x.ll[0]-g.lat)<1e-9&&Math.abs(x.ll[1]-g.lng)<1e-9);if(!e)return;
+    l.on('click',ev=>{LL.DomEvent.stop(ev);if(KLB.modo)return;const b=document.createElement('div');b.className='klpop';b.innerHTML='<b>Esquina</b><p class="muted" style="margin:4px 0 8px;font-size:12.5px">Arraste o centro para ajustar a cordoalha em cruz.</p>';
+      const bt=(t,cls,fn)=>{const x=document.createElement('button');x.type='button';x.className='btn sm '+cls;x.style.cssText='display:block;width:100%;margin-top:6px';x.textContent=t;x.onclick=ev2=>{ev2.stopPropagation();m.closePopup();fn();klabRefaz(true)};b.appendChild(x)};
+      bt('Remover esquina (cordoalha em cruz e postes)','klrem',()=>klEsqRemove(D,e,true));bt('Remover só a cordoalha em cruz','',()=>klEsqRemove(D,e,false));
+      LL.popup({minWidth:240}).setLatLng(e.ll).setContent(b).openOn(m)});
+    l.setTooltipContent&&l.getTooltip()&&l.setTooltipContent('Centro da esquina · arraste para ajustar; toque para remover')})}catch(e){console.warn('klEsq',e)}return r}}
 
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
    Tudo o que a ferramenta lê e grava no Supabase passa por aqui (createClient com global.fetch = OFF.fetch).
