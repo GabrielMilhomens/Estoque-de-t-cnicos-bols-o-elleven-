@@ -9192,7 +9192,7 @@ function kleCalc(p,P){P=P||klp();const q=p.kl.q,n=v=>+String(v==null?0:v).replac
   if(qa>0)add('lanc','Aéreo','SEV0006',kl1(qa*f),`${fm(qa)} m ${ac}`);
   if(cs>0){const b=qs+n(P.sobraCS)*cs;add('lanc','Subterrâneo','SEV0011',kl1(b*f),`${fm(qs)} m + ${fm(P.sobraCS)} m × ${cs} CS = ${fm(b)} m ${ac}`);add('lanc','Subterrâneo','SEV0022b',cs,'1 por CS')}
   if(qc>0){add('lanc','Cordoalha','SEV0009',kl1(qc*f),`${fm(qc)} m ${ac}`);add('lanc','Cordoalha','SEV0007',kl1(qc),`${fm(qc)} m, sem acréscimo`);add('lanc','Cordoalha','SEV0003',2*lan,`2 por lance × ${lan}`);add('lanc','Cordoalha','SEV0004',inter,'postes intermediários dos lances')}
-  add('lanc','Postes','SEV0001',po,`1 por poste do traçado (${po}), com ou sem cordoalha`);if(po>0)add('lanc','Postes','SEV0002',n(P.encab),'fachada do cliente e poste da caixa');
+  if(q.postesPassagem!=null&&q.postesSemCord!=null){const enc=Math.max(0,semC-pas),fach=qi>0?1:0;add('lanc','Postes','SEV0001',pas,`postes de passagem sem cordoalha (${pas})`);add('lanc','Postes','SEV0002',enc+fach,`postes de encabeçamento sem cordoalha (${enc})${fach?' + fachada do cliente (1)':''}`)}else{add('lanc','Postes','SEV0001',po,`1 por poste do traçado (${po}), com ou sem cordoalha`);if(po>0)add('lanc','Postes','SEV0002',n(P.encab),'fachada do cliente e poste da caixa')}
   add('lanc','Postes','SEV0005',po+cs,`1 por poste (${po})${cs?` e por CS (${cs})`:''}`);
   add('lanc','Cliente','SEV0028',1,'terminador no cliente');add('lanc','Cliente','SEV0020',n(P.furos),'perfurações');
   add('lanc','Ponta na caixa','SEV0045',n(P.fusoes),`caixa de início${q.cxIni?' ('+q.cxIni+')':''} + terminador`);add('lanc','Ponta na caixa','SEV0040',n(P.identFus),'identificação das fusões');add('lanc','Ponta na caixa','SEV0048',n(P.insercao),'inserção do cabo na caixa de início');
@@ -12552,7 +12552,7 @@ function kaKml(d,o){const cab=KA_CABO[o.cabo]||KA_CABO.drop,co=v=>`${v[1].toFixe
 <description>Traçado automático (anteprojeto) gerado no SigoNet em ${new Date().toLocaleString('pt-BR')}, padrão construtivo IOP.2.5.1.001. Postes estimados: conferir no local.</description>
 <ExtendedData><Data name="ferramenta_regra"><value>padrao_construtivo_2610</value></Data></ExtendedData>
 ${o.origem?'':`<Folder><name>CLIENTE</name>${pt('CLIENTE'+(o.cliente?' - '+o.cliente:''),d.c[0],KA_HREF.cli)}</Folder>`}
-<Folder><name>CAIXAS</name>${o.origem?pt(kaCxNome(o.origem,'CEO'),d.c[0],KA_HREF.cx):''}${pt(o.origem?kaCxNome(o.caixa,'CEO'):cxN.trim(),d.c[d.c.length-1],KA_HREF.cx)}</Folder>
+<Folder><name>CAIXAS</name>${o.origem?pt(klCxNomeT(kaCxNome(o.origem,'CEO'),o.oxT),d.c[0],klCxHref(o.oxT)):''}${pt(klCxNomeT(o.origem?kaCxNome(o.caixa,'CEO'):cxN.trim(),o.cxT),d.c[d.c.length-1],klCxHref(o.cxT))}</Folder>
 <Folder><name>POSTES</name>${d.P.map(p=>pt('',p.ll,KA_HREF[p.t])).join('')}</Folder>
 ${(d.rts||(d.rt?[d.rt]:[])).length?`<Folder><name>RESERVA TÉCNICA</name>${(d.rts||[d.rt]).map(r=>pt('RT 30M',r.ll,KA_HREF.rt)).join('')}</Folder>`:''}
 <Folder><name>CABOS</name>${d.pecas&&d.pecas.length?d.pecas.map((x,i)=>{const k=KA_CABO[x.cabo]||cab;return ln(k[0]+(d.pecas.length>1?' - TRECHO '+(i+1):''),x.c,k[1],4)}).join(''):ln(cab[0]+(d.esp?' (ESPINADO)':''),d.c,cab[1],4)}</Folder>
@@ -12661,10 +12661,10 @@ async function klabRefaz(manter){const D=KLB.D;if(!D)return;D.tot=Math.round(klC
   D.cordU.forEach(x=>{const A=labProj(D.c,x.a),B=labProj(D.c,x.b);x.c=A.d<25&&B.d<25&&Math.abs(B.s-A.s)>=5?klSub(D.c,Math.min(A.s,B.s),Math.max(A.s,B.s)):[x.a,x.b];x.m=Math.round(kmLen(x.c))});
   D.pecas=klPecas(D);
   D.cordRt=[];D.rts.forEach((r,i)=>{const par=r.semCord?null:klRtPar(D,r);if(par)D.cordRt.push({nome:`CORDOALHA RT ${i+1}`,c:[par[0].ll,par[1].ll],r})});
-  const K=Object.assign({},D,{X:D.X.map(x=>x.k==='ceo'&&x.spl?Object.assign({},x,{nome:x.nome+' - SPLITTER '+x.spl.toUpperCase()}):x).concat(D.X.filter(x=>x.k==='ceo'&&x.spl).map(x=>({k:'spl',ll:x.ll,nome:'SPLITTER '+x.spl.toUpperCase()+' ('+x.nome+')'}))),cords:D.cords.concat(D.cordRt,D.cordU.map((x,i)=>({nome:`CORDOALHA ${i+1}`,c:x.c})))});
-  const kml=kaKml(K,{cabo:D.cabo,caixa:KLB.cxn,origem:KLB.mel?KLB.orig:'',cliente:'',titulo:'TESTE - traçado automático '+KLB.cxn}),o=window.KM_ESQ;window.KM_ESQ=true;let M=null;try{M=kmMat(kmParse(kml))}finally{window.KM_ESQ=o}
+  klOffset(D);const K=Object.assign({},D,{X:D.X.map(x=>x.k==='ceo'&&x.spl?Object.assign({},x,{nome:x.nome+' - SPLITTER '+x.spl.toUpperCase()}):x).concat(D.X.filter(x=>x.k==='ceo'&&x.spl).map(x=>({k:'spl',ll:x.ll,nome:'SPLITTER '+x.spl.toUpperCase()+' ('+x.nome+')'}))),cords:D.cords.concat(D.cordRt,D.cordU.map((x,i)=>({nome:`CORDOALHA ${i+1}`,c:x.c})))});
+  const kml=kaKml(K,{cxT:KLB.cxT,oxT:KLB.mel?KLB.oxT:'',cabo:D.cabo,caixa:KLB.cxn,origem:KLB.mel?KLB.orig:'',cliente:'',titulo:'TESTE - traçado automático '+KLB.cxn}),o=window.KM_ESQ;window.KM_ESQ=true;let M=null;try{M=kmMat(kmParse(kml))}finally{window.KM_ESQ=o}
   Object.assign(KLB,{kml,M,kmz:await kaKmz(kml),manter:!!manter});try{await krCarregaPrecos()}catch(e){}KLB.V=klValores();klabRes()}
-const KL_X=[['poste','Poste (encabeçamento fita)'],['cs','Caixa subterrânea (CS)'],['ceo','Caixa de emenda (CEO nova)'],['cto','CTO nova'],['info','Informação (texto)']];
+const KL_X=[['poste','Poste · encabeçamento fita'],['posPF','Poste · passagem fita'],['posEB','Poste · encabeçamento BAP'],['posPB','Poste · passagem BAP'],['cs','Caixa subterrânea (CS)'],['ceo','Caixa de emenda (CEO nova)'],['cto','CTO nova'],['ceoE','CEO existente'],['ctoE','CTO existente'],['spl','Splitter'],['info','Informação (texto)']];
 const KL_XI={cs:['■','#6b7280'],ceo:['E','#2563eb'],cto:['T','#db2777'],spl:['▲','#7c3aed'],info:['i','#0891b2']};
 const KL_PAR={esp:'trecho espinado',ex:'trecho em rede existente (sem espinar)',cord:'cordoalha',cab:'trecho de cabo'};
 function klHint(){const m=KLB.modo;if(m==='rt')return 'Toque no cabo onde vai a reserva técnica (no meio do vão, fora de poste e de esquina). Os 2 postes do vão viram encabeçamento BAP e entra cordoalha entre eles.';
@@ -12690,7 +12690,7 @@ async function klabMapa(){const D=KLB.D,box=document.getElementById('klMap');if(
   D.P.forEach(p=>{const sel=KLB.sel===p.ll,r=p.t[0]==='E'?16:13;
     const mk=LL.marker(p.ll,{keyboard:false,draggable:true,icon:klIcoG(p.t,sel)||LL.divIcon({className:'klposte',html:`<i style="width:${r}px;height:${r}px;background:${klCor(p.t)};border-color:${sel?'#dc2626':'#1f2a22'};border-width:${sel?3:1.5}px"></i>`,iconSize:[r+6,r+6],iconAnchor:[(r+6)/2,(r+6)/2]})}).addTo(m)
       .bindTooltip((KL_TP.find(x=>x[0]===p.t)||['',''])[1]+(p.esq?' · esquina':'')+' · arraste para mudar de lugar');
-    mk.on('dragend',()=>{const old=p.ll.slice();set(p.ll,mk.getLatLng());klCaboPoste(D,p,old);klCordSegue(D,old,p.ll);klabRefaz(true)});
+    mk.on('dragend',()=>{const old=p.ll.slice();set(p.ll,mk.getLatLng());if(!p.solto)klCaboPoste(D,p,old);klCordSegue(D,old,p.ll);klabRefaz(true)});
     mk.on('click',ev=>{LL.DomEvent.stop(ev);const md=KLB.modo;
       if(KL_PAR[md]){if(!KLB.sel){KLB.sel=p.ll;KLB.manter=true;klabRes();return}if(KLB.sel===p.ll){toast('Escolha outro poste para o fim.','bad');return}
         if(md==='cord'){D.cordU.push({a:KLB.sel,b:p.ll});const A=labProj(D.c,KLB.sel),B=labProj(D.c,p.ll);if(A.d<25&&B.d<25&&Math.abs(B.s-A.s)>=5)klBap(D,Math.min(A.s,B.s),Math.max(A.s,B.s));else{p.t='EB';const q=D.P.find(x=>x.ll===KLB.sel);if(q)q.t='EB'}KLB.sel=null;KLB.modo='';klabRefaz(true);return}
@@ -12700,7 +12700,7 @@ async function klabMapa(){const D=KLB.D,box=document.getElementById('klMap');if(
         if(md==='esp')klBap(D,lo,hi);
         KLB.sel=null;KLB.modo='';klabRefaz(true);return}
       pop(p.ll,`Tipo do poste${p.esq?' (esquina)':''}`,b=>{const g=document.createElement('div');g.className='klpopg';KL_TP.forEach(([k,n])=>g.appendChild(btn(n,()=>{p.t=k;klabRefaz(true)},p.t===k?'primary':'')));b.appendChild(g);
-        b.appendChild(btn('Remover poste',()=>{D.P.splice(D.P.indexOf(p),1);const fo=x=>x.a!==p.ll&&x.b!==p.ll;D.cordU=D.cordU.filter(fo);D.tr=D.tr.filter(fo);D.seg=D.seg.filter(fo);D.cords=D.cords.filter(x=>!x.c.includes(p.ll));klabRefaz(true)},'klrem'))})})});
+        if(p.solto)b.appendChild(btn('Passar o cabo por este poste',()=>{p.solto=false;klCaboPoste(D,p,labProj(D.c,p.ll).ll);klabRefaz(true)},'primary'));b.appendChild(btn('Remover poste',()=>{D.P.splice(D.P.indexOf(p),1);const fo=x=>x.a!==p.ll&&x.b!==p.ll;D.cordU=D.cordU.filter(fo);D.tr=D.tr.filter(fo);D.seg=D.seg.filter(fo);D.cords=D.cords.filter(x=>!x.c.includes(p.ll));klabRefaz(true)},'klrem'))})})});
   D.rts.forEach(r=>{const mk=LL.marker(r.ll,{keyboard:false,icon:di('R','#dc2626','Reserva técnica','','rt'),draggable:true,zIndexOffset:300}).addTo(m).bindTooltip('RT 30M · arraste para mudar de lugar');
     mk.on('dragend',()=>{const q=labProj(D.c,[mk.getLatLng().lat,mk.getLatLng().lng]);r.ll=q.ll;klRtRegra(D,r);klabRefaz(true)});
     mk.on('click',ev=>{LL.DomEvent.stop(ev);pop(r.ll,'Reserva técnica (30 m)',b=>b.appendChild(btn('Remover reserva',()=>{D.rts.splice(D.rts.indexOf(r),1);klabRefaz(true)},'klrem')))})});
@@ -12708,7 +12708,7 @@ async function klabMapa(){const D=KLB.D,box=document.getElementById('klMap');if(
     mk.on('dragend',()=>{set(x.ll,mk.getLatLng());if(x.k==='cs'){const q=labProj(D.c,x.ll);if(q.d<30){x.ll[0]=q.ll[0];x.ll[1]=q.ll[1]}}klabRefaz(true)});/* a CS gruda no cabo */
     mk.on('click',ev=>{LL.DomEvent.stop(ev);pop(x.ll,(KL_X.find(k=>k[0]===x.k)||['',''])[1],b=>{const i=document.createElement('input');i.className='inp';i.value=x.nome;i.setAttribute('aria-label','Nome');i.onchange=()=>{x.nome=i.value.trim()||x.nome;klabRefaz(true)};b.appendChild(i);
       if(x.k==='ceo'){const l=document.createElement('label');l.className='f';l.innerHTML='<span>Splitter na caixa</span>';const sl=document.createElement('select');sl.className='inp';sl.innerHTML='<option value="">Sem splitter</option>'+KL_SPL.map(t=>`<option value="${t}" ${x.spl===t?'selected':''}>${t.includes('/')?'Desbalanceado '+t:'Balanceado '+t}</option>`).join('');sl.onchange=()=>{x.spl=sl.value;m.closePopup();klabRefaz(true)};l.appendChild(sl);b.appendChild(l)}
-      b.appendChild(btn('Remover',()=>{D.X.splice(D.X.indexOf(x),1);klabRefaz(true)},'klrem'))})})});
+      klXTipo(b,x,m);b.appendChild(btn('Remover',()=>{D.X.splice(D.X.indexOf(x),1);klabRefaz(true)},'klrem'))})})});
   if(KLB.mel)LL.marker(D.c[0],{keyboard:false,icon:di('A','#ca8a04',KLB.orig||'Caixa de origem','','cx'),interactive:false,zIndexOffset:400}).addTo(m);
   const cm=KLB.mel?null:LL.marker(D.c[0],{keyboard:false,icon:di('C','#16a34a','Cliente','','cli'),draggable:true,zIndexOffset:500}).addTo(m).bindTooltip('Cliente · arraste para dentro do imóvel para aumentar o cabo interno');
   if(cm)cm.on('dragend',()=>{const g=cm.getLatLng();D.c[0]=[g.lat,g.lng];klabRefaz(true)});
@@ -12717,7 +12717,7 @@ async function klabMapa(){const D=KLB.D,box=document.getElementById('klMap');if(
   const toque=e=>{const md=KLB.modo;let ll=[e.latlng.lat,e.latlng.lng];if(md==='via'){klViaAdd(ll);return}if(md==='aj')return;
     if(md==='rt'){const q=labProj(D.c,ll);if(q.d>40){toast('Toque mais perto do cabo.','bad');return}
       if(D.P.some(p=>kmHav(p.ll,q.ll)<4))toast('A reserva ficou em cima de um poste: o padrão pede no meio do vão. Arraste o R se precisar.','warn');const r={ll:q.ll};D.rts.push(r);klRtRegra(D,r);KLB.modo='';klabRefaz(true);return}
-    if(md==='ico'){const k=KLB.icoK||'poste';if(k==='poste'){const np={t:'EF',ll,s:0};D.P.push(np);const q=labProj(D.c,ll);if(q.d<25)klCaboPoste(D,np,q.ll)}else{const n=D.X.filter(x=>x.k===k).length+1;const sn=k==='cs'?labProj(D.c,ll):null;if(sn&&sn.d<30)ll=sn.ll;D.X.push({k,ll,nome:{cs:'CS',ceo:'CEO NOVA',cto:'CTO NOVA',spl:'SPLITTER',info:'INFORMAÇÃO'}[k]+' '+n})}KLB.modo='';klabRefaz(true)}};
+    if(md==='ico'){const k=KLB.icoK||'poste';if(k==='poste'||KL_PK[k]){klPosteNovo(D,ll,k)}else{const n=D.X.filter(x=>x.k===k).length+1;const sn=k==='cs'?labProj(D.c,ll):null;if(sn&&sn.d<30)ll=sn.ll;D.X.push({k,ll,nome:(KL_XN[k]||k.toUpperCase())+' '+n})}KLB.modo='';klabRefaz(true)}};
   m.on('click',toque);linha.on('click',ev=>{LL.DomEvent.stop(ev);toque(ev)});
   box.classList.toggle('klmira',!!KLB.modo);
   if(vw)m.setView(vw.c,vw.z,{animate:false});else m.fitBounds(LL.latLngBounds(D.c.concat(D.P.map(p=>p.ll))),{padding:[30,30]})}
@@ -12879,7 +12879,7 @@ Object.assign(ACT,{
     const pdf=document.querySelector('#modal input[data-ch="roiPdf"]'),lab=pdf&&pdf.closest('label'),det=lab&&lab.nextElementSibling,intro=lab&&lab.previousElementSibling;
     [lab,det,intro].forEach(e=>{if(e&&e!==seg)e.style.display='none'});document.querySelectorAll('#modal .krbox').forEach(e=>e.remove());
     const R=W.kr||{},feito=R.des&&R.M,box=`<div class="krbox kldes"><p class="muted" style="margin:0 0 8px">${feito?`KMZ desenhado na ferramenta: <b>${esc(R.nome||'')}</b>.`:'Sem KMZ pronto? Informe a coordenada do cliente e da caixa de derivação: a ferramenta desenha pelas ruas no padrão construtivo (postes, esquinas, reserva técnica), você ajusta no mapa e confere materiais e valores.'}</p>
-      <button type="button" class="btn ${feito?'':'primary'}" data-act="klabWiz">${feito?'Editar o desenho':'Abrir o desenho'}</button></div>`;
+      <button type="button" class="btn ${feito?'':'primary'}" data-act="klabWiz">${feito?'Editar o desenho':'Abrir o módulo de desenho'}</button></div>`;
     let h=box;if(feito)h+=krPainel().replace(/<label class="f"><span>KMZ do projeto \(\.kmz ou \.kml\)<\/span>[\s\S]*?<\/label>/,'').replace(/<p class="muted" style="margin:-4px 0 8px;font-size:13px">Arquivo:[\s\S]*?<\/p>/,'').replace(/<p class="muted" style="margin:0 0 8px">Envie o KMZ do projeto:[\s\S]*?<\/p>/,'');
     seg.insertAdjacentHTML('afterend',h)}catch(e){console.warn('klabWiz',e)}return o}}
 
@@ -26292,6 +26292,130 @@ const lajNome=c=>c&&reDe(c)?'fixa na Rede Externa':c&&c.txMel?'fixa na Melhoria 
     try{const r=_o.apply(this,x);if(ui.draft[k])ui.draft[k].conta=cta;return r}finally{lpuEditor=_e}})}}
 {const _r=ACT.gReenviar;ACT.gReenviar=function(el){const {c}=lajCh(el&&el.dataset&&el.dataset.id);return lajModo(c,()=>_r.apply(this,arguments))}}
 {const _f=lpuRefresh;lpuRefresh=function(key){const m=/^GL:(.+)$/.exec(String(key||''));if(!m)return _f.apply(this,arguments);const {c}=lajCh(m[1]),x=arguments;return lajModo(c,()=>_f.apply(this,x))}}
+
+/* ---------- 05/12: inclusão de projeto e módulo de desenho ----------
+   1. "Sem lançamento" e "Nenhum lançamento" viram uma opção só ("Sem lançamento"); a pergunta seguinte é
+      "Tem extensão de sinal?" (sim = só extensão de sinal; não = só ativação ou configuração).
+   2. Botão "Abrir o módulo de desenho" (patch1).
+   3. Tela cheia no mapa do desenho, com todos os comandos dentro (Esc ou "Sair da tela cheia" volta).
+   4. A caixa de origem do lançamento (X; na melhoria, também a A) pode ser arrastada; o cabo e o poste da caixa vão junto
+      e a coordenada da caixa no formulário é atualizada. Tocar na caixa: nome, tipo (existente, CEO nova, CTO nova) e o
+      tipo do poste da caixa.
+   5. "+ Ícone" com todos os ícones do padrão construtivo (4 tipos de poste, CS, CEO nova, CTO nova, CEO/CTO existente,
+      splitter, informação) e troca do tipo de um ícone já desenhado (ex.: CEO existente → CTO nova).
+   6. Poste solto: o poste colocado fora do cabo não puxa mais o cabo; no poste solto, "Passar o cabo por este poste".
+   7. Cabo espinado: onde há cordoalha junto do cabo, a cordoalha fica ao lado do cabo, na borda do poste (mapa e KMZ), sem sobrepor.
+   8. LPU pelo desenho: SEV0001 (ancoragem de passagem) conta só os postes de passagem; SEV0002 (encabeçamento) conta
+      os postes de encabeçamento + a fachada do cliente (patch1, em kleCalc). */
+
+/* ===== 1. Sem lançamento + pergunta de extensão ===== */
+const GU_L2=[['ri','Na rua e interno','Cabo na rua até o cliente e lançamento interno'],['r','Só na rua','Não tem lançamento interno'],['i','Só interno','Prédio, galpão ou condomínio: sem lançamento na rua'],
+  ['sem','Sem lançamento','A fibra já chega ao cliente: só extensão de sinal ou só ativação']];
+const GU_E2=[['sim','Sim, tem extensão de sinal','A fibra já existe no caminho: só a extensão de sinal até o ponto de acesso'],['nao','Não tem extensão','Só ativação ou configuração: upgrade de banda, troca de equipamento']];
+const guSem=g=>!!(g.sem||g.l==='ext'||g.l==='nada');
+{const _h=guHtml;guHtml=function(W,pdf){const g=guG(W);
+  if(guPronto(W)&&!g.edit){let h=_h.apply(this,arguments);
+    if(g.l==='ext')h=h.replace('<b>Sem lançamento</b>','<b>Sem lançamento</b> · com extensão de sinal');
+    if(g.l==='nada')h=h.replace('<b>Nenhum lançamento</b>','<b>Sem lançamento</b> · sem extensão de sinal');return h}
+  const card=(k,t,s,on,act)=>`<button type="button" class="npc${on?' on':''}" data-act="${act}" data-v="${k}" aria-pressed="${on}"><b>${t}</b>${s?`<small>${s}</small>`:''}</button>`,
+    passo=(n,t)=>`<p class="npt guq"><span class="gun">${n}</span>${t}</p>`,sem=guSem(g);
+  let h=`<div class="npq gu">${passo(1,'Como é o lançamento de cabo?')}<div class="npg c4">${GU_L2.map(([k,t,s])=>card(k,t,s,k==='sem'?sem:g.l===k,'guL')).join('')}</div>`;
+  if(sem)h+=`${passo(2,'Tem extensão de sinal?')}<div class="npg c2">${GU_E2.map(([k,t,s])=>card(k,t,s,(k==='sim'&&g.l==='ext')||(k==='nao'&&g.l==='nada'),'guE')).join('')}</div>`;
+  else if(g.l)h+=`${passo(2,'Tem extensão de sinal?')}<div class="npg c2">${GU_E.map(([k,t,s])=>card(k,t,s,g.e===k,'guE')).join('')}</div>`;
+  if((sem&&(g.l==='ext'||g.l==='nada'))||(!sem&&g.l&&g.e)){const M=GU_M.filter(([k])=>k!=='pdf'||pdf).filter(([k])=>!(g.l==='ext'&&k==='des'));
+    h+=`${passo(3,'Como vai montar o ROI?')}<div class="npg c${M.length}">${M.map(([k,t,s])=>card(k,g.l==='ext'&&k==='kmz'?'Tenho o KMZ da extensão':t,g.l==='ext'&&k==='kmz'?'A ferramenta conta os metros de fibra e as caixas de emenda no caminho':s,g.m===k,'guM')).join('')}</div>`}
+  if(g.edit&&guPronto(W))h+=`<div class="actions" style="justify-content:flex-start;margin-top:4px"><button class="btn sm primary" data-act="guOk">Pronto</button></div>`;
+  return h+'</div>'}}
+{const _l=ACT.guL,_e=ACT.guE;
+  ACT.guL=function(el){const W=ui.wiz,g=guG(W);if(el.dataset.v==='sem'){if(guSem(g))return;g.sem=1;delete g.l;delete g.e;delete g.eAuto;guAplica(W);renderWiz();return}delete g.sem;return _l.apply(this,arguments)};
+  ACT.guE=function(el){const W=ui.wiz,g=guG(W);if(!guSem(g))return _e.apply(this,arguments);const r=_l.call(this,{dataset:{v:el.dataset.v==='sim'?'ext':'nada'}});g.sem=1;return r}}
+
+/* ===== 3. Tela cheia ===== */
+KLB.fs=false;
+function klFsAplica(){const box=document.querySelector('#klRes .klfsbox');const on=!!(KLB.fs&&box);if(box)box.classList.toggle('on',on);document.body.classList.toggle('klfs-on',on);
+  const b=document.querySelector('#klRes [data-act="klFs"]');if(b){b.textContent=on?'✕ Sair da tela cheia':'⤢ Tela cheia';b.setAttribute('aria-pressed',on)}
+  setTimeout(()=>{try{KLB.map&&KLB.map.invalidateSize()}catch(e){}},60)}
+{const _d=klabResDes;klabResDes=function(){const o=_d.apply(this,arguments);try{const el=document.getElementById('klRes'),bar=el&&el.querySelector('.klbar');if(!bar||el.querySelector('.klfsbox'))return o;
+  const box=document.createElement('div');box.className='klfsbox';bar.parentNode.insertBefore(box,bar);
+  const mapa=el.querySelector('#klMap'),leg=mapa&&mapa.nextElementSibling&&mapa.nextElementSibling.classList.contains('kaleg')?mapa.nextElementSibling:null;
+  [bar,el.querySelector('.kled'),el.querySelector('.klhint'),mapa,leg].forEach(x=>{if(x)box.appendChild(x)});
+  const fb=document.createElement('button');fb.type='button';fb.className='btn';fb.dataset.act='klFs';const dir=bar.lastElementChild,gr=document.createElement('div');gr.className='klfsg';bar.insertBefore(gr,dir);gr.appendChild(fb);gr.appendChild(dir);klFsAplica()}catch(e){console.warn('klFs',e)}return o}}
+ACT.klFs=()=>{KLB.fs=!KLB.fs;klFsAplica()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&KLB.fs&&document.querySelector('#klRes .klfsbox.on')&&!document.querySelector('.leaflet-popup')){KLB.fs=false;klFsAplica()}});
+{const _f=ACT.klabFecha;if(_f)ACT.klabFecha=function(){KLB.fs=false;document.body.classList.remove('klfs-on');return _f.apply(this,arguments)}}
+
+/* ===== 5. Ícones do padrão construtivo e troca de tipo ===== */
+Object.assign(KA_HREF,{ceoE:'pushpin/ylw-pushpin',ctoE:'pushpin/ylw-pushpin'});
+Object.assign(KA_XF,{ceoE:'CAIXAS EXISTENTES',ctoE:'CAIXAS EXISTENTES'});
+Object.assign(KL_XI,{ceoE:['E','#ca8a04'],ctoE:['T','#ca8a04']});
+const KL_XN={cs:'CS',ceo:'CEO NOVA',cto:'CTO NOVA',ceoE:'CEO EXISTENTE',ctoE:'CTO EXISTENTE',spl:'SPLITTER',info:'INFORMAÇÃO'};
+const KL_PK={poste:'EF',posPF:'PF',posEB:'EB',posPB:'PB'};
+const klXPadrao=(x,k)=>!x.nome||Object.values(KL_XN).some(n=>new RegExp('^'+n+'( \\d+)?$').test(x.nome))||(k&&x.nome===k);
+/* poste novo: em cima do cabo (até 3 m) fica no cabo; fora dele, fica solto (o cabo não muda) */
+function klPosteNovo(D,ll,k){const t=KL_PK[k]||'EF',q=labProj(D.c,ll),np={t,ll,s:0};if(q.d<=3)np.ll=q.ll;else np.solto=true;D.P.push(np);
+  if(np.solto)toast('Poste solto: o cabo não passa por ele. Toque no poste para passar o cabo por ele.','warn')}
+function klXTipo(b,x,m){const l=document.createElement('label');l.className='f';l.innerHTML='<span>Tipo do ícone</span>';const sl=document.createElement('select');sl.className='inp';
+  sl.innerHTML=KL_X.map(([k,n])=>`<option value="${k}" ${(KL_PK[k]?'':x.k===k)?'selected':''}>${n}</option>`).join('');
+  sl.onchange=()=>{const D=KLB.D,v=sl.value;m.closePopup();
+    if(KL_PK[v]){D.X.splice(D.X.indexOf(x),1);const q=labProj(D.c,x.ll),np={t:KL_PK[v],ll:x.ll.slice(),s:0};if(q.d>3)np.solto=true;D.P.push(np);klabRefaz(true);return}
+    if(klXPadrao(x))x.nome=(KL_XN[v]||v.toUpperCase())+' '+(D.X.filter(y=>y.k===v).length+1);x.k=v;if(v!=='ceo')delete x.spl;klabRefaz(true)};
+  l.appendChild(sl);b.appendChild(l)}
+
+/* ===== 4. Caixa de origem (X) e, na melhoria, a caixa A: arrastar e trocar o tipo ===== */
+KLB.cxT=KLB.cxT||'';KLB.oxT=KLB.oxT||'';
+const KL_CXT=[['','Caixa existente (CEO ou CTO existente)'],['ceo','CEO nova'],['cto','CTO nova']];
+function klCxNomeT(n,t){n=String(n||'').trim();if(!t)return n;const base=n.replace(/^(NOVA\s+)?(CEO|CTO|CE)(\s+NOVA)?\b\s*[-–]?\s*/i,'').trim();return (t==='ceo'?'CEO NOVA':'CTO NOVA')+(base?' '+base:'')}
+const klCxHref=t=>KA_HREF[t==='ceo'?'ceo':t==='cto'?'cto':'cx'];
+function klLLTxt(ll){return (+ll[0]).toFixed(7)+', '+(+ll[1]).toFixed(7)}
+function klCaixaMove(D,ix,nv){const old=D.c[ix].slice();const ps=(D.P||[]).filter(p=>!p.esq&&kmHav(p.ll,old)<=3);
+  D.c[ix]=nv.slice();ps.forEach(p=>{p.ll[0]=nv[0];p.ll[1]=nv[1]});if(typeof klCordSegue==='function')klCordSegue(D,old,nv);
+  const inp=$(ix===0?'klCli':'klCx');if(inp)inp.value=klLLTxt(nv)}
+function klCaixaPop(m,LL,D,ix){const fim=ix!==0,ll=D.c[ix],tipo=fim?KLB.cxT:KLB.oxT,b=document.createElement('div');b.className='klpop';
+  b.innerHTML=`<b>${fim?(KLB.mel?'Caixa de destino':'Caixa de origem do lançamento'):'Caixa de origem'}</b>`;
+  const lb=(t,el)=>{const l=document.createElement('label');l.className='f';l.innerHTML=`<span>${t}</span>`;l.appendChild(el);b.appendChild(l)};
+  const nm=document.createElement('input');nm.className='inp';nm.value=(fim?KLB.cxn:KLB.orig)||'';nm.placeholder='CE0664';
+  nm.onchange=()=>{const v=nm.value.trim();if(fim){KLB.cxn=v;const i=$('klCxN');if(i)i.value=v}else{KLB.orig=v;const i=$('klCliN');if(i)i.value=v}klabRefaz(true)};lb('Nome da caixa',nm);
+  const sl=document.createElement('select');sl.className='inp';sl.innerHTML=KL_CXT.map(([k,n])=>`<option value="${k}" ${tipo===k?'selected':''}>${n}</option>`).join('');
+  sl.onchange=()=>{if(fim)KLB.cxT=sl.value;else KLB.oxT=sl.value;m.closePopup();klabRefaz(true)};lb('Tipo',sl);
+  const p=(D.P||[]).find(q=>!q.esq&&kmHav(q.ll,ll)<=3);
+  if(p){const t=document.createElement('p');t.className='muted';t.style.margin='8px 0 4px';t.textContent='Poste da caixa';b.appendChild(t);const g=document.createElement('div');g.className='klpopg';
+    KL_TP.forEach(([k,n])=>{const x=document.createElement('button');x.type='button';x.className='btn sm'+(p.t===k?' primary':'');x.textContent=n;x.onclick=e=>{e.stopPropagation();m.closePopup();p.t=k;klabRefaz(true)};g.appendChild(x)});b.appendChild(g)}
+  const n=document.createElement('p');n.className='muted';n.style.cssText='font-size:12px;margin:8px 0 0';n.textContent='Arraste a caixa para mudar de lugar: o cabo e o poste da caixa vão junto.';b.appendChild(n);
+  LL.popup({minWidth:230}).setLatLng(ll).setContent(b).openOn(m)}
+{const _k=klabMapa;klabMapa=async function(){const r=await _k.apply(this,arguments);try{const m=KLB.map,D=KLB.D,LL=window.L;if(!m||!D||KLB.modo==='via'||KLB.modo==='aj')return r;
+  const fimI=D.c.length-1,pontas=[[fimI,KLB.cxT]];if(KLB.mel)pontas.push([0,KLB.oxT]);
+  const mesmo=(a,b)=>Math.abs(a.lat-b[0])<1e-9&&Math.abs(a.lng-b[1])<1e-9;
+  m.eachLayer(l=>{if(l instanceof LL.Marker&&l.options&&l.options.interactive===false&&pontas.some(([i])=>mesmo(l.getLatLng(),D.c[i])))m.removeLayer(l)});
+  pontas.forEach(([ix,t])=>{const href=klCxHref(t),ico=LL.icon({iconUrl:KLI_URL(href),iconSize:[32,32],iconAnchor:[10,31],className:'klgi'});
+    const nome=ix===0?(KLB.orig||'Caixa de origem'):(KLB.cxn||'Caixa');
+    const mk=LL.marker(D.c[ix],{keyboard:false,draggable:true,icon:ico,zIndexOffset:700}).addTo(m).bindTooltip(`${esc(klCxNomeT(nome,t))} · toque para trocar o tipo; arraste para mudar de lugar`);
+    mk.on('dragend',()=>{const g=mk.getLatLng();klCaixaMove(D,ix,[g.lat,g.lng]);klabRefaz(true)});
+    mk.on('click',ev=>{LL.DomEvent.stop(ev);if(KLB.modo){const p=(D.P||[]).find(q=>!q.esq&&kmHav(q.ll,D.c[ix])<=3);if(p&&KL_PAR[KLB.modo]){/* modo de trecho: o toque vale para o poste da caixa */
+          m.eachLayer(l=>{if(l instanceof LL.Marker&&l.options&&l.options.draggable&&l!==mk&&mesmo(l.getLatLng(),p.ll))l.fire('click',{latlng:l.getLatLng(),originalEvent:ev.originalEvent})})}return}
+      klCaixaPop(m,LL,D,ix)})});
+  /* poste solto: aparência mais clara */
+  m.eachLayer(l=>{if(l instanceof LL.Marker&&l.options&&l.options.draggable){const ll=l.getLatLng(),p=(D.P||[]).find(q=>q.solto&&mesmo(ll,q.ll));if(p&&l._icon){l._icon.classList.add('klsolto');l.setTooltipContent&&l.getTooltip()&&l.setTooltipContent('Poste solto (o cabo não passa por ele) · toque para passar o cabo')}}})
+  }catch(e){console.warn('klCaixa',e)}return r}}
+/* nome e tipo das caixas no KMZ */
+{const _s=klSerial;klSerial=function(){const s=_s.apply(this,arguments);if(s&&KLB.D){s.cxT=KLB.cxT||'';s.oxT=KLB.oxT||'';s.P.forEach((p,i)=>{if(KLB.D.P[i]&&KLB.D.P[i].solto)p.solto=true})}return s}}
+{const _d=klDeserial;klDeserial=function(S){const D=_d.apply(this,arguments);if(D&&S){KLB.cxT=S.cxT||'';KLB.oxT=S.oxT||'';D.P.forEach((p,i)=>{if(S.P[i]&&S.P[i].solto)p.solto=true})}return D}}
+
+/* ===== 7. Cabo e cordoalha lado a lado (cada um numa borda do poste) ===== */
+const KL_OFS=1.6;/* só a cordoalha sai do eixo: o cabo continua passando pelo centro do poste e os metros de cabo não mudam */
+function klDesloca(c,d){if(!c||c.length<2)return c;const T=kaPlano(c[0]),X=c.map(T.xy),n=X.length,o=[];
+  for(let i=0;i<n;i++){const a=X[Math.max(0,i-1)],b=X[Math.min(n-1,i+1)],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1;o.push(T.ll([X[i][0]+d*dy/L,X[i][1]-d*dx/L]))}return o}
+function klOffset(D){try{const iv=[],perto=x=>x.d<25;
+  (D.cordU||[]).forEach(x=>{const A=labProj(D.c,x.a),B=labProj(D.c,x.b);if(perto(A)&&perto(B)&&Math.abs(B.s-A.s)>=5){iv.push([Math.min(A.s,B.s),Math.max(A.s,B.s)]);x.c=klDesloca(x.c,KL_OFS)}});
+  (D.cordRt||[]).forEach(x=>{const A=labProj(D.c,x.c[0]),B=labProj(D.c,x.c[x.c.length-1]);if(perto(A)&&perto(B)&&Math.abs(B.s-A.s)>=2){const lo=Math.min(A.s,B.s),hi=Math.max(A.s,B.s);iv.push([lo,hi]);x.c=klDesloca(klSub(D.c,lo,hi),KL_OFS)}});
+}catch(e){console.warn('klOffset',e)}}
+
+/* ===== estilo ===== */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.klfsbox.on{position:fixed;inset:0;z-index:200;background:var(--bg,#f4f6f2);display:flex;flex-direction:column;gap:6px;padding:10px max(12px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+.klfsg{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.klfsbox.on .klbar{margin:0}.klfsbox.on .klhint{margin:0}.klfsbox.on #klMap{flex:1;height:auto;min-height:240px}.klfsbox.on .kaleg{margin:0}
+body.klfs-on{overflow:hidden}
+.klsolto{opacity:.75;outline:2px dashed #dc2626;outline-offset:1px;border-radius:50%}
+</style>`);
 
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
    Tudo o que a ferramenta lê e grava no Supabase passa por aqui (createClient com global.fetch = OFF.fetch).
