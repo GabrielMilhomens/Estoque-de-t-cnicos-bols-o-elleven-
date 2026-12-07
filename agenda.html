@@ -4346,7 +4346,7 @@ async function checarSessao(){if(NP_OPEN)return;
   const{data:pp}=await sb.from('agenda_papeis').select('*').eq('user_id',session.user.id).eq('ativo',true).maybeSingle();
   if(!pp){showAuth('cPend');$('pendMsg').textContent='Seu cadastro está aprovado, mas o acesso ao SigoNet ainda não foi liberado pela coordenação.';return}
   if(pp.trocar_senha){SENHA_OBR=true;NP_OPEN=true;showAuth('cNewPass');senhaObrTela();return}
-  ME={id:session.user.id,nome:pf.nome,cnpj:pf.cnpj,papel:pp.papel,vinculo:pp.vinculo,perm:pp.permissoes,empresa:pp.empresa||null,semLpu:!!pp.sem_lpu};
+  ME={id:session.user.id,nome:pf.nome,cnpj:pf.cnpj,papel:pp.papel,vinculo:pp.vinculo,perm:pp.permissoes,empresa:pp.empresa||null,semLpu:!!pp.sem_lpu,cargo:pp.cargo||''};
   ui.perfil={coordenador:'coord',supervisor:'sup',encarregado:'enc',supply:'supply',visualizacao:'visu',noc:'noc',delivery:'deliv',tecnico:pp.vinculo==='terceiro'?(pp.empresa?'func':'terc'):'clt'}[pp.papel];if(!ui.perfil){showAuth('cPend');$('pendMsg').textContent='Seu perfil de acesso à ferramenta não é reconhecido. Fale com a coordenação.';return}ui.tab=tabsDe()[0]||'semAcesso';ui.tec=ME.id;
   try{await carregar()}catch(e){$('loadMsg').textContent='Erro ao carregar os dados: '+(e.message||e);return}
   BOOT_UID=session.user.id;document.body.classList.add('app-on');
@@ -5831,7 +5831,7 @@ function viewCampo(){
   const temG=chs.length>0,tipo=temG&&['gtd','impl'].includes(ui.cTipo)?ui.cTipo:'tudo';
   const ga={hoje:ags.filter(x=>!FIM.includes(x.status)&&x.data<=T),prox:ags.filter(x=>!FIM.includes(x.status)&&x.data>T),enc:ags.filter(x=>FIM.includes(x.status))};
   const gg={hoje:chs.filter(c=>gTecPend(c)&&gDiaDe(c)<=T),prox:chs.filter(c=>gTecPend(c)&&gDiaDe(c)>T),enc:chs.filter(c=>!gTecPend(c))};
-  const it=k=>[].concat(tipo==='gtd'?[]:ga[k].map(x=>({h:tvCardA(x),o:k==='enc'?-(x.ts&&(x.ts.encerramento||x.ts.lpu)||Date.parse(x.data)):(TV_ORD_A[x.status]||6)*1e13+Date.parse(x.data)})),tipo==='impl'?[]:gg[k].map(c=>({h:tvCardG(c),o:k==='enc'?-(c.validadoEm||c.criadoEm):tvOrdG(c)*1e13+gIni(c)})));
+  const it=k=>[].concat(tipo==='gtd'?[]:ga[k].map(x=>({h:tvCardA(x),o:k==='enc'?-(x.ts&&(x.ts.encerramento||x.ts.lpu)||Date.parse(x.data)):(odPos(x,x.data)?1:(TV_ORD_A[x.status]||6))*1e13+Date.parse(x.data)+odPeso(x)})),tipo==='impl'?[]:gg[k].map(c=>({h:tvCardG(c),o:k==='enc'?-(c.validadoEm||c.criadoEm):tvOrdG(c)*1e13+gIni(c)})));
   const f=['hoje','prox','enc'].includes(ui.cF)?ui.cF:'hoje',lab={hoje:'Hoje',prox:'Próximos dias',enc:'Encerradas'},L=it(f).sort((x,y)=>x.o-y.o);
   const filtros=temG?`<div class="tvflt" role="group" aria-label="Tipo">${[['tudo','Tudo'],['gtd','Manutenção GTD'],['impl','Implantação']].map(([k,n])=>`<button data-act="cTipo" data-v="${k}" aria-pressed="${tipo===k}">${n}</button>`).join('')}</div>`:'';
   const vazio={hoje:'Nada para hoje.',prox:'Nada agendado para os próximos dias.',enc:'Nada encerrado ainda.'}[f];
@@ -25662,14 +25662,14 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 </style>`);
 
 /* ---------- 03/12: conta contábil no despacho da Preventiva ----------
-   Ao despachar uma programada de preventiva, a gestão escolhe a conta: Serviços preventivos (0101, padrão) ou
+   Ao despachar uma programada de preventiva ou de companhia elétrica (troca de poste etc., desde 06/12), a gestão escolhe a conta: Serviços preventivos (0101, padrão) ou
    Manutenção de rede (0008). Com 0008 a LPU continua na fila de Aprovação de LPU da RE Preventiva (quem aprova é a
    preventiva), mas conta no budget da RE Corretiva (0008) e no financeiro como RE Corretiva; sai do budget da preventiva.
    Guardado em x.conta ('0008'; vazio = 0101). */
-const rpC08=x=>!!x&&x.tipo==='prev'&&x.conta==='0008';
+const rpC08=x=>!!x&&['prev','cia'].includes(x.tipo)&&x.conta==='0008';
 const RP_C08_CT=()=>(typeof LPU_CONTAS!=='undefined'&&LPU_CONTAS.find(c=>c.startsWith('3.1.1.2.05.0008')))||'3.1.1.2.05.0008 - Manutenção de rede';
 const rpContaTx=x=>rpC08(x)?'3.1.1.2.05.0008 · Manutenção de rede (aprovação na Preventiva)':'3.1.1.2.05.0101 · Serviços preventivos';
-function rpContaSel(x){if(!x||x.tipo!=='prev')return '';const c=rpC08(x)?'0008':'0101';
+function rpContaSel(x){if(!x||!['prev','cia'].includes(x.tipo))return '';const c=rpC08(x)?'0008':'0101';
   return `<fieldset class="fld rpcta"><legend>Conta contábil *</legend>
    <label class="rpcto"><input type="radio" name="rpDConta" value="0101" ${c==='0101'?'checked':''}><span><b>0101 · Serviços preventivos</b><small>Padrão da preventiva. Conta no budget da RE Preventiva.</small></span></label>
    <label class="rpcto"><input type="radio" name="rpDConta" value="0008" ${c==='0008'?'checked':''}><span><b>0008 · Manutenção de rede</b><small>A LPU é aprovada na Preventiva, mas conta no budget da RE Corretiva.</small></span></label></fieldset>`}
@@ -25679,7 +25679,7 @@ function rpContaSel(x){if(!x||x.tipo!=='prev')return '';const c=rpC08(x)?'0008':
   return _o.apply(this,arguments)}}
 /* LPU da programada: conta 0008, marcada para o budget e o financeiro da Corretiva */
 {const _r=reLpusProg;reLpusProg=function(){return(_r.apply(this,arguments)||[]).map(l=>{const x=rpGet(String(l.id).slice(3));if(!rpC08(x))return l;
-  return Object.assign({},l,{conta:RP_C08_CT(),_c08:1,categoria:'Preventiva (programadas) · conta 0008'})})}}
+  return Object.assign({},l,{conta:RP_C08_CT(),_c08:1,categoria:(l.categoria||'Preventiva (programadas)')+' · conta 0008'})})}}
 {const _f=finAreaL;finAreaL=function(l){if(l&&l._c08)return 're';return _f.apply(this,arguments)}}
 /* budget da RE Corretiva: inclui as programadas da preventiva lançadas na 0008 */
 {const _b=gFinBudget;gFinBudget=function(){if(!(typeof reAt==='function'&&reAt())||(typeof reLadoP==='function'&&reLadoP()))return _b.apply(this,arguments);
@@ -26473,6 +26473,139 @@ function klCordOpc(b,x){const g=document.createElement('div');g.className='klpop
   if((D.cordU||[]).some(x=>x.junto)){const lg=document.querySelector('#klRes .kaleg');if(lg&&!lg.querySelector('.kljl'))lg.insertAdjacentHTML('beforeend','<span class="kljl"><b style="display:inline-block;vertical-align:middle;margin-right:6px;width:20px;height:0;border-top:3px dashed #f59e0b"></b>cordoalha com o cabo da rede junto</span>')}
  }catch(e){console.warn('klTr',e)}return r}}
 document.head.insertAdjacentHTML('beforeend','<style>.kltrt span{display:inline-block;white-space:nowrap;color:#fff;font-size:11.5px;font-weight:700;padding:2px 7px;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.35)}</style>');
+
+/* ---------- 05/12: Relatos da gestão no agendamento ----------
+   Coordenação, supervisores (inclusive o Supervisor de Implantação) e encarregados escrevem relatos num agendamento
+   já realizado ou em andamento: texto (obrigatório) e até 6 fotos. O relato aparece no detalhe do agendamento e no
+   Histórico de clientes (tela e PDF), dentro do bloco daquela atividade. Só a gestão vê; técnico e terceiro, não.
+   Quem escreveu edita ou exclui; a coordenação exclui qualquer um. Tabela ag_relatos_gestao (ajuste 110). */
+const RG={L:[],ok:false,carregando:false,fotos:[]};
+const rgPapel=()=>(typeof ME!=='undefined'&&ME&&ME.papel)||'';
+const rgPodeEscrever=()=>['coordenador','supervisor','encarregado'].includes(rgPapel())||(typeof ME!=='undefined'&&ME&&ME.cargo==='impl_sup');
+const rgVe=()=>!['terc','func'].includes(ui.perfil)&&(ui.perfil==='coord'||['coordenador','supervisor','encarregado','delivery','noc','supply','visualizacao'].includes(rgPapel()));
+const RG_PAPEL={coordenador:'Coordenação',supervisor:'Supervisor',encarregado:'Encarregado',delivery:'Delivery',noc:'NOC',supply:'Supply Chain',visualizacao:'Visualização'};
+async function rgCarregar(force){if(RG.carregando||(RG.ok&&!force)||!rgVe())return;RG.carregando=true;
+  try{const r=await sb.from('ag_relatos_gestao').select('*').order('criado_em',{ascending:true});if(!r.error){const m=new Map();(r.data||[]).forEach(x=>m.set(x.id,x));RG.L=[...m.values()];RG.ok=true}else console.warn('relatos',r.error.message)}catch(e){console.warn('relatos',e)}
+  RG.carregando=false}
+const rgDe=id=>RG.L.filter(r=>r.ag===id);
+const rgDH=v=>{const d=new Date(v);return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})};
+const rgMeu=r=>typeof ME!=='undefined'&&ME&&r.autor===ME.id;
+const rgPodeDel=r=>rgMeu(r)||rgPapel()==='coordenador'||ui.perfil==='coord';
+/* agendamento já realizado ou em andamento (não vale para atividade futura que ainda nem começou) */
+const rgAberto=a=>a&&(a.status!=='agendada'||a.data<=hoje()||(a.diario||[]).length);
+
+function rgSecao(a){if(!rgVe()||!rgAberto(a))return '';const L=rgDe(a.id);
+  return `<section class="rgsec"><div class="rgh"><h3 class="lsub" style="margin:0">Relatos da gestão</h3>${rgPodeEscrever()?`<button class="btn sm" data-act="rgNovo" data-id="${a.id}">+ Relato da gestão</button>`:''}</div>
+   <p class="muted" style="font-size:12.5px;margin:2px 0 6px">O que a gestão sabe da atividade e não está nas mensagens do técnico. Aparece no histórico do cliente; o técnico não vê.</p>
+   ${L.length?L.map(r=>`<div class="rgit"><div class="rgmeta"><b>${esc(r.autor_nome||'—')}</b>${r.papel?` · ${esc(RG_PAPEL[r.papel]||r.papel)}`:''} · ${rgDH(r.criado_em)}${r.editado_em?` · editado ${rgDH(r.editado_em)}`:''}
+       ${rgMeu(r)||rgPodeDel(r)?`<span class="rgac">${rgMeu(r)?`<button class="btn sm" data-act="rgEd" data-r="${r.id}">Editar</button>`:''}${rgPodeDel(r)?`<button class="btn sm klrem" data-act="rgDel" data-r="${r.id}">Excluir</button>`:''}</span>`:''}</div>
+       <p class="rgtx">${esc(r.texto)}</p>${(r.fotos||[]).length?`<div class="h19ft">${r.fotos.map((f,j)=>`<button class="btn sm" data-act="relVer" data-p="${esc(f)}">Foto${r.fotos.length>1?' '+(j+1):''}</button>`).join('')}</div>`:''}</div>`).join('')
+     :'<p class="muted" style="font-size:13px">Nenhum relato ainda.</p>'}</section>`}
+{const _o=ACT.agOpen;ACT.agOpen=function(el){const r=_o.apply(this,arguments);try{const a=getAg(el.dataset.id),h=rgSecao(a);if(h){const m=document.querySelector('#modal .sheetm')||$('modal'),dt=m.querySelector('.agdt2'),alvo=[...m.querySelectorAll('h3.lsub')].find(x=>/Fases do projeto/.test(x.textContent));
+    if(dt)dt.insertAdjacentHTML('beforeend',h);else if(alvo)alvo.insertAdjacentHTML('beforebegin',h);else m.insertAdjacentHTML('beforeend',h);
+    /* atalho no rodapé do card, ao lado de Mensagens */
+    const ft=m.querySelector('.agfoot'),msg=ft&&[...ft.querySelectorAll('button')].find(x=>/Mensagens/.test(x.textContent));
+    if(ft&&rgPodeEscrever()){const n=rgDe(a.id).length;const bt=`<button class="btn" data-act="rgNovo" data-id="${a.id}">Relato da gestão${n?` (${n})`:''}</button>`;if(msg)msg.insertAdjacentHTML('afterend',bt);else ft.insertAdjacentHTML('beforeend',bt)}}
+  if(!RG.ok&&rgVe())rgCarregar().then(()=>{if($('modal').classList.contains('open')&&!document.querySelector('#modal .rgsec .rgit')&&rgDe(el.dataset.id).length)ACT.agOpen(el)})}catch(e){console.warn('rg',e)}return r}}
+
+function rgForm(a,r){RG.fotos=(r&&r.fotos||[]).map(p=>({p}));RG.ed=r||null;RG.ag=a.id;
+  openModal(`<h3>${r?'Editar relato da gestão':'Relato da gestão'}</h3><p class="muted">${esc(a.etiqueta)} · ${esc((pPor(a.etiqueta)||{}).cliente||'')} · ${fasesN(a)} · ${dBR(a.data)}</p>
+   <label class="f" style="margin-top:10px"><span>O que aconteceu na atividade *</span><textarea class="inp" id="rgTx" rows="6" placeholder="Ex.: o cliente pediu para mudar o ponto de entrada; o técnico precisou de escada maior e voltou no dia seguinte; combinado com o síndico liberar o acesso às 8h.">${esc(r?r.texto:'')}</textarea></label>
+   <div class="f" style="margin-top:8px"><span>Fotos (até 6)</span><div id="rgFt" class="rgft"></div><label class="btn sm" style="margin-top:6px">+ Fotos<input type="file" accept="image/*" multiple hidden data-ch="rgFoto"></label></div>
+   <p class="muted" style="font-size:12.5px;margin-top:8px">Fica no histórico do cliente com seu nome e a data. O técnico não vê.</p>
+   <div class="actions"><button class="btn" data-act="close">Voltar</button><button class="btn primary" data-act="rgSalva">Salvar relato</button></div>`);rgFtDesenha()}
+function rgFtDesenha(){const b=$('rgFt');if(!b)return;b.innerHTML=RG.fotos.map((f,i)=>`<span class="rgfi">${f.u?`<img src="${f.u}" alt="">`:'<span class="muted">Foto '+(i+1)+'</span>'}<button type="button" class="btn sm" data-act="rgFtDel" data-i="${i}" aria-label="Tirar foto">✕</button></span>`).join('')}
+CH.rgFoto=async el=>{const fs=[...(el.files||[])];el.value='';for(const f of fs){if(RG.fotos.length>=6){toast('Até 6 fotos por relato.','warn');break}try{const b=await gReduz(f);RG.fotos.push({b,u:URL.createObjectURL(b)})}catch(e){toast('Não foi possível ler a foto: '+e.message,'bad')}}rgFtDesenha()};
+Object.assign(ACT,{
+  rgNovo:el=>{if(!rgPodeEscrever()){semPerm();return}rgForm(getAg(el.dataset.id),null)},
+  rgEd:el=>{const r=RG.L.find(x=>x.id===el.dataset.r);if(!r||!rgMeu(r))return;rgForm(getAg(r.ag),r)},
+  rgFtDel:el=>{RG.fotos.splice(+el.dataset.i,1);rgFtDesenha()},
+  rgSalva:async el=>{const tx=(($('rgTx')||{}).value||'').trim();if(tx.length<10){toast('Escreva o relato (pelo menos uma frase).','bad');return}
+    const a=getAg(RG.ag);el.disabled=true;el.textContent='Salvando…';
+    try{const fotos=[];for(const f of RG.fotos){if(f.p){fotos.push(f.p);continue}const p=`relgest/${a.id}/${Date.now()}-${Math.random().toString(36).slice(2,7)}.jpg`;
+        const up=await sb.storage.from('agenda').upload(p,f.b,{contentType:'image/jpeg',upsert:false});if(up.error)throw up.error;fotos.push(p)}
+      const ant=RG.ed;let r;
+      if(ant)r=await sb.from('ag_relatos_gestao').update({texto:tx,fotos,editado_em:new Date().toISOString()}).eq('id',ant.id).select().single();
+      else r=await sb.from('ag_relatos_gestao').insert({ag:a.id,etiqueta:a.etiqueta,texto:tx,fotos,autor:ME.id,autor_nome:meNome(),papel:rgPapel()||'coordenador',criado_em:new Date().toISOString()}).select().single();
+      if(r.error)throw r.error;
+      if(ant){const tirar=(ant.fotos||[]).filter(p=>!fotos.includes(p));Object.assign(ant,r.data);if(tirar.length)try{await sb.storage.from('agenda').remove(tirar)}catch(e){}}else if(!RG.L.some(x=>x.id===r.data.id))RG.L.push(r.data);
+      closeModal();toast('Relato salvo no histórico do cliente.');ACT.agOpen({dataset:{id:a.id}})}
+    catch(e){el.disabled=false;el.textContent='Salvar relato';toast('Não foi possível salvar: '+(e.message||e),'bad')}},
+  rgDel:async el=>{const r=RG.L.find(x=>x.id===el.dataset.r);if(!r||!rgPodeDel(r))return;
+    const ok=await new Promise(res=>{openModal(`<h3>Excluir relato da gestão?</h3><p>${esc(r.autor_nome||'')} · ${rgDH(r.criado_em)}</p><p class="note" style="margin-top:8px">${esc(r.texto.slice(0,240))}${r.texto.length>240?'…':''}</p><p class="muted" style="margin-top:8px">Sai do agendamento e do histórico do cliente.</p>
+      <div class="actions"><button class="btn" id="rgN">Voltar</button><button class="btn danger" id="rgS">Excluir</button></div>`);$('rgN').onclick=()=>res(false);$('rgS').onclick=()=>res(true)});
+    if(!ok){ACT.agOpen({dataset:{id:r.ag}});return}
+    const d=await sb.from('ag_relatos_gestao').delete().eq('id',r.id);if(d.error){toast('Não foi possível excluir: '+d.error.message,'bad');return}
+    if((r.fotos||[]).length)try{await sb.storage.from('agenda').remove(r.fotos)}catch(e){}
+    RG.L=RG.L.filter(x=>x!==r);toast('Relato excluído.');ACT.agOpen({dataset:{id:r.ag}})}});
+
+/* Histórico de clientes (tela e PDF): o relato entra no fim do último dia da atividade */
+{const _h=h19ItensAg;h19ItensAg=function(a){const I=_h.apply(this,arguments);try{const R=rgVe()?rgDe(a.id):[];if(!R.length)return I;
+  const base=I.filter(i=>!i.nd&&i.k!=='m').reduce((m,i)=>Math.max(m,i.t),0)||new Date((a.data||hoje())+'T18:00:00').getTime();
+  R.forEach((r,j)=>I.push({t:base+j+1,agd:1,k:'g',ti:'Relato da gestão',tx:r.texto,ex:{por:`${r.autor_nome||'—'}${r.papel?' ('+(RG_PAPEL[r.papel]||r.papel)+')':''} · escrito em ${rgDH(r.criado_em)}${r.editado_em?' · editado em '+rgDH(r.editado_em):''}`,fotos:r.fotos||[]}}));
+  return I.sort((x,y)=>x.t-y.t)}catch(e){console.warn('rg h19',e);return I}}}
+{const _v=viewRelat;viewRelat=function(){if(!RG.ok&&rgVe())rgCarregar().then(()=>{if(RG.L.length)render()});return _v.apply(this,arguments)}}
+{const _g=hpGerar;hpGerar=async function(){if(!RG.ok&&rgVe())await rgCarregar();return _g.apply(this,arguments)}}
+/* tempo real: relatos de outros gestores */
+setTimeout(()=>{try{if(typeof sb==='undefined')return;sb.channel('rg').on('postgres_changes',{event:'*',schema:'public',table:'ag_relatos_gestao'},p=>{if(!RG.ok)return;const n=p.new,o=p.old;
+  if(p.eventType==='DELETE')RG.L=RG.L.filter(x=>x.id!==(o&&o.id));else if(n&&n.id){const i=RG.L.findIndex(x=>x.id===n.id);if(i>=0)RG.L[i]=n;else RG.L.push(n)}}).subscribe()}catch(e){}},4000);
+
+document.head.insertAdjacentHTML('beforeend',`<style>
+.rgsec{margin-top:14px;padding-top:4px}.rgh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.rgit{border:1px solid var(--line);border-left:4px solid #6d28d9;border-radius:10px;padding:8px 12px;margin-top:8px;background:var(--surface)}
+.rgmeta{font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}.rgmeta b{color:var(--ink)}.rgac{margin-left:auto;display:flex;gap:6px}
+.rgtx{margin:6px 0 0;white-space:pre-wrap;font-size:14px}
+.rgft{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.rgfi{position:relative;display:inline-flex;align-items:center;justify-content:center;width:84px;height:84px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.rgfi img{width:100%;height:100%;object-fit:cover}.rgfi .btn{position:absolute;top:3px;right:3px;padding:0 6px;min-height:22px}
+.h19kg .ln::after{border-color:#6d28d9;background:#6d28d9}.h19kg .tx>b{color:#6d28d9}.h19kg .tx>span{white-space:pre-wrap}
+</style>`);
+
+/* ---------- 05/12: Ordem das atividades do dia do técnico ----------
+   Quando o técnico tem 2 ou mais atividades da Implantação no mesmo dia, a gestão define a ordem (1ª, 2ª, 3ª…).
+   Gestão: no card aberto da Agenda, "Ordem do dia do técnico" com ↑ ↓ (quem agenda ou reagenda); os cards da Agenda
+   mostram "1ª do dia". Técnico: em Hoje e Próximos dias as atividades do dia vêm na ordem, com "1ª de 3" no card.
+   A ordem fica no agendamento (dados.ordD = {dia: posição}); sem ordem definida vale a ordem em que foram agendadas. */
+const odDoDia=(tec,d)=>S.ags.filter(a=>a.tec===tec&&a.status!=='cancelada'&&(a.data===d||(a.dias||[]).includes(d)));
+function odLista(tec,d){const L=odDoDia(tec,d);if(L.length<2)return L;
+  const k=a=>{const o=a.ordD&&a.ordD[d];return [o==null?999:o,Date.parse(a.criadoEm||a.criado_em||0)||0,String(a.etiqueta||'')]};
+  return L.slice().sort((x,y)=>{const a=k(x),b=k(y);return a[0]-b[0]||a[1]-b[1]||a[2].localeCompare(b[2])})}
+const odPos=(a,d)=>{if(!a||!a.tec||!d)return null;const L=odLista(a.tec,d);return L.length<2?null:{i:L.indexOf(a)+1,n:L.length}};
+const odPode=()=>ui.perfil==='coord'||(typeof pode==='function'&&(pode('a_agendar')||pode('a_reagendar')));
+const odOrd=i=>i+'ª';
+
+/* Agenda (gestão): selo "1ª do dia" no card */
+{const _e=agEv;agEv=function(a,d){const h=_e.apply(this,arguments);try{if(typeof d!=='string'||!a||a.status==='cancelada')return h;const p=odPos(a,d);if(!p)return h;
+  const i=h.indexOf('>');return i<0?h:h.slice(0,i+1)+`<span class="odsel" title="Ordem do dia do técnico: ${p.i} de ${p.n}">${odOrd(p.i)} do dia</span>`+h.slice(i+1)}catch(e){return h}}}
+
+/* card aberto (gestão): ordem do dia do técnico */
+function odSecao(a){const d=a.data,L=odLista(a.tec,d);if(L.length<2)return '';const ed=odPode();
+  return `<section class="odsec"><div class="rgh"><h3 class="lsub" style="margin:0">Ordem do dia do técnico</h3></div>
+   <p class="muted" style="font-size:12.5px;margin:2px 0 6px">${esc(tecN(a.tec))} tem ${L.length} atividades em ${DSEM[new Date(d+'T12:00:00').getDay()]} ${dBR(d)}. ${ed?'Use ↑ ↓ para definir a ordem; o técnico vê as atividades nessa ordem.':'O técnico vê as atividades nessa ordem.'}</p>
+   <ol class="odl">${L.map((x,i)=>{const p=pPor(x.etiqueta)||{};return `<li class="${x.id===a.id?'eu':''}"><span class="odn">${odOrd(i+1)}</span><div class="odtx"><b>${esc(p.cliente||cliN(x.etiqueta)||x.etiqueta)}</b><small>${esc(x.etiqueta)} · ${fasesN(x)} · ${esc(agStTxt?agStTxt(x):x.status)}</small></div>
+     ${ed?`<span class="odbt"><button class="btn sm" data-act="odMove" data-id="${x.id}" data-d="${d}" data-v="-1" ${i===0?'disabled':''} aria-label="Subir">↑</button><button class="btn sm" data-act="odMove" data-id="${x.id}" data-d="${d}" data-v="1" ${i===L.length-1?'disabled':''} aria-label="Descer">↓</button></span>`:''}</li>`}).join('')}</ol></section>`}
+let ODA=null;
+{const _o=ACT.agOpen;ACT.agOpen=function(el){const r=_o.apply(this,arguments);try{ODA=el.dataset.id;const a=getAg(el.dataset.id);if(!a||a.status==='cancelada')return r;const h=odSecao(a);if(!h)return r;
+  const m=document.querySelector('#modal .sheetm')||$('modal'),dt=m.querySelector('.agdt2'),rg=m.querySelector('.rgsec');
+  if(rg)rg.insertAdjacentHTML('beforebegin',h);else if(dt)dt.insertAdjacentHTML('beforeend',h);else m.insertAdjacentHTML('beforeend',h)}catch(e){console.warn('od',e)}return r}}
+ACT.odMove=el=>{if(!odPode()){semPerm();return}const a=getAg(el.dataset.id),d=el.dataset.d,L=odLista(a.tec,d),i=L.indexOf(a),j=i+(+el.dataset.v);if(i<0||j<0||j>=L.length)return;
+  [L[i],L[j]]=[L[j],L[i]];L.forEach((x,k)=>{x.ordD=Object.assign({},x.ordD||{},{[d]:k+1});x.ordPor=meNome();x.ordEm=Date.now()});save();
+  try{render()}catch(e){}ACT.agOpen({dataset:{id:ODA||a.id}});
+  setTimeout(()=>{const s=document.querySelector('#modal .odsec');if(s)s.scrollIntoView({block:'center'})},30)};
+
+/* técnico: selo no card e ordem na lista */
+const odPeso=x=>{const p=odPos(x,x.data);return p?p.i*60000:0};
+{const _t=tvCardA;tvCardA=function(x){const h=_t.apply(this,arguments);try{if(!x||FIM.includes(x.status)||x.status==='cancelada')return h;const p=odPos(x,x.data);if(!p)return h;
+  const tx=`<div class="odtv"><span class="odn">${odOrd(p.i)}</span><span>de ${p.n} atividades do dia</span></div>`;
+  const i=h.indexOf('>');return i<0?h:h.slice(0,i+1)+tx+h.slice(i+1)}catch(e){return h}}}
+
+document.head.insertAdjacentHTML('beforeend',`<style>
+.odsel{display:inline-block;align-self:flex-start;background:var(--brand,#8CBF3F);color:#1f2a10;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 9px;margin-bottom:4px}
+.odsec{margin-top:14px}.odl{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.odl li{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--surface)}.odl li.eu{border-color:var(--brand,#8CBF3F);box-shadow:0 0 0 1px var(--brand,#8CBF3F) inset}
+.odn{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:28px;border-radius:999px;background:var(--brand,#8CBF3F);color:#1f2a10;font-weight:700;font-size:13px}
+.odtx{flex:1;min-width:0;display:flex;flex-direction:column}.odtx small{color:var(--muted);font-size:12.5px}.odbt{display:flex;gap:4px}.odbt .btn{min-width:36px}
+.odtv{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#3F6B12;margin-bottom:6px}.odtv .odn{min-width:30px;height:24px;font-size:12px}
+</style>`);
 
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
    Tudo o que a ferramenta lê e grava no Supabase passa por aqui (createClient com global.fetch = OFF.fetch).
