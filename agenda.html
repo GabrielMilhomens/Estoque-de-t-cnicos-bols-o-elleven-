@@ -26766,6 +26766,117 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 @media(max-width:820px){.agn2bar{bottom:calc(68px + env(safe-area-inset-bottom,0px))}.agn2top{padding:10px 12px}.agn2tt b{font-size:21px}.agn2s{padding:12px}.agn2cal{max-width:none}.agn2bar .agft2{width:100%}.agn2bar .agft2 .btn{flex:1}}
 </style>`);
 
+/* ---------- 07/12: RE Preventiva · pedidos do Vinicius ----------
+   1. Validação só na Preventiva (rotas aéreas e subterrâneas). O apontamento do técnico não é mais aprovado sozinho:
+      fica "Aguardando validação"; quando o técnico conclui, a atividade vai para a coluna "Validação" da Esteira das
+      programadas; quem tem "Aprovar, rejeitar e reabrir apontamentos" (rp_a_rev) abre a atividade e valida ou devolve.
+      Só depois de validada ela vai para Encerradas e a LPU fica pronta. Melhoria, Retirada e Companhia elétrica seguem
+      sem validação (como hoje).
+   2. Painel de KPIs da RE Preventiva consolida as programadas: aba Consolidado (o painel da LPU de sempre + o quadro
+      "Programadas no período" com Preventiva, Retirada e Companhia elétrica) e uma aba para o painel de cada segmento.
+      O "Painel" dentro de Preventiva, Retirada e Companhia elétrica sai (fica só nos KPIs).
+   3. Companhia elétrica › Mapa e rota do dia: filtro de cidade e busca (notificação, endereço, cidade) junto do
+      período; vale para o mapa, Do dia, Atrasados e Rotas. */
+const RPV_ON=x=>!!x&&x.tipo==='prev';
+const rpvPend=x=>rpAps(x).filter(a=>a.st==='rev').length;
+/* 1 · validação da preventiva */
+{const _s=rpSemRev;rpSemRev=function(x){if(RPV_ON(x))return 0;return _s.apply(this,arguments)}}
+{const _s=rpSalvar;rpSalvar=function(x,msg){if(RPV_ON(x)){if(msg==='Enviado para revisão.')msg='Enviado. A gestão valida o apontamento.';else if(msg==='Rota concluída. Aguarde a revisão.')msg='Rota concluída. Agora a gestão valida.'}return _s.call(this,x,msg)}}
+RP_AP.rev[0]='Aguardando validação';RP_AP.ok[0]='Validado';RP_AP.rej[0]='Devolvido · refazer';
+{const i=RP_KB.findIndex(k=>k[0]==='enc');RP_KB.splice(i<0?RP_KB.length:i,0,['val','Validação','Técnico concluiu · aguardando a gestão validar'])}
+{const _k=rpKbCol;rpKbCol=function(x){if(RPV_ON(x)&&x.status==='concl'&&rpvPend(x))return 'val';return _k.apply(this,arguments)}}
+{const _c=rpCard;rpCard=function(x){let h=_c.apply(this,arguments);if(!RPV_ON(x))return h;h=h.replace(/aguardando revisão/g,'aguardando validação').replace(/(\d+) aprovadas?</g,(m,n)=>`${n} validado${+n>1?'s':''}<`);
+  if(x.status==='concl'&&rpvPend(x))h=h.replace(/<span class="cas[^"]*">[\s\S]*?<\/span>/,'<span class="cas warn">Concluída pelo técnico · aguardando validação</span>').replace('<i class="chip">falta o Finalizado aprovado</i>','');return h}}
+{const _a=rpApLinha;rpApLinha=function(x,a){const h=_a.apply(this,arguments);return RPV_ON(x)?h.replace(/>Revisar</,'>Validar<'):h}}
+{const _r=rpRevHtml;rpRevHtml=function(x,a){let h=_r.apply(this,arguments);if(!RPV_ON(x))return h;
+  h=h.replace(/>Aprovar<\/button>/,'>Validar</button>').replace(/>Rejeitar<\/button>/,'>Devolver para o técnico</button>').replace(/<h3>Rejeitar<\/h3>/,'<h3>Devolver para o técnico · motivo</h3>');
+  if(a.st==='rev'&&rpRv())h=h.replace('<div class="actions">','<p class="muted rpvnota">Confira os números e as fotos. Validado, o apontamento entra na medição e na LPU; devolvido, o técnico vê "Refazer".</p><div class="actions">');return h}}
+{const _a=ACT.rpApr;ACT.rpApr=async function(el){const x=rpGet(el.dataset.id);if(!RPV_ON(x))return _a.apply(this,arguments);
+  const a=rpAps(x).find(b=>b.id===el.dataset.a);if(!a)return;if(rpCrit(x,a).length){toast('Não cumpre os critérios.','bad');return}
+  a.st='ok';a.rev={por:meNome(),em:Date.now()};(a.hist=a.hist||[]).push({acao:'Validada',por:meNome(),em:Date.now()});rpH(x,'Apontamento validado');rpFecha(x);
+  const fim=x.status==='concl'&&!rpvPend(x);if(fim)rpH(x,'Atividade validada');
+  if(await rpSalvar(x,fim?'Validado. Atividade encerrada e pronta para a LPU.':'Validado.')){closeModal();render()}}}
+{const _t=rpTecTela;rpTecTela=function(x){const h=_t.apply(this,arguments);if(!RPV_ON(x))return h;
+  return h.replace('Segure para enviar para revisão','Segure para enviar para validação').replace('O supervisor revisa o apontamento e as fotos.','A gestão valida o apontamento e as fotos.')
+   .replace('Finalizado enviado. Aguarde a revisão do supervisor.','Finalizado enviado. Aguardando a validação da gestão; depois de validada, a atividade é encerrada.').replace('Atividade concluída e revisada.','Atividade concluída e validada.')
+   .replace('Rota concluída. Aguarde a revisão.','Rota concluída. Aguardando a validação da gestão.')}}
+
+/* 2 · KPIs consolidados das programadas */
+const RKP_SEG=[['cons','Consolidado'],['prev','Preventiva'],['ret','Retirada'],['cia','Companhia elétrica']];
+function rkpProg(ini,fim){const den=d=>d&&d>=ini&&d<=fim,R=[];
+  const lin=(t,nm)=>{const P=rpProgs().filter(x=>x.tipo===t&&x.status!=='canc'&&den(String(x.data||'').slice(0,10)));
+    const A=[];rpProgs().filter(x=>x.tipo===t&&x.status!=='canc').forEach(x=>rpAps(x).forEach(a=>{if(a.st==='ok'&&den(String(a.data||'').slice(0,10)))A.push({x,a})}));
+    const o={t,nm,prog:P.length,concl:P.filter(x=>x.status==='concl'&&!(RPV_ON(x)&&rpvPend(x))).length,aberto:P.filter(x=>['plan','desp','campo'].includes(x.status)).length,atr:P.filter(rpAtras).length,
+      val:t==='prev'?P.filter(x=>x.status==='concl'&&rpvPend(x)).length:null,prod:''};
+    if(t==='prev'){const aer=A.filter(i=>i.x.seg!=='sub').reduce((s,i)=>s+rpN(i.a.v.metros),0),cx=A.filter(i=>i.x.seg==='sub'&&i.a.v.abriu==='sim').length;o.prod=`${rkKm(aer/1000)} aéreo · ${rpFmt(cx)} caixas subt.`}
+    if(t==='ret'){const m=A.reduce((s,i)=>s+rpN(i.a.v.metros),0),c=A.reduce((s,i)=>s+rpN(i.a.v.ceo),0);o.prod=`${rpM(m)} de cabo · ${rpFmt(c)} CEO/CTO`}
+    if(t==='cia'){const r={prev:0,imp:0,acomp:0};let mass=0;P.forEach(x=>{const v=ciaRes(x);if(r[v]!=null)r[v]++;if(ciaMass(x))mass++});o.prod=`${r.prev} com ação · ${r.acomp} acompanhamento · ${r.imp} improdutiva${r.imp===1?'':'s'} · ${mass} massiva${mass===1?'':'s'}`}
+    R.push(o)};
+  lin('prev','Preventiva');lin('ret','Retirada');lin('cia','Companhia elétrica');return R}
+function rkpQuadro(ini,fim){const R=rkpProg(ini,fim),s=k=>R.reduce((a,o)=>a+(o[k]||0),0),pc=o=>o.prog?Math.round(o.concl/o.prog*100)+'%':'—';
+  const tot={nm:'Total',prog:s('prog'),concl:s('concl'),aberto:s('aberto'),atr:s('atr'),val:s('val'),prod:''};
+  const tr=(o,b)=>`<tr${b?' class="rkptot"':''}><td>${b?'<b>Total</b>':`<button type="button" class="linkbtn" data-act="rkpSeg" data-v="${o.t}">${esc(o.nm)}</button>`}</td><td class="r">${o.prog}</td><td class="r">${o.concl} <small class="muted">${pc(o)}</small></td><td class="r">${o.val==null?'<span class="muted">—</span>':o.val}</td><td class="r">${o.aberto}</td><td class="r ${o.atr?'rpbad':''}">${o.atr}</td><td>${o.prod?esc(o.prod):''}</td></tr>`;
+  return `<section class="panel rkpq"><div class="secth"><h3>Programadas no período</h3><small class="muted">pela data da programada · produção só do que foi validado ou concluído, pela data do apontamento</small></div>
+   <div class="kpis rpk4">${kp(tot.prog,'Programadas no período')}${kp(tot.concl,`Concluídas · ${tot.prog?Math.round(tot.concl/tot.prog*100):0}%`,'ok')}${kp(tot.val,'Aguardando validação (Preventiva)',tot.val?'warn':'')}${kp(tot.atr,'Atrasadas',tot.atr?'bad':'')}</div>
+   <div class="tablewrap"><table class="rktab"><thead><tr><th>Segmento</th><th class="r">Programadas</th><th class="r">Concluídas</th><th class="r">Em validação</th><th class="r">Em aberto</th><th class="r">Atrasadas</th><th>Produção no período</th></tr></thead>
+   <tbody>${R.map(o=>tr(o)).join('')}${tr(tot,1)}</tbody></table></div></section>`}
+{const _p=rePrevPainel;rePrevPainel=function(){const sg=RKP_SEG.some(s=>s[0]===ui.rkSeg)?ui.rkSeg:'cons';ui.rkSeg=sg;
+  const tabs=`<div class="views rkpseg" role="tablist" aria-label="Segmento">${RKP_SEG.map(([k,n])=>`<button data-act="rkpSeg" data-v="${k}" aria-current="${sg===k}">${n}</button>`).join('')}</div>`;
+  if(sg!=='cons'){if(typeof RP!=='undefined'&&!RP.ok&&!RP.bus)rpCarregar().then(()=>{if(ui.tab==='gPainel')render()}).catch(()=>{});
+    const nm=RKP_SEG.find(s=>s[0]===sg)[1],corpo=typeof RP!=='undefined'&&!RP.ok?'<p class="muted">Carregando as programadas…</p>':sg==='prev'?rpPrevPainel():sg==='ret'?rpRetPainel():rpCiaPainel();
+    return `<div class="toolbar"><div><h2>Painel de KPIs · Rede Externa Preventiva</h2><p class="muted">${esc(nm)}: o painel do segmento, que antes ficava dentro de Programadas.</p></div></div>${tabs}<section class="panel">${corpo}</section>`}
+  let h=_p.apply(this,arguments);const ini=ui.gpIni,fim=ui.gpFim;
+  const m='Baixar planilha</button></div></div>',i=h.indexOf(m);h=i<0?tabs+h:h.slice(0,i+m.length)+tabs+h.slice(i+m.length);
+  const j=h.indexOf('<p class="muted rkn">');if(j>=0){const k=h.indexOf('</p>',j)+4;h=h.slice(0,k)+rkpQuadro(ini,fim)+h.slice(k)}else h+=rkpQuadro(ini,fim);
+  return h.replace('<p class="muted">Tirado da LPU:','<p class="muted">Programadas (Preventiva, Retirada e Companhia elétrica) e, nos indicadores da LPU, tirado da LPU:')}}
+Object.assign(ACT,{rkpSeg:el=>{ui.rkSeg=el.dataset.v;render();window.scrollTo(0,0)}});
+/* a planilha do Consolidado ganha a aba das programadas */
+{const _x=ACT.rkXlsx;if(_x)ACT.rkXlsx=function(){const _b=xlsxBaixar;xlsxBaixar=function(nome,abas){try{if(Array.isArray(abas)&&/^kpis_preventiva/.test(nome)){const R=rkpProg(ui.gpIni,ui.gpFim);
+    abas.splice(1,0,['Programadas',R.map(o=>({Segmento:o.nm,Programadas:o.prog,'Concluídas':o.concl,'Em validação':o.val==null?'':o.val,'Em aberto':o.aberto,Atrasadas:o.atr,'Produção no período':o.prod}))])}}catch(e){}return _b.apply(this,arguments)};
+  try{return _x.apply(this,arguments)}finally{xlsxBaixar=_b}}}
+/* o Painel sai de dentro de Preventiva, Retirada e Companhia elétrica */
+[['rpPrev','rotas'],['rpRet','ativ'],['rpCia','mapa']].forEach(([t,def])=>{const v=RP_VIEWS[t];if(!v)return;RP_VIEWS[t]=function(){ui.rpSub=ui.rpSub||{};if(ui.rpSub[t]==='painel')ui.rpSub[t]=def;
+  const h=v.apply(this,arguments);return String(h).replace(new RegExp(`<button data-act="rpSub" data-t="${t}" data-v="painel"[^>]*>[\\s\\S]*?</button>`),'')}});
+
+/* 3 · Companhia elétrica › Mapa e rota do dia: cidade e busca */
+const ciaMF=x=>{const D=ciaD();if(x.tipo!=='cia')return true;if(D.mcid&&(x.cidade||'')!==D.mcid)return false;
+  return !D.mq||rpQ(D.mq,ciaNum(x),x.cod,x.cidade,x.end,ciaTp(x),ciaEq(x)||'',(x.cia||{}).obs||'')};
+const ciaComF=fn=>{const D=ciaD();if(!D.mcid&&!D.mq)return fn();const all=RP.rows;RP.rows=all.filter(ciaMF);try{return fn()}finally{if(RP.rows!==all)RP.rows=all}};
+{const _h=rpCiaMapaHtml;rpCiaMapaHtml=function(){const D=ciaD(),a=arguments,h=ciaComF(()=>_h.apply(this,a));
+  const cids=[...new Set(ciaL().map(x=>x.cidade).filter(Boolean))].sort((p,q)=>p.localeCompare(q,'pt-BR'));
+  const n=c=>ciaL().filter(x=>x.cidade===c&&!ciaFora(x)&&(x.data===D.ref||x.data<D.ref)).length;
+  const f=`<label class="ciamf"><span class="sr">Cidade</span><select class="inp" data-ch="ciaMCid" aria-label="Cidade"><option value="">Todas as cidades</option>${cids.map(c=>`<option value="${esc(c)}" ${D.mcid===c?'selected':''}>${esc(c)}${n(c)?` (${n(c)})`:''}</option>`).join('')}</select></label>
+   <label class="ciamf ciamq"><span class="sr">Buscar</span><input type="search" class="inp" id="ciaMQ" data-in="ciaMQ" value="${esc(D.mq||'')}" placeholder="Buscar notificação, endereço ou cidade" autocomplete="off" aria-label="Buscar notificação, endereço ou cidade"></label>
+   ${D.mcid||D.mq?'<button type="button" class="linkbtn" data-act="ciaMLimpa">Limpar</button>':''}`;
+  const m='</div><small class="muted">',i=h.indexOf(m);if(i<0)return h;
+  const tag=D.mcid||D.mq?`<small class="ciamfr">Filtrando ${[D.mcid,D.mq?'"'+D.mq+'"':''].filter(Boolean).map(esc).join(' · ')}: mapa, Do dia, Atrasados e Rotas.</small>`:'';
+  return h.slice(0,i)+f+h.slice(i,i+m.length)+(tag?tag+' · ':'')+h.slice(i+m.length)}}
+{const _d=rpCiaDesenha;rpCiaDesenha=function(){const a=arguments;return ciaComF(()=>_d.apply(this,a))}}
+Object.assign(CH,{ciaMCid:el=>{const D=ciaD();D.mcid=el.value;D.selDia='';render()}});
+Object.assign(IN,{ciaMQ:el=>{const D=ciaD();D.mq=el.value;D.selDia='';clearTimeout(ciaD.__t);ciaD.__t=setTimeout(()=>{render();refoca('ciaMQ')},250)}});
+Object.assign(ACT,{ciaMLimpa:()=>{const D=ciaD();D.mcid='';D.mq='';D.selDia='';render()}});
+document.head.insertAdjacentHTML('beforeend',`<style>
+.kb.rpkb.rpkb6,body.arail .kb.rpkb.rpkb6{grid-template-columns:repeat(7,minmax(200px,1fr));min-width:1460px}
+.rpvnota{margin:10px 0 0}
+.rkpseg{margin:4px 0 14px;flex-wrap:wrap}.rkpq{margin-top:14px}.rkpq .secth{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}.rkptot td{border-top:2px solid var(--line)}
+.ciamf{display:inline-flex}.ciamf .inp{min-width:170px}.ciamq .inp{min-width:310px}.ciamf .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ciamfr{color:var(--warn);font-weight:600}
+@media(max-width:700px){.ciamf,.ciamf .inp{width:100%;min-width:0}}
+</style>`);
+/* 4 · conta contábil também no despacho da Companhia elétrica feito pelo Mapa e rotas e pela Lista (Despachar de cada
+      notificação e Despachar a rota). Mesma regra de 03/12: 0101 Serviços preventivos (padrão) ou 0008 Manutenção de rede. */
+const ciaCtaSet=(x,v)=>{v=v==='0008'?'0008':'';if((x.conta||'')===v)return;const ant=x.conta;if(v)x.conta=v;else delete x.conta;if(ant!==undefined||v)rpH(x,'Conta contábil: '+(v?'0008 · Manutenção de rede':'0101 · Serviços preventivos'))};
+{const _d=ACT.ciaDesp;ACT.ciaDesp=function(el){const r=_d.apply(this,arguments);try{const x=rpGet(el.dataset.id),m=$('modal'),f=m&&m.querySelector('#ciTec');
+  if(x&&f&&!m.querySelector('.rpcta'))f.closest('label').insertAdjacentHTML('afterend',rpContaSel(x));
+  const p=m&&[...m.querySelectorAll('p.muted')].find(p=>/Revisão de campo/.test(p.textContent));if(p)p.textContent='O técnico recebe na lista dele e informa o resultado (Preventiva, Improdutiva ou Acompanhamento) com as fotos.'}catch(e){}return r}}
+{const _o=ACT.ciaDespOk;ACT.ciaDespOk=async function(el){const x=rpGet(el.dataset.id),r=document.querySelector('#modal input[name="rpDConta"]:checked');
+  if(x&&r&&($('ciTec')||{}).value)ciaCtaSet(x,r.value);return _o.apply(this,arguments)}}
+{const _l=ciaLadoRotas;ciaLadoRotas=function(){const h=_l.apply(this,arguments),D=ciaD(),c=D.ctaR==='0008'?'0008':'0101';
+  return h.replace('<button class="btn" data-act="ciaRotaX">',`<select class="inp ciactar" data-ch="ciaCtaR" aria-label="Conta contábil da rota" title="Conta contábil das notificações desta rota"><option value="0101" ${c==='0101'?'selected':''}>Conta 0101 · Serviços preventivos</option><option value="0008" ${c==='0008'?'selected':''}>Conta 0008 · Manutenção de rede</option></select><button class="btn" data-act="ciaRotaX">`)}}
+{const _r=ACT.ciaRotaDesp;ACT.ciaRotaDesp=async function(){const D=ciaD(),R=D.rota;if(R&&R.seq&&R.seq.length&&D.tecR&&rpPl())R.seq.forEach(s=>s.x&&ciaCtaSet(s.x,D.ctaR));return _r.apply(this,arguments)}}
+Object.assign(CH,{ciaCtaR:el=>{ciaD().ctaR=el.value}});
+document.head.insertAdjacentHTML('beforeend','<style>.ciafoot .ciactar{max-width:250px}</style>');
+
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
    Tudo o que a ferramenta lê e grava no Supabase passa por aqui (createClient com global.fetch = OFF.fetch).
    - Leitura com internet: vai ao banco e guarda uma cópia no aparelho (IndexedDB "impl_offline": linhas por tabela e a
