@@ -27016,6 +27016,45 @@ const LPA_TIT={budget:'Budget',prest:'Totais por prestador',det:'Detalhamento da
 {const _r=render;render=function(){const o=_r.apply(this,arguments);try{if(lpaOn()&&ui.tab==='gPainel'&&ui.gSec==='fin'&&LPA_TIT[ui.gFinSub]){
   document.querySelectorAll('main h2').forEach(e=>{if(/^Financeiro · Rede Externa/.test(e.textContent))e.textContent=LPA_TIT[ui.gFinSub]});
   document.querySelectorAll('main .views').forEach(v=>{if(v.querySelector('button[data-v="fin"]'))v.remove()})}}catch(e){}return o}}
+/* Budget da RE (Corretiva e Preventiva) no layout do Budget do GTD: título com Mês e "Definir budget" à direita,
+   4 quadros (Budget do mês, Consumido com a comparação do mês anterior, Disponível, Aguardando aprovação) e o painel
+   "Onde foi o consumo" com a barra colorida e a tabela (valor, % do consumido e vs. mês anterior). Os números são os
+   mesmos que a tela já calculava (mesma regra de consumo de cada área); só muda a forma de mostrar. */
+const lpaNum=s=>{const t=String(s||'').replace(/[^\d,.-]/g,'').replace(/\./g,'').replace(',','.');const n=parseFloat(t);return isNaN(n)?0:n};
+function lpaBudDados(html){const d=document.createElement('div');d.innerHTML=html;const sec=d.querySelector('section.panel');if(!sec)return null;
+  const K=[...sec.querySelectorAll('.kpis .kpi')].map(k=>({v:lpaNum(k.querySelector('b').textContent),t:k.querySelector('span').textContent}));if(K.length<4)return null;
+  const tb=sec.querySelector('.tablewrap table')||d.querySelector('.grid2 section.panel table');
+  const rows=tb?[...tb.querySelectorAll('tbody tr')].map(tr=>[...tr.children].map(td=>td.textContent.trim())).filter(r=>r.length>2):[];
+  return {d,sec,K,rows,nota:[...sec.querySelectorAll('p.muted')].map(p=>p.innerHTML).join(' ')}}
+function lpaBudget(h,hp){const D=lpaBudDados(h);if(!D)return h;const P=hp?lpaBudDados(hp):null,prev=reLado()==='prev';
+  const mes=ui.bMes||hoje().slice(0,7),orc=D.K[0].v,uso=D.K[1].v,disp=D.K[2].v,ag=D.K[3].v;
+  const nAp=(D.K[1].t.match(/\((\d+)/)||[])[1]||'0',nAg=(D.K[3].t.match(/\((\d+)/)||[])[1]||'0',p=orc?Math.round(uso/orc*100):0;
+  const dU=P?gfDelta(uso,P.K[1].v,true):['',''];
+  const tools=D.sec.querySelector('.secth .tools'),conta=prev?'3.1.1.2.05.0101 Serviços preventivos':'3.1.1.2.05.0008 Reparo emergencial de rede';
+  const sub=prev?`Mão de obra terceirizada da RE Preventiva · conta ${conta} · programadas no envio da LPU, chamados na aprovação`:`Mão de obra terceirizada da RE Corretiva · conta ${conta} · consome no mês da aprovação`;
+  /* o que sobra na seção (ex.: campo de editar o budget) continua aparecendo */
+  const extra=[...D.sec.children].filter(e=>!e.matches('.secth,.kpis,.bbar,small,p.muted,.tablewrap')).map(e=>e.outerHTML).join('');
+  const cards=`<div class="gfk">${gfCard('Budget do mês',brl(orc),orc?'conta '+(prev?'0101 · Serviços preventivos':'0008 · Reparo emergencial'):'sem budget definido')}${gfCard('Consumido',brl(uso),`${orc?p+'% do budget · ':''}${nAp} ${nAp==='1'?'LPU':'LPUs'}`,dU[0],dU[1])}${gfCard('Disponível',brl(disp),orc?pct(Math.max(disp,0),orc)+'% do budget':'&nbsp;')}${gfCard('Aguardando aprovação',brl(ag),`${nAg} ${nAg==='1'?'LPU':'LPUs'} · consomem ${prev?'ao enviar / aprovar':'ao aprovar'}`)}</div>`;
+  /* categorias (Corretiva: Categoria, LPUs, Valor, Médio) · origens (Preventiva: Origem, Consumido, Valor, Aguardando, Valor) */
+  const C=D.rows.map(r=>prev?{k:r[0],n:+r[1]||0,v:lpaNum(r[2]),an:+r[3]||0,av:lpaNum(r[4])}:{k:r[0],n:+r[1]||0,v:lpaNum(r[2]),m:lpaNum(r[3])}).filter(c=>prev?(c.v||c.av||c.n||c.an):c.v);
+  const Cp={};(P?P.rows:[]).forEach(r=>{Cp[r[0]]=lpaNum(r[2])});C.sort((a,b)=>b.v-a.v);
+  const cores=['#3f6b2f','#5f8f45','#7cb342','#a3c97f','#c6dcae','#dbe8cf'],cor=i=>cores[Math.min(i,cores.length-1)],tot=uso||1,base=Math.max(orc,uso)||tot;
+  const com=C.filter(c=>c.v>0),barra=com.map((c,i)=>{const w=c.v/base*100;return `<i style="width:${w}%;background:${cor(i)}" title="${esc(c.k)} · ${brl(c.v)}">${w>14?esc(c.k)+' · '+brl(c.v):''}</i>`}).join('')+(orc&&disp>0?`<i class="gfrest" style="width:${disp/base*100}%" title="Disponível · ${brl(disp)}"></i>`:'');
+  const dl=c=>{const d=gfDelta(c.v,Cp[c.k]||0,true);return d[0]?`<span class="${d[1]}">${d[0]}</span>`:'<span class="mu">—</span>'};
+  const vs=P?`vs. ${gfMesN(gfMais(mes,-1))}`:'vs. mês anterior';
+  const tab=prev?`<table class="gft"><thead><tr><th>Origem</th><th class="r">LPUs</th><th class="r">Valor ↓</th><th class="r">% do consumido</th><th class="r">Aguardando</th><th class="r">${vs}</th></tr></thead><tbody>${C.map((c,i)=>`<tr><td><span class="gfdot" style="background:${c.v?cor(com.indexOf(c)):'#dbe8cf'}"></span><b>${esc(c.k)}</b></td><td class="r">${c.n}</td><td class="r"><b>${brl(c.v)}</b></td><td class="r mu">${pct(c.v,tot)}%</td><td class="r">${c.an?`${c.an} · ${brl(c.av)}`:'<span class="mu">—</span>'}</td><td class="r">${dl(c)}</td></tr>`).join('')||'<tr><td colspan="6" class="mu">Nada consumido nem aguardando no mês.</td></tr>'}</tbody>
+     ${C.length?`<tfoot><tr><td>Total consumido</td><td class="r">${C.reduce((s,c)=>s+c.n,0)}</td><td class="r">${brl(uso)}</td><td class="r">100%</td><td class="r">${C.reduce((s,c)=>s+c.an,0)} · ${brl(C.reduce((s,c)=>s+c.av,0))}</td><td class="r">${dU[0]?`<span class="${dU[1]}">${dU[0]}</span>`:'—'}</td></tr></tfoot>`:''}</table>`
+    :`<table class="gft"><thead><tr><th>Categoria</th><th class="r">Chamados</th><th class="r">LPUs</th><th class="r">Valor ↓</th><th class="r">Médio por chamado</th><th class="r">% do consumido</th><th class="r">${vs}</th></tr></thead><tbody>${C.map((c,i)=>{const n=c.m?Math.round(c.v/c.m):c.n;return `<tr><td><span class="gfdot" style="background:${cor(i)}"></span><b>${esc(c.k)}</b></td><td class="r">${n}</td><td class="r">${c.n}</td><td class="r"><b>${brl(c.v)}</b></td><td class="r">${brl(c.m||0)}</td><td class="r mu">${pct(c.v,tot)}%</td><td class="r">${dl(c)}</td></tr>`}).join('')||'<tr><td colspan="7" class="mu">Nenhuma LPU aprovada no mês.</td></tr>'}</tbody>
+     ${C.length?(()=>{const nT=C.reduce((s,c)=>s+(c.m?Math.round(c.v/c.m):c.n),0),nL=C.reduce((s,c)=>s+c.n,0);return `<tfoot><tr><td>Total consumido</td><td class="r">${nT}</td><td class="r">${nL}</td><td class="r">${brl(uso)}</td><td class="r">${brl(nT?uso/nT:0)}</td><td class="r">100%</td><td class="r">${dU[0]?`<span class="${dU[1]}">${dU[0]}</span>`:'—'}</td></tr></tfoot>`})():''}</table>`;
+  const consumo=`<section class="panel gfp"><div class="secth"><h3>Onde foi o consumo</h3><span class="muted">${brl(uso)}${orc?' de '+brl(orc):''} · por ${prev?'origem':'categoria do chamado'}</span></div>${com.length?`<div class="gfbar">${barra}</div>`:''}<div class="tablewrap">${tab}</div>${D.nota?`<p class="gfnote">${D.nota}</p>`:''}</section>`;
+  /* Corretiva: o painel "Por prestador" continua embaixo, no mesmo estilo */
+  const pr=[...D.d.querySelectorAll('.grid2 section.panel')].find(s=>/Por prestador/.test(s.textContent));let prH='';
+  if(pr){pr.classList.add('gfp');pr.querySelectorAll('table').forEach(t=>t.classList.add('gft'));prH=pr.outerHTML}
+  return gfHead('Budget',sub,tools?tools.innerHTML:'').replace('<div class="gfhd">','<div class="gfhd lpahd">')+(extra?`<section class="panel" style="margin-bottom:12px">${extra}</section>`:'')+cards+consumo+prH}
+{const _v=viewGPainel;viewGPainel=function(){const a=arguments;let h=_v.apply(this,a);try{if(!lpaOn()||ui.gSec!=='fin'||ui.gFinSub!=='budget')return h;
+  const m0=ui.bMes||hoje().slice(0,7),e1=ui.bEdit,e2=ui.bEdit2;let hp='';try{ui.bMes=gfMais(m0,-1);ui.bEdit=false;ui.bEdit2=false;hp=_v.apply(this,a)}finally{ui.bMes=m0;ui.bEdit=e1;ui.bEdit2=e2}
+  return `<div class="gfwrap">${lpaBudget(h,hp)}</div>`}catch(e){console.warn('lpaBud',e);return h}}}
+document.head.insertAdjacentHTML('beforeend','<style>.gfhd.lpahd{flex-wrap:nowrap}.gfhd.lpahd>div:first-child{flex:1 1 auto;min-width:0}.gfhd.lpahd .tools{flex:none}@media(max-width:820px){.gfhd.lpahd{flex-wrap:wrap}.gfhd.lpahd .tools{flex:1 1 100%}}</style>');
 
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
    Tudo o que a ferramenta lê e grava no Supabase passa por aqui (createClient com global.fetch = OFF.fetch).
