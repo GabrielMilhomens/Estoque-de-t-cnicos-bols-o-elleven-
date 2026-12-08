@@ -27320,6 +27320,33 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .rcsec .rgit:first-of-type{margin-top:4px}
 </style>`);
 
+/* ---------- 08/12: Validação do cadastro GeoGrid da Rede Externa com anexos e Ctrl+V ----------
+   Mesmo formato da validação da Implantação: observação (onde o Ctrl+V cola prints), miniaturas do que foi colado e
+   o campo de anexos (fotos, PDF, KMZ ou outro arquivo, até 10 MB cada). Os arquivos sobem para rereg/<registro>/
+   (mesma pasta das evidências do cadastro) e ficam em ag_re_reg.dados.val.anx. Aparecem no detalhe do item
+   ("Anexos da validação") e na tela do analista ao marcar "Cadastrado no GeoGrid". */
+const rgvAnxHtml=r=>geoAnxHtml({valAnx:(r&&r.val&&r.val.anx)||[]});
+Object.assign(ACT,{
+  reGeoVal:el=>{const it=geoIt(el.dataset.id);if(!it||!geoVal())return semPerm();GEO_VCOLA=[];
+    openModal(`<h3>Validar o cadastro</h3><p class="muted">${reOrigTit(it.o,it.v)} · ${reOrigLoc(it.o,it.v)}</p><p>Confira as caixas novas, as coordenadas e as fotos antes de liberar para o analista cadastrar no GeoGrid.</p>
+     <label class="f" style="margin-top:10px"><span>Observação para o analista (opcional)</span><textarea class="inp" id="geoObs" rows="3" placeholder="Ex.: conferido com as fotos do RFO. Para colar um print, use Ctrl+V aqui."></textarea></label>${geoVCampos()}
+     <div class="actions"><button class="btn" data-act="close">Voltar</button><button class="btn primary" data-act="reGeoValOk" data-id="${it.id}">Validar</button></div>`)},
+  reGeoValOk:async el=>{const it=geoIt(el.dataset.id);if(!it||!geoVal())return semPerm();
+    const r=it.r||{id:it.id,tipo:'geo',origem:it.o,ref:it.v.id,hist:[],evid:[]},obs=(($('geoObs')||{}).value||'').trim(),fs=geoVArqs();
+    const grande=fs.find(f=>f.size>GEO_VMAX);if(grande){toast(grande.name+' passa de 10 MB.','bad');return}
+    const anx=[];if(fs.length){el.disabled=true;el.textContent='Enviando…';
+      try{for(const f of fs)anx.push({path:await regUp(r.id,f),nome:f.name,tipo:f.type||'',por:meNome(),em:Date.now()})}
+      catch(e){el.disabled=false;el.textContent='Validar';toast('Não foi possível enviar os anexos: '+(e.message||e),'bad');return}}
+    r.status='val';r.val={por:meNome(),em:Date.now(),obs,anx:((r.val&&r.val.anx)||[]).concat(anx)};
+    regH(r,'Validado',[obs,anx.length?`${anx.length} ${anx.length===1?'anexo':'anexos'}`:''].filter(Boolean).join(' · '));
+    GEO_VCOLA=[];closeModal();await regSalvar(r,'Validado. Vai para o analista cadastrar.');render()}});
+/* detalhe: anexos logo depois da observação da validação */
+{const _d=regeoDet;regeoDet=function(it){let h=_d.apply(this,arguments);try{const b=rgvAnxHtml(it&&it.r);if(!b)return h;
+  const m=h.match(/<p class="geonote">Observação da validação:[\s\S]*?<\/p>/);if(m)return h.replace(m[0],m[0]+b);
+  const k=['<div class="regev">','<details class="reghist">','<div class="geoact">'].map(x=>h.indexOf(x)).filter(i=>i>=0);if(!k.length)return h+b;const i=Math.min(...k);return h.slice(0,i)+b+h.slice(i)}catch(e){return h}}}
+/* tela do analista (Cadastrado no GeoGrid / Incluir evidência): mostra os anexos da validação */
+{const _c=ACT.reGeoCad;ACT.reGeoCad=function(el){const r=_c.apply(this,arguments);try{const it=geoIt(el.dataset.id),b=rgvAnxHtml(it&&it.r);if(b){const m=document.querySelector('#modal .sheetm'),p=m&&(m.querySelector('.rpbox')||m.querySelector('p.muted'));if(p)p.insertAdjacentHTML('afterend',b)}}catch(e){}return r}}
+
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
    Tudo o que a ferramenta lê e grava no Supabase passa por aqui (createClient com global.fetch = OFF.fetch).
    - Leitura com internet: vai ao banco e guarda uma cópia no aparelho (IndexedDB "impl_offline": linhas por tabela e a
