@@ -27111,6 +27111,50 @@ function ciaLimDef(x){if(!x||x.tipo!=='cia')return;const o=Object.getOwnProperty
 {const _c=rpCarregar;rpCarregar=async function(){const o=await _c.apply(this,arguments);try{(RP.rows||[]).forEach(ciaLimDef)}catch(e){}return o}}
 {const _s=rpSalvar;rpSalvar=function(x){try{ciaLimDef(x)}catch(e){}return _s.apply(this,arguments)}}
 
+/* ---------- 08/12: Cadastro GeoGrid · excluir da fila (com justificativa) ----------
+   RE Corretiva / Preventiva e Implantação (Cadastro de fibras, de cabos e de clientes): no detalhe do item, botão
+   "Excluir do cadastro". Abre a confirmação com a justificativa (obrigatória) e o botão "Confirmar exclusão".
+   O item sai da fila e dos contadores; a exclusão fica registrada (quem, quando e o motivo) no registro do item.
+   Quem pode: quem valida ou cadastra no GeoGrid (e a coordenação). Na RE, sai também o botão "Copiar dados para o GeoGrid". */
+const gxInfo=m=>({motivo:m,por:meNome(),em:Date.now()});
+const gxPodeImpl=()=>ui.perfil==='coord'||pode('a_geoVal')||pode('a_geoCad');
+const gxPodeRe=()=>(typeof geoVal==='function'&&geoVal())||(typeof geoCad==='function'&&geoCad());
+const gxBtn=(t,id)=>`<button class="btn sm gxbtn" data-act="gxAbre" data-t="${t}" data-id="${esc(id)}">Excluir do cadastro</button>`;
+/* ---- RE ---- */
+{const _f=geoFila;geoFila=function(){return _f.apply(this,arguments).filter(it=>!(it.r&&it.r.exc))}}
+{const _d=regeoDet;regeoDet=function(it){let h=_d.apply(this,arguments);
+  h=h.replace(/<button class="btn sm" data-act="reGeoCopia" data-id="[^"]*">Copiar dados para o GeoGrid<\/button>/,'');
+  if(gxPodeRe()&&it&&it.s!=='cad')h=h.replace('<div class="geoact"><div class="tools" style="justify-content:flex-end;flex-wrap:wrap">',`<div class="geoact"><div class="tools" style="justify-content:flex-end;flex-wrap:wrap">${gxBtn('re',it.id)}`);
+  return h}}
+/* ---- Implantação ---- */
+const gxFibExc=a=>!!(a&&a.geoExc&&a.geoExc.fib);
+const gxCabExc=a=>!!(a&&a.lancGeo&&a.lancGeo.exc);
+const gxCliExc=x=>{try{const T=g2Alvo('cli',x.e||x.p&&x.p.etiqueta);return !!(T&&T.o.cliGeo&&T.o.cliGeo.exc)}catch(e){return false}};
+{const _g=geoLinhas;geoLinhas=function(){return _g.apply(this,arguments).filter(r=>!gxFibExc(r.a))}}
+{const _c=cabLinhas;cabLinhas=function(){return _c.apply(this,arguments).filter(r=>!gxCabExc(r.a))}}
+Object.keys(CLI_FN).forEach(k=>{const f=CLI_FN[k];CLI_FN[k]=x=>!gxCliExc(x)&&f(x)});
+{const _v=viewGeoCli;viewGeoCli=function(){const all=S.previsao;S.previsao=all.filter(p=>!gxCliExc({e:p.etiqueta}));try{return _v.apply(this,arguments)}finally{if(S.previsao!==all)S.previsao=all}}}
+/* botão no detalhe (fibras, cabos e clientes) */
+{const _r=render;render=function(){const o=_r.apply(this,arguments);try{if(ui.tab!=='geo'||!gxPodeImpl())return o;const det=document.querySelector('main .geodet .geoact');if(!det||det.querySelector('.gxbtn'))return o;
+  const on=document.querySelector('main .geoi.on'),act=on&&on.dataset.act,id=on&&on.dataset.id;const t={geoSel:'fib',cabSel:'cab',cliSel:'cli'}[act];if(!t||!id)return o;
+  det.insertAdjacentHTML('beforeend',`<div class="gxrow">${gxBtn(t,id)}</div>`)}catch(e){}return o}}
+const GX_NOME={re:'item',fib:'cadastro de fibras',cab:'cadastro do cabo',cli:'cadastro do cliente'};
+Object.assign(ACT,{
+  gxAbre:el=>{const t=el.dataset.t,id=el.dataset.id;if(t==='re'?!gxPodeRe():!gxPodeImpl())return semPerm();
+    openModal(`<h3>Excluir do Cadastro GeoGrid</h3><p class="muted">O ${GX_NOME[t]} sai da fila de cadastro e dos contadores. A exclusão fica registrada com o seu nome, a data e a justificativa.</p>
+     <label class="fld" style="margin-top:10px"><span>Justificativa *</span><textarea class="inp" id="gxMot" rows="3" placeholder="Ex.: caixa já existia no GeoGrid; chamado duplicado; cliente cancelado"></textarea></label>
+     <div class="actions"><button class="btn" data-act="close">Voltar</button><button class="btn danger" data-act="gxOk" data-t="${t}" data-id="${esc(id)}">Confirmar exclusão</button></div>`);setTimeout(()=>{const i=$('gxMot');if(i)i.focus()},50)},
+  gxOk:async el=>{const t=el.dataset.t,id=el.dataset.id,m=(($('gxMot')||{}).value||'').trim();if(m.length<5){toast('Escreva a justificativa da exclusão.','bad');return}
+    el.disabled=true;const I=gxInfo(m);
+    try{if(t==='re'){if(!gxPodeRe())return semPerm();const it=geoIt(id)||{};const r=it.r||{id,tipo:'geo',origem:it.o,ref:it.v&&it.v.id,status:'aval',hist:[],evid:[]};r.exc=I;regH(r,'Excluído do Cadastro GeoGrid',m);await regSalvar(r)}
+      else{if(!gxPodeImpl())return semPerm();
+        if(t==='fib'){const a=getAg(id);if(!a)return;a.geoExc=Object.assign({},a.geoExc,{fib:I});a.geoExcLog=(a.geoExcLog||[]).concat([{acao:'Fibras excluídas do Cadastro Geogrid',por:I.por,em:I.em,obs:m}])}
+        else if(t==='cab'){const a=getAg(id);if(!a)return;a.lancGeo=Object.assign({},a.lancGeo,{exc:I});a.lancGeoLog=(a.lancGeoLog||[]).concat([{acao:'Excluído do Cadastro Geogrid',por:I.por,em:I.em,obs:m}])}
+        else{const T=g2Alvo('cli',id);if(!T)return;T.o.cliGeo=Object.assign({},T.o.cliGeo,{exc:I});g2Log(T,'Excluído do Cadastro Geogrid',m)}
+        save()}
+      ui.geoSel=ui.cabSel=ui.cliSel=ui.reGeoSel=null;closeModal();render();toast('Excluído do Cadastro GeoGrid.')}catch(e){el.disabled=false;toast('Não foi possível excluir: '+(e.message||e),'bad')}}});
+document.head.insertAdjacentHTML('beforeend','<style>.gxrow{display:flex;justify-content:flex-end;margin-top:8px}.gxbtn{color:var(--bad,#b42318)}.btn.danger{background:var(--bad,#b42318);border-color:var(--bad,#b42318);color:#fff}</style>');
+
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
    Tudo o que a ferramenta lê e grava no Supabase passa por aqui (createClient com global.fetch = OFF.fetch).
    - Leitura com internet: vai ao banco e guarda uma cópia no aparelho (IndexedDB "impl_offline": linhas por tabela e a
