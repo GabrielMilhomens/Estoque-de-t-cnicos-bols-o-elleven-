@@ -4950,7 +4950,7 @@ function viewGAgenda(){if(G.erro)return `<h2>Agenda · GTD Manutenção</h2>${gE
 /* ---------- PAINEL DE KPIs DO GTD ---------- */
 function gBarras(L,tot){const mx=Math.max(1,...L.map(x=>x[1]));return L.map(([n,q,ex])=>`<div class="gbar"><span>${esc(n)}</span><div><i style="width:${Math.round(q/mx*100)}%"></i></div><b>${q}</b>${ex!==undefined?`<small>${ex}</small>`:''}</div>`).join('')||'<p class="muted">Sem dados no período.</p>'}
 const GSEC=[['geral','Visão geral'],['metas','Metas'],['tempos','Tempos de atendimento'],['fin','Financeiro']],GFSUB=[['budget','Budget e consumo','gf_budget'],['prest','Totais por prestador','gf_prest'],['det','Detalhamento das LPUs','gf_det'],['aprov','Aprovação de LPU','gAprov']];
-const gSubsOk=()=>GFSUB.filter(x=>pode(x[2])),gSecsOk=()=>{const L=GSEC.filter(([k])=>k==='geral'||(k==='metas'&&!(typeof txAt==='function'&&txAt()))||(k==='tempos'&&pode('g_tempos'))||k==='fin'&&(pode('g_fin')&&gSubsOk().length));if(typeof reAt==='function'&&reAt()){if(typeof reLadoP==='function'&&reLadoP())return [['prev','KPIs da preventiva'],['metas','Metas']].concat(L.some(x=>x[0]==='fin')?[['fin','Financeiro']]:[]);L[0]=['geral','Visão geral']}return L};
+const gSubsOk=()=>GFSUB.filter(x=>pode(x[2])),gSecsOk=()=>{const L=GSEC.filter(([k])=>k==='geral'||(k==='metas'&&!(typeof txAt==='function'&&txAt()))||(k==='tempos'&&pode('g_tempos'))||k==='fin'&&(pode('g_fin')&&gSubsOk().length));if(typeof reAt==='function'&&reAt()){if(typeof reLadoP==='function'&&reLadoP())return [['prev','Visão geral'],['metas','Metas'],['rkp_prev','Preventiva'],['rkp_ret','Retirada'],['rkp_cia','Companhia elétrica']].concat(L.some(x=>x[0]==='fin')?[['fin','Financeiro']]:[]);L[0]=['geral','Visão geral']}return L};
 const gNAprov=()=>pode('a_gAprovar')?(typeof reAt==='function'&&typeof reLadoLpus==='function'&&ui.cat==='gtd'&&reAt()?reLadoLpus(G.lpus,false):G.lpus).filter(l=>l.status==='aguardando').length+(typeof plNPend==='function'?plNPend():0):0;
 /* item "Painel de KPIs" do menu do GTD, com Visão geral e Financeiro (Budget, Detalhamento, Aprovação), como na Implantação */
 function gNavPainel(){const open=ui.tab==='gPainel'&&!ui.gpFech,n=gNAprov(),bAp=n?`<span class="nbadge">${n}</span>`:'',ch=o=>`<span class="nch">${o?ICN.up:ICN.dn}</span>`;
@@ -26885,7 +26885,7 @@ document.head.insertAdjacentHTML('beforeend','<style>.ciafoot .ciactar{max-width
    · RE Preventiva: km percorrido aéreo no mês · antes a meta do mês do painel (78 km por padrão); enquanto ninguém definir, segue a do mês atual
    A meta vale até alguém mudar (também para os meses anteriores). Coordenação e supervisores definem; os demais só veem.
    Guardado em ag_config (chave 'metas', ajuste 111) com o histórico de quem mudou. */
-const MT_DEF=()=>({impl:{ef:90,at:2},gtd:{ef:80,sla:4},rec:{ef:80,Escalonado:4,Alta:8,'Média':12,Normal:24},rep:{km:78}});
+const MT_DEF=()=>({impl:{ef:90,at:2},gtd:{ef:80,sla:4},rec:{ef:80,Escalonado:4,Alta:8,'Média':12,Normal:24},rep:{km:78,caboRet:0,ceoRet:0}});
 const MT={v:null,ok:false};
 const MT_AREAS={impl:'Implantação / Ativação',gtd:'GTD Manutenção',rec:'RE Corretiva',rep:'RE Preventiva'};
 const MT_REC=['Escalonado','Alta','Média','Normal'];
@@ -26900,14 +26900,16 @@ async function mtCarregar(){if(typeof RP!=='undefined'&&RP.cfg&&RP.cfg.rp_cfg&&!
 carregar=(_c=>async function(){const o=await _c.apply(this,arguments);if(ME&&!MT.ok)await mtCarregar();else mtAplica();return o})(carregar);
 {const _r=rpCarregar;rpCarregar=async function(){const o=await _r.apply(this,arguments);if(!MT.rp0&&!(MT.v&&MT.v.rep&&MT.v.rep.km))MT.rp0=mtRp0();mtAplica();return o}}
 /* tela de metas da área */
-const mtFmt=(a,k,v)=>{const c=mtCampos(a).find(x=>x[0]===k),u=c?c[2]:'',n=String(v).replace('.',',');return u==='%'?n+'%':u==='h'?n+'h':u==='km'?n+' km':u==='dias'?n+(+v===1?' dia':' dias'):n};
+const mtFmt=(a,k,v)=>{const c=mtCampos(a).find(x=>x[0]===k),u=c?c[2]:'',n=String(v).replace('.',',');return u==='%'?n+'%':u==='h'?n+'h':u==='km'?n+' km':u==='dias'?n+(+v===1?' dia':' dias'):u==='m'?(+v?Math.round(+v).toLocaleString('pt-BR')+' m':'sem meta'):u==='un.'?(+v?n:'sem meta'):n};
 const mtCampos=a=>a==='impl'?[['ef','Eficiência de entrega','%',1,100,'Entregues ÷ demanda recebida no mês. Abaixo da meta, o indicador fica em alerta.'],['at','Tempo de ativação','dias',0.5,60,'Média de todas as fases por circuito entregue (lançamento interno + ativação). Acima da meta, o indicador fica em alerta.']]
   :a==='gtd'?[['sla','SLA de atendimento','h',1,72,'Prazo para resolver o chamado (do início à validação do NOC). Vale para o MTTR, a eficiência, o prazo no chamado e os relatórios.'],['ef','Eficiência dentro do SLA','%',1,100,'Chamados validados resolvidos dentro do SLA ÷ chamados validados.']]
   :a==='rec'?[['ef','Eficiência dentro do SLA','%',1,100,'Chamados validados resolvidos dentro do prazo da prioridade ÷ chamados validados.']].concat(MT_REC.map(k=>[k,'SLA · '+k,'h',1,240,k==='Escalonado'?'Prazo para resolver o chamado de cada prioridade. Vale para o prazo no chamado, para o MTTR por SLA e para os alertas.':'']))
-  :[['km','Km percorrido aéreo no mês','km',1,9999,'Rotas preventivas aéreas, só apontamentos validados. Usada no Painel da Preventiva (percorrido, projeção e quanto falta).']];
+  :[['km','Km percorrido aéreo no mês','km',1,9999,'Rotas preventivas aéreas, só apontamentos validados. Usada no Painel da Preventiva (percorrido, projeção e quanto falta).'],
+     ['caboRet','Cabo retirado no mês','m',0,999999,'Retirada: metros de cabo retirado, só apontamentos validados. 0 = sem meta.'],
+     ['ceoRet','CEO/CTO retiradas no mês','un.',0,9999,'Retirada: caixas de emenda e terminais retirados, só apontamentos validados. 0 = sem meta.']];
 function mtHtml(a){const v=mtV(),ed=mtPode(),H=v.hist.filter(h=>h.area===a).slice(-6).reverse();
   return `<h3>Metas · ${esc(MT_AREAS[a])}</h3><p class="muted">${ed?'A meta vale até alguém mudar, inclusive para comparar os meses anteriores.':'Só a coordenação e os supervisores alteram as metas.'}</p>
-   <div class="mtgrid">${mtCampos(a).map(([k,n,u,mi,ma,aj])=>`<label class="fld mtf"><span>${esc(n)}</span><span class="mtin"><input type="number" class="inp" id="mt_${esc(k)}" value="${esc(v[a][k])}" min="${mi}" max="${ma}" step="${u==='km'?'0.1':u==='dias'?'0.5':'1'}" ${ed?'':'disabled'} inputmode="decimal"><i>${u}</i></span>${aj?`<small class="muted">${esc(aj)}</small>`:''}</label>`).join('')}</div>
+   <div class="mtgrid">${mtCampos(a).map(([k,n,u,mi,ma,aj])=>`<label class="fld mtf"><span>${esc(n)}</span><span class="mtin"><input type="number" class="inp" id="mt_${esc(k)}" value="${esc(v[a][k])}" min="${mi}" max="${ma}" step="${u==='km'?'0.1':u==='dias'?'0.5':u==='m'?'10':'1'}" ${ed?'':'disabled'} inputmode="decimal"><i>${u}</i></span>${aj?`<small class="muted">${esc(aj)}</small>`:''}</label>`).join('')}</div>
    ${H.length?`<details class="mthist"><summary>Histórico</summary><ul>${H.map(h=>`<li><b>${esc(h.campo)}</b>: ${esc(h.de)} → ${esc(h.para)} <small class="muted">· ${esc(h.por)} · ${new Date(h.em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}</small></li>`).join('')}</ul></details>`:''}
    <div class="actions"><button class="btn" data-act="close">${ed?'Cancelar':'Fechar'}</button>${ed?`<button class="btn primary" data-act="mtSalva" data-a="${a}">Salvar metas</button>`:''}</div>`}
 Object.assign(ACT,{
@@ -26967,6 +26969,15 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 const mtG4Txt=v=>{const n=String(G4_LIM/GTD_H).replace('.',',');return typeof v!=='string'?v:v.replace(/(SLA |[Aa]té |[Aa]cima de |[Dd]entro de |em até )4h\b/g,(m,a)=>a+n+'h').replace(/(^|[^\d])4 horas/g,(m,a)=>a+n+' horas')};
 {const _b=xlsxBaixar;xlsxBaixar=function(nome,abas){try{if(ui.cat==='gtd'&&!reAt()&&G4_LIM!==4*GTD_H&&Array.isArray(abas))abas=abas.map(ab=>Array.isArray(ab)&&Array.isArray(ab[1])?[ab[0],ab[1].map(r=>r&&typeof r==='object'&&!Array.isArray(r)?Object.fromEntries(Object.entries(r).map(([k,v])=>[mtG4Txt(k),mtG4Txt(v)])):Array.isArray(r)?r.map(mtG4Txt):r)].concat(ab.slice(2)):ab)}catch(e){}
   return _b.call(this,nome,abas,...[].slice.call(arguments,2))}}
+/* RE Preventiva: "KPIs da preventiva" passa a se chamar "Visão geral" (menu, atalhos e título da tela) */
+{const _p=rePrevPainel;rePrevPainel=function(){return String(_p.apply(this,arguments)).replace(/Painel de KPIs · Rede Externa Preventiva/g,'Visão geral')}}
+/* Retirada: o painel mostra a meta de cabo retirado e de CEO/CTO e quanto já foi feito */
+{const _r=rpRetPainel;rpRetPainel=function(){let h=_r.apply(this,arguments);try{const v=mtV().rep,m=rpMes(),L=rpProgs().filter(x=>x.tipo==='ret');let met=0,ceo=0;
+  L.forEach(x=>rpAps(x).forEach(a=>{if(a.st==='ok'&&(a.data||'').slice(0,7)===m){met+=rpN(a.v.metros);ceo+=rpN(a.v.ceo)}}));
+  const lb=(t,feito,meta,fm)=>meta>0?`${t} · meta ${fm(meta)} · <i class="mtpc ${feito>=meta?'mtok':'mtfalta'}">${pct(feito,meta)}%</i>`:t;
+  h=h.replace('<span>Cabo retirado</span>',`<span>${lb('Cabo retirado',met,+v.caboRet||0,rpM)}</span>`).replace('<span>CEO / CTO retiradas</span>',`<span>${lb('CEO / CTO retiradas',ceo,+v.ceoRet||0,rpFmt)}</span>`);
+  if(!(+v.caboRet||+v.ceoRet)&&mtPode())h=h.replace('<p class="muted">Produção conta só apontamentos aprovados na revisão.</p>','<p class="muted">Produção conta só apontamentos aprovados na revisão. <button type="button" class="linkbtn" data-act="mtIr">Definir metas de cabo e CEO/CTO</button></p>')}catch(e){}return h}}
+document.head.insertAdjacentHTML('beforeend','<style>.mtpc{font-style:normal;font-weight:600}.mtok{color:var(--ok-ink,#3f6b2f)}.mtfalta{color:var(--warn-ink,#9a6b00)}</style>');
 
 /* ---------- 08/12: Aprovação de LPU da RE Corretiva e da RE Preventiva no mesmo layout da Implantação e do GTD ----------
    Lista à esquerda (cliente, etiqueta, técnico, data, valor e alertas) e o detalhe à direita (Conferência, Itens, Chamados
@@ -27055,6 +27066,20 @@ function lpaBudget(h,hp){const D=lpaBudDados(h);if(!D)return h;const P=hp?lpaBud
   const m0=ui.bMes||hoje().slice(0,7),e1=ui.bEdit,e2=ui.bEdit2;let hp='';try{ui.bMes=gfMais(m0,-1);ui.bEdit=false;ui.bEdit2=false;hp=_v.apply(this,a)}finally{ui.bMes=m0;ui.bEdit=e1;ui.bEdit2=e2}
   return `<div class="gfwrap">${lpaBudget(h,hp)}</div>`}catch(e){console.warn('lpaBud',e);return h}}}
 document.head.insertAdjacentHTML('beforeend','<style>.gfhd.lpahd{flex-wrap:nowrap}.gfhd.lpahd>div:first-child{flex:1 1 auto;min-width:0}.gfhd.lpahd .tools{flex:none}@media(max-width:820px){.gfhd.lpahd{flex-wrap:wrap}.gfhd.lpahd .tools{flex:1 1 100%}}</style>');
+
+/* ---------- 08/12: RE Preventiva · Consolidado, Preventiva, Retirada e Companhia elétrica no menu ----------
+   As abas que ficavam no alto da Visão geral passam para Acompanhamento › Indicadores: "Visão geral" é o Consolidado,
+   depois Metas, Preventiva, Retirada e Companhia elétrica (cada uma abre o painel do segmento). */
+const RKP_SEC={rkp_prev:'prev',rkp_ret:'ret',rkp_cia:'cia'},RKP_NM={prev:'Preventiva',ret:'Retirada',cia:'Companhia elétrica'};
+{const _v=viewGPainel;viewGPainel=function(){const a=arguments;if(!(typeof reAt==='function'&&reAt()&&reLadoP()))return _v.apply(this,a);
+  const s=RKP_SEC[ui.gSec];if(ui.gSec==='prev')ui.rkSeg='cons';if(!s)return _v.apply(this,a);
+  if(!gSecsOk().some(x=>x[0]===ui.gSec))return _v.apply(this,a);
+  ui.rkSeg=s;const g=ui.gSec;let h;ui.gSec='prev';try{h=_v.apply(this,a)}finally{ui.gSec=g}
+  return String(h).replace(/<h2>Visão geral<\/h2><p class="muted">[^<]*<\/p>/,`<h2>${RKP_NM[s]}</h2><p class="muted">Painel do segmento no mês escolhido · só apontamentos validados</p>`)}}
+/* sem a fileira de abas na tela */
+{const _p=rePrevPainel;rePrevPainel=function(){return String(_p.apply(this,arguments)).replace(/<div class="views rkpseg"[\s\S]*?<\/div>/,'')}}
+/* os links do quadro "Programadas no período" levam para o item do menu */
+ACT.rkpSeg=el=>{const v=el.dataset.v;ui.gSec=v==='cons'?'prev':'rkp_'+v;ui.rkSeg=v;render();window.scrollTo(0,0)};
 
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
    Tudo o que a ferramenta lê e grava no Supabase passa por aqui (createClient com global.fetch = OFF.fetch).
