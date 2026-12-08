@@ -26968,6 +26968,55 @@ const mtG4Txt=v=>{const n=String(G4_LIM/GTD_H).replace('.',',');return typeof v!
 {const _b=xlsxBaixar;xlsxBaixar=function(nome,abas){try{if(ui.cat==='gtd'&&!reAt()&&G4_LIM!==4*GTD_H&&Array.isArray(abas))abas=abas.map(ab=>Array.isArray(ab)&&Array.isArray(ab[1])?[ab[0],ab[1].map(r=>r&&typeof r==='object'&&!Array.isArray(r)?Object.fromEntries(Object.entries(r).map(([k,v])=>[mtG4Txt(k),mtG4Txt(v)])):Array.isArray(r)?r.map(mtG4Txt):r)].concat(ab.slice(2)):ab)}catch(e){}
   return _b.call(this,nome,abas,...[].slice.call(arguments,2))}}
 
+/* ---------- 08/12: Aprovação de LPU da RE Corretiva e da RE Preventiva no mesmo layout da Implantação e do GTD ----------
+   Lista à esquerda (cliente, etiqueta, técnico, data, valor e alertas) e o detalhe à direita (Conferência, Itens, Chamados
+   da etiqueta, Histórico e os botões), com os quadros de Aguardando / Em ajuste / Aprovadas / Reprovadas no topo.
+   Na Preventiva, as LPUs das programadas (Preventiva e Companhia elétrica) entram na mesma lista como "Programada COD":
+   o detalhe mostra o resumo da programada e os botões "Abrir programada" e "Ver PDF". Aprovar, devolver e reprovar
+   seguem as mesmas regras de antes (mesmas ações). Contas: Corretiva 0008; Preventiva a conta da LPU (0101 ou 0008). */
+const lpaOn=()=>typeof reAt==='function'&&reAt()&&!gTecPerfil()&&!G.erro;
+const lpaConta=l=>{const s=String(l&&l.conta||'');const m=s.match(/3\.1\.1\.2\.05\.(\d{4})/);return m?m[1]:reLado()==='prev'?'0101':'0008'};
+function lpaRp(l){return String(l&&l.id||'').startsWith('rp:')?rpGet(String(l.id).slice(3)):null}
+function lpaHtml(){const all=G.lpus;let F=reLadoLpus(all,false);if(reLado()==='prev'){const V=rpAprV();if(V.length){const A=F.concat(V);A.filter=function(fn,t){return Array.prototype.filter.call(this,(l,i,arr)=>l&&l._rpApr?true:fn.call(t,l,i,arr))};F=A}}
+  G.lpus=F;let h;try{h=gfAprov()}finally{if(G.lpus===F)G.lpus=all}
+  /* a tela da RE já tem o título "Financeiro · Rede Externa" e as abas; tira o título repetido */
+  h=h.replace(/^<div class="gfhd"><div><h2>Aprovação de LPU<\/h2><p class="muted">[\s\S]*?<\/p><\/div><\/div>/,'');
+  /* conta da área no lugar da conta do GTD */
+  const sel=(()=>{const m=h.match(/<button class="gfqi on" data-act="gfSel" data-id="([^"]+)"/);return m?F.find(l=>String(l.id)===m[1])||all.find(l=>String(l.id)===m[1]):null})();
+  if(sel){const c=lpaConta(sel);h=h.replace(/conta 0006 · /g,`conta ${c} · `);
+}
+  /* programadas da Preventiva: nome, detalhe e botões */
+  (RP.rows||[]).forEach(x=>{if(!x.lpu)return;const a=`O&amp;M ${esc(x.cod)}`;if(h.includes(a))h=h.split(a).join(`Programada ${esc(x.cod)}`)});
+  const x=lpaRp(sel);if(x){h=h.split(`Programada ${esc(x.cod)} · — · `).join(`Programada ${esc(x.cod)} · ${esc(x.cidade||'—')} · `);
+    h=h.replace(/<div class="gfact">(?:<button class="btn" data-act="gAbrirRel"[^>]*>Abrir chamado<\/button>)?<button class="btn" data-act="pdfArq" data-id="[^"]*">Ver PDF<\/button>/,`<div class="gfact"><button class="btn" data-act="rpAbrir" data-id="${x.id}">Abrir programada</button>${x.lpu&&x.lpu.env?`<button class="btn" data-act="rpPdf" data-id="${x.id}">Ver PDF</button>`:''}`);
+    const i=h.indexOf('<h4>Histórico</h4>');let rel='';try{rel=typeof rpAprRel==='function'?rpAprRel(x):''}catch(e){}
+    const bloco=`<h4>Programada</h4><div class="lparp">${rel||`<p class="muted">${esc(x.cod)} · ${esc(x.cidade||'')} · ${dBR(x.data)}</p>`}</div>`;
+    h=i>=0?h.slice(0,i)+bloco+h.slice(i):h.replace('<div class="gfact">',bloco+'<div class="gfact">')}
+  return h}
+{const _a=viewGAprov;viewGAprov=function(){if(!lpaOn())return _a.apply(this,arguments);try{return lpaHtml()}catch(e){console.warn('lpa',e);return _a.apply(this,arguments)}}}
+/* tocar numa LPU da lista: a mesma ação do GTD (gfSel) guarda a escolhida */
+document.head.insertAdjacentHTML('beforeend','<style>.lparp{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:6px}.lparp .note:first-child{margin-top:0!important}</style>');
+/* Conferência: na RE Corretiva, o SLA é o da prioridade do chamado; nas programadas, relatório e fotos vêm dos apontamentos
+   (sem reincidência/duplicidade de chamado, que não se aplicam) */
+{const _c=gfConf;gfConf=function(l,c){let R=_c.apply(this,arguments);try{
+  if(l&&l._rp){const x=rpGet(String(l.id).slice(3));R=R.filter(k=>!/^(Reincidência|Duplicidade|SLA )/.test(k.t));
+    if(x){const A=rpAps(x).filter(a=>a.st!=='rej'),nf=A.reduce((s,a)=>s+(a.fotos||[]).length,0),k={st:A.length&&nf?'ok':'bad',t:'Relatório e fotos',d:A.length?`${A.length} ${A.length===1?'apontamento':'apontamentos'} · ${nf?nf+(nf===1?' foto':' fotos'):'sem fotos'}`:'sem apontamento',x:''};
+      const i=R.findIndex(q=>q.t==='Relatório e fotos');if(i>=0)R[i]=k;else R.push(k)}}
+  else if(c&&c.id&&typeof reDe==='function'&&reDe(c)&&c.validadoEm&&typeof reLimH==='function'){const i=R.findIndex(k=>/^SLA /.test(k.t)),hh=reLimH(c),ini=gIni(c),lim=ini+hh*36e5,ok=c.validadoEm<=lim,f=x=>new Date(x).toTimeString().slice(0,5);
+    const k={st:ok?'ok':'bad',t:`SLA da prioridade ${esc(c.prioridade||'Normal')} (${hh}h)`,d:`início ${dBR(isoD(new Date(ini)))} ${f(ini)} · limite ${dBR(isoD(new Date(lim)))} ${f(lim)} · normalizado ${dBR(isoD(new Date(c.validadoEm)))} ${f(c.validadoEm)}`,x:ok?'':'+ '+gDur(c.validadoEm-lim)};
+    if(i>=0)R[i]=k;else R.splice(1,0,k)}}catch(e){}return R}}
+/* Financeiro da RE (Corretiva e Preventiva) no padrão do GTD: título da própria tela (Budget, Totais por prestador,
+   Detalhamento das LPUs, Aprovação de LPU), sem a fileira de abas (a navegação fica no menu Acompanhamento) e os
+   números do topo em quadros iguais aos do GTD. */
+const LPA_TIT={budget:'Budget',prest:'Totais por prestador',det:'Detalhamento das LPUs',aprov:'Aprovação de LPU'};
+{const _v=viewGPainel;viewGPainel=function(){let h=_v.apply(this,arguments);try{if(!lpaOn()||ui.gSec!=='fin')return h;const sub=ui.gFinSub;if(!LPA_TIT[sub])return h;
+  h=String(h).replace(/<h2>Financeiro · Rede Externa[^<]*<\/h2>/,`<h2>${LPA_TIT[sub]}</h2>`)
+   .replace(/<div class="views"[^>]*>(?:<button data-act="gpSec" data-v="fin"[^>]*>[\s\S]*?<\/button>)+<\/div>/,'');
+  if(sub==='prest'||sub==='det')h=gfKpis(h);return h.replace(/ do Rede Externa/g,' da Rede Externa')}catch(e){return h}}}
+{const _r=render;render=function(){const o=_r.apply(this,arguments);try{if(lpaOn()&&ui.tab==='gPainel'&&ui.gSec==='fin'&&LPA_TIT[ui.gFinSub]){
+  document.querySelectorAll('main h2').forEach(e=>{if(/^Financeiro · Rede Externa/.test(e.textContent))e.textContent=LPA_TIT[ui.gFinSub]});
+  document.querySelectorAll('main .views').forEach(v=>{if(v.querySelector('button[data-v="fin"]'))v.remove()})}}catch(e){}return o}}
+
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
    Tudo o que a ferramenta lê e grava no Supabase passa por aqui (createClient com global.fetch = OFF.fetch).
    - Leitura com internet: vai ao banco e guarda uma cópia no aparelho (IndexedDB "impl_offline": linhas por tabela e a
