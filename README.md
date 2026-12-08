@@ -1377,6 +1377,7 @@ Registro das mudanças no código. A cada alteração, este README é atualizado
 
 | Data | Alteração | Arquivos e passos |
 |---|---|---|
+| 08/12/2026 | Retirada: sem o link "Definir metas de cabo e CEO/CTO" no painel (as metas ficam em Visão geral › Metas) | agenda.html (`mod/metas.js`), README.md. Sem SQL. |
 | 08/12/2026 | RE Preventiva: "Visão geral", segmentos (Preventiva, Retirada, Companhia elétrica) no menu Indicadores e metas de cabo e CEO/CTO retirados | agenda.html (`mod/rkpmenu.js`, `mod/metas.js`), README.md. Sem SQL novo. |
 | 08/12/2026 | Budget da RE Corretiva e da RE Preventiva no layout do Budget do GTD | agenda.html (`mod/lpuap.js`), README.md. Sem SQL. |
 | 08/12/2026 | Financeiro da RE Corretiva e Preventiva no padrão do GTD (Aprovação de LPU em lista e detalhe, Totais e Detalhamento, sem a fileira de abas) | agenda.html (`mod/lpuap.js`), README.md. Sem SQL. |
