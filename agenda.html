@@ -27155,6 +27155,171 @@ Object.assign(ACT,{
       ui.geoSel=ui.cabSel=ui.cliSel=ui.reGeoSel=null;closeModal();render();toast('Excluído do Cadastro GeoGrid.')}catch(e){el.disabled=false;toast('Não foi possível excluir: '+(e.message||e),'bad')}}});
 document.head.insertAdjacentHTML('beforeend','<style>.gxrow{display:flex;justify-content:flex-end;margin-top:8px}.gxbtn{color:var(--bad,#b42318)}.btn.danger{background:var(--bad,#b42318);border-color:var(--bad,#b42318);color:#fff}</style>');
 
+/* ---------- 08/12: Relatos da gestão e Histórico do chamado (GTD e Rede Externa Corretiva) ----------
+   1) Relatos da gestão também no chamado: a mesma tabela ag_relatos_gestao (ajuste 110), com o id do chamado na
+      coluna ag (uuid, sem ligação com agendamento). Mesmas regras: só a gestão vê; coordenação, supervisores e
+      encarregados escrevem; quem escreveu edita; quem escreveu ou a coordenação exclui. Fotos em relgest/<chamado>/.
+      Aparecem no detalhe do chamado (quadro próprio e linha do tempo) e no histórico do chamado.
+   2) Histórico do chamado: tela no mesmo formato do Histórico de clientes da Implantação (um bloco por dia, linha do
+      tempo com hora, conversas do chat, RFO com fotos, LPU, relatos da gestão) e PDF no mesmo layout. */
+const RC={M:{},cap:null,f:'tudo'};
+const rcEhGestao=()=>!['clt','terc','func'].includes(ui.perfil);
+const rcT=v=>v==null||v===''?null:typeof v==='string'?(isNaN(+v)?Date.parse(v):+v):+v;
+const rcArea=c=>reDe(c)?'Rede Externa · Corretiva':'GTD Manutenção';
+const rcSit=c=>c.status==='cancelado'?['Cancelado','bad']:GTD_ABERTOS.includes(c.status)?['Em aberto','warn']:['Encerrado','ok'];
+const rcAch=id=>(G.ch||[]).find(x=>x.id===id);
+
+/* eventos da linha do tempo do chamado: pega a lista que o gTimeline monta (gTrfEv recebe a lista completa) */
+{const _t=gTrfEv;gTrfEv=function(c,ev){_t.apply(this,arguments);
+  try{if(rgVe())rgDe(c.id).forEach(r=>ev.push(['Relato da gestão · '+(r.autor_nome||'—'),rcT(r.criado_em)]))}catch(e){}
+  if(RC.cap===c)RC.cap=ev}}
+function rcEventos(c){RC.cap=c;try{gTimeline(c)}catch(e){console.warn('rc ev',e)}const ev=Array.isArray(RC.cap)?RC.cap:[];RC.cap=null;return ev}
+
+function rcItens(c){const I=[],l=gLpuDe(c);
+  rcEventos(c).forEach(([ti,v,bad])=>{const t=rcT(v);if(!t||/^Relato da gestão/.test(ti))return;
+    const k=bad?'n':/^Validado/.test(ti)?'c':/^RFO|^LPU|aprovad|enviad/i.test(ti)?'r':'x',it={t,k,ti,tx:'',ex:{}};
+    if(/^RFO/.test(ti)){it.tx=c.rfoTxt||'';it.ex.fotos=(c.rfoFotos||[]).map(f=>f.path).filter(Boolean);if(c.rfoPdf)it.ex.bt=[['Relatório do atendimento (PDF)','relVer',c.rfoPdf]]}
+    if(l&&ti===(GLST[l.status]||[l.status])[0]&&l.pdf_path)it.ex.bt=[['Abrir LPU','pdfArq',l.id]];
+    I.push(it)});
+  if(c.rfoTxt&&!I.some(i=>/^RFO/.test(i.ti))){const t=rcT((c.ts||{}).rfo)||rcT((c.ts||{}).conclusao)||c.validadoEm;if(t)I.push({t,k:'r',ti:'RFO'+(c.desfecho?' · desfecho '+c.desfecho:''),tx:c.rfoTxt,ex:{fotos:(c.rfoFotos||[]).map(f=>f.path).filter(Boolean),bt:c.rfoPdf?[['Relatório do atendimento (PDF)','relVer',c.rfoPdf]]:[]}})}
+  if(rgVe())rgDe(c.id).forEach(r=>I.push({t:rcT(r.criado_em),k:'g',ti:'Relato da gestão',tx:r.texto,ex:{por:`${r.autor_nome||'—'}${r.papel?' ('+(RG_PAPEL[r.papel]||r.papel)+')':''}${r.editado_em?' · editado em '+rgDH(r.editado_em):''}`,fotos:r.fotos||[]}}));
+  const M=RC.M[c.id];if(M&&M.L)M.L.forEach(m=>I.push({t:rcT(m.em),k:'m',ti:m.autor?(m.autor_nome||'—'):'Aviso da ferramenta',tx:'',ex:{m:null,msg:m}}));
+  return I.filter(i=>i.t).sort((x,y)=>x.t-y.t)}
+function rcBlocos(c,F){const filt=i=>F==='tudo'||(F==='m'?i.k==='m':F==='g'?i.k==='g':i.k!=='m'&&i.k!=='g');
+  const g={};rcItens(c).filter(filt).forEach(i=>{const d=h19d(i.t);(g[d]=g[d]||[]).push(i)});const ds=Object.keys(g).sort(),N=ds.length;
+  return ds.map((d,j)=>({d,t:g[d][0].t,ti:`${reDe(c)?'Chamado RE':'Chamado GTD'} ${c.pom||''}`.trim()+(N>1?` · dia ${j+1} de ${N}`:''),quem:gTecN(c.tec)||'',it:g[d]}))}
+async function rcMsgCarregar(c){const M=RC.M[c.id]=RC.M[c.id]||{};if(M.bus||M.L)return;M.bus=true;
+  try{const r=await sb.from('ag_mensagens').select('*').eq('chamado',c.id).order('em');if(r.error)throw r.error;M.L=r.data||[];M.err=''}catch(e){M.L=[];M.err=String(e.message||e)}
+  M.bus=false}
+function rcNums(c){const mt=gMttr(c),sla=gSla(c),M=RC.M[c.id],nR=rgVe()?rgDe(c.id).length:0;
+  return [['Situação',rcSit(c)[0]],[mt.l||'MTTR',String(mt.v||'—')],['SLA',sla?sla.t:'—'],['Mensagens',M&&M.L?String(M.L.length):'—'],['Relatos da gestão',String(nR)]]}
+
+/* ---------- tela ---------- */
+function rcHistHtml(c){const F=RC.f||'tudo',B=rcBlocos(c,F),sit=rcSit(c),M=RC.M[c.id]||{};
+  const fotos=L=>(L||[]).length?`<div class="h19ft">${L.map((f,j)=>`<button class="btn sm" data-act="relVer" data-p="${esc(f)}">Foto${L.length>1?' '+(j+1):''}</button>`).join('')}</div>`:'';
+  const li=i=>i.k==='m'?h19MsgLi(i):`<li class="h19k${i.k}"><time>${h19hm(i.t)}</time><span class="ln"></span><div class="tx"><b>${esc(i.ti)}</b>${i.tx?`<span class="${i.k==='n'?'q d':i.k==='g'?'':'q'}">${esc(i.tx)}</span>`:''}${i.ex.por?`<small>Por ${esc(i.ex.por)}</small>`:''}${fotos(i.ex.fotos)}${(i.ex.bt||[]).length?`<div class="h19ft">${i.ex.bt.map(([t,act,v])=>`<button class="btn sm" data-act="${act}" ${act==='relVer'?`data-p="${esc(v)}"`:`data-id="${esc(v)}"`}>${t}</button>`).join('')}</div>`:''}</div></li>`;
+  const blocos=B.map(b=>`<div class="h19b"><div class="h19bh"><b>${dBR(b.d)} · ${esc(b.ti)}</b><small>${esc(b.quem)}</small></div><ol class="h19tl">${b.it.map(li).join('')}</ol></div>`).join('');
+  const nG=rgVe()?rgDe(c.id).length:0;
+  return `<div class="rch"><div class="h19hd"><div><small class="muted rcarea">Histórico do chamado · ${rcArea(c)}</small><h3>${esc(c.cliente||'Cliente')}${c.etiqueta?' · '+esc(c.etiqueta):''}</h3>
+     <p class="muted">${esc([c.pom&&(reDe(c)?'RE ':'O&M ')+c.pom,c.pnoc&&'NOC '+c.pnoc,c.cidade,c.categoria,c.prioridade].filter(Boolean).join(' · '))}</p></div><span class="h19tag ${sit[1]==='ok'?'ok':''} rcsit ${sit[1]}">${sit[0]}</span></div>
+   <div class="h19f">${rcNums(c).map(([l,v])=>`<div><span>${l}</span><b>${esc(v)}</b></div>`).join('')}</div>
+   <div class="h19bar"><div class="h19seg" role="group" aria-label="Mostrar">${[['tudo','Tudo'],['a','Atendimento'],['m','Conversas'+(M.L&&M.L.length?' ('+M.L.length+')':'')]].concat(rgVe()?[['g','Relatos da gestão'+(nG?' ('+nG+')':'')]]:[]).map(([k,t])=>`<button data-act="rcF" data-id="${c.id}" data-v="${k}" aria-pressed="${F===k}">${t}</button>`).join('')}</div>
+    <button class="btn sm primary" data-act="rcPdf" data-id="${c.id}">Baixar PDF</button></div>
+   ${M.bus?'<p class="muted h19mload">Carregando as conversas do chat…</p>':M.err?`<p class="muted h19mload">Não foi possível carregar as conversas: ${esc(M.err)}</p>`:''}
+   <p class="muted" style="font-size:13px;margin:0">Do mais antigo para o mais recente ↓</p>
+   ${blocos||'<p class="muted">Nada neste filtro.</p>'}
+   <div class="actions"><button class="btn" data-act="close">Fechar</button></div></div>`}
+async function rcHistAbre(c){openModal(rcHistHtml(c),'wide');const fz=()=>{if($('modal').classList.contains('open')&&document.querySelector('#modal .rch'))$('modal').querySelector('.sheetm').innerHTML=rcHistHtml(c)};
+  const P=[];if(!RC.M[c.id]||!RC.M[c.id].L)P.push(rcMsgCarregar(c));if(!RG.ok&&rgVe())P.push(rgCarregar());if(P.length){fz();await Promise.all(P);fz()}}
+
+/* ---------- PDF (mesmo layout do Histórico do cliente) ---------- */
+async function rcGerar(c){const{jsPDF}=window.jspdf,doc=new jsPDF({orientation:'p',unit:'mm',format:'a4',compress:true}),m=14,W=210,H=297,VERDE=[140,191,63],LAB=[244,249,236],LINE=[212,221,216];
+  const F=RC.f||'tudo',sit=rcSit(c);
+  const junta=L=>{const o=[];L.forEach(i=>{const mm=i.k==='m'&&i.ex&&i.ex.msg,sf=mm&&!String(mm.texto||'').trim()&&hpFotosDe(i).length&&!(mm.anexo&&mm.anexo.tipo==='loc');const u=o[o.length-1];
+    if(sf&&u&&u.fotosX&&u.ex.msg.autor===mm.autor&&i.t-u.tFim<=15*60000){u.fotosX=u.fotosX.concat(hpFotosDe(i));u.tFim=i.t;return}
+    o.push(sf?Object.assign({},i,{fotosX:hpFotosDe(i).slice(),tFim:i.t}):i)});return o};
+  const B=rcBlocos(c,F).map(b=>Object.assign({},b,{it:junta(b.it)})).filter(b=>b.it.length);
+  const paths=[...new Set(B.flatMap(b=>b.it.flatMap(hpFotosDe)))],IMG={};for(let k=0;k<paths.length;k+=6){await Promise.all(paths.slice(k,k+6).map(async pt=>{IMG[pt]=await hpImg(pt)}))}
+  let y=16;const cabe=h=>{if(y+h>H-16){doc.addPage();y=16;return false}return true};
+  doc.setFont('helvetica','bold');doc.setFontSize(16);doc.setTextColor(40);doc.text('Histórico do chamado',m,y);
+  doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(120);doc.text(hpTx(`${rcArea(c)} · gerado em ${new Date().toLocaleString('pt-BR')}`),W-m,y,{align:'right'});
+  doc.setDrawColor(...VERDE);doc.setLineWidth(.8);doc.line(m,y+3,W-m,y+3);y+=11;
+  doc.setFont('helvetica','bold');doc.setFontSize(12.5);doc.setTextColor(30);doc.text(doc.splitTextToSize(hpTx(`${c.cliente||'Cliente'}${c.etiqueta?' - '+c.etiqueta:''}`),W-2*m-30),m,y);
+  doc.setFontSize(8);doc.setTextColor(...(sit[1]==='ok'?[61,110,20]:sit[1]==='bad'?[168,53,43]:[150,100,20]));doc.text(sit[0].toUpperCase(),W-m,y,{align:'right'});y+=5.5;
+  doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(100);doc.text(hpTx([c.pom&&(reDe(c)?'RE ':'O&M ')+c.pom,c.pnoc&&'NOC '+c.pnoc,c.cidade,c.categoria,c.prioridade,c.tec&&'Técnico '+gTecN(c.tec)].filter(Boolean).join(' · ')),m,y);y+=6;
+  const K=rcNums(c);K[3]=['Mensagens',String(B.reduce((s,b)=>s+b.it.filter(i=>i.k==='m').length,0))];K[0]=['Fotos',String(paths.length)];
+  const kw=(W-2*m-4*3)/5;K.forEach(([l,v],j)=>{const x=m+j*(kw+3);doc.setFillColor(...LAB);doc.setDrawColor(...LINE);doc.setLineWidth(.2);doc.roundedRect(x,y,kw,14,1.5,1.5,'FD');
+    doc.setFontSize(7.5);doc.setTextColor(110);doc.text(hpTx(l),x+3,y+5);doc.setFont('helvetica','bold');doc.setFontSize(11.5);doc.setTextColor(35);doc.text(doc.splitTextToSize(hpTx(v),kw-5)[0]||'',x+3,y+11.3);doc.setFont('helvetica','normal')});y+=20;
+  if(c.motivo){const ml=doc.setFontSize(9).splitTextToSize(hpTx('Motivo: '+c.motivo),W-2*m);doc.setTextColor(70);doc.text(ml,m,y);y+=ml.length*4+2}
+  if(F!=='tudo'){doc.setFontSize(8.5);doc.setTextColor(120);doc.text(hpTx('Filtro aplicado: '+({a:'Atendimento',m:'Conversas',g:'Relatos da gestão'}[F]||F)),m,y);y+=5}
+  if(!B.length){doc.setFontSize(10);doc.setTextColor(120);doc.text('Nada para mostrar neste filtro.',m,y+4)}
+  const xT=m+3,xE=m+19,wE=W-m-3-xE,fw=(wE-2*3)/3,fh=fw*0.75;
+  const cab=(b,cont)=>{doc.setFillColor(...LAB);doc.setDrawColor(...LINE);doc.setLineWidth(.2);doc.rect(m,y,W-2*m,8,'FD');doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(35);
+    doc.text(hpTx(`${dBR(b.d)} · ${b.ti}${cont?' (continuação)':''}`),m+3,y+5.4);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(110);doc.text(hpTx(b.quem||''),W-m-3,y+5.4,{align:'right'});y+=11};
+  B.forEach(b=>{cabe(30);cab(b);
+    b.it.forEach(i=>{const L=hpLinhas(i),fs=hpFotosDe(i).filter(pt=>IMG[pt]),tl=doc.setFont('helvetica','bold').setFontSize(9.5).splitTextToSize(hpTx(L.t),wE),dl=L.d?doc.setFont('helvetica','normal').setFontSize(8.8).splitTextToSize(hpTx(L.d),wE):[];
+      const hTxt=tl.length*4.3+dl.length*3.9,hF=fs.length?Math.ceil(fs.length/3)*(fh+3):0;
+      if(!cabe(Math.min(hTxt+hF+3,H-40)))cab(b,true);
+      const cor=i.k==='c'?[61,139,20]:i.k==='n'?[168,53,43]:i.k==='r'?[154,100,20]:i.k==='m'?[110,80,160]:i.k==='g'?[109,40,217]:[110,120,115];
+      doc.setFont('helvetica','normal');doc.setFontSize(8.3);doc.setTextColor(110);doc.text(hpTx(h19hm(i.t)),xT,y+3.2,{maxWidth:15});
+      doc.setFillColor(...cor);doc.circle(xE-2.6,y+2.2,0.9,'F');
+      doc.setFont('helvetica','bold');doc.setFontSize(L.msg?8.6:9.5);doc.setTextColor(...(L.msg?[90,80,120]:i.k==='g'?[109,40,217]:[35,35,35]));
+      /* texto longo (RFO, relato): quebra entre páginas */
+      doc.text(tl,xE,y+3.2);y+=tl.length*(L.msg?4:4.3);
+      if(dl.length){doc.setFont('helvetica','normal');doc.setFontSize(8.8);doc.setTextColor(70);for(let k=0;k<dl.length;){const cab2=Math.max(1,Math.floor((H-16-y-3)/3.9));if(cab2<2&&k<dl.length){doc.addPage();y=16;cab(b,true);doc.setFont('helvetica','normal');doc.setFontSize(8.8);doc.setTextColor(70);continue}
+        const pd=dl.slice(k,k+cab2);doc.text(pd,xE,y+3);y+=pd.length*3.9;k+=pd.length;if(k<dl.length){doc.addPage();y=16;cab(b,true);doc.setFont('helvetica','normal');doc.setFontSize(8.8);doc.setTextColor(70)}}}
+      if(fs.length){y+=1.5;fs.forEach((pt,j)=>{const cc=j%3;if(cc===0&&j>0)y+=fh+3;if(cc===0&&!cabe(fh+3))cab(b,true);const im=IMG[pt],r=Math.min(fw/im.w,fh/im.h),w=im.w*r,h=im.h*r,x=xE+cc*(fw+3);
+        doc.setDrawColor(...LINE);doc.setLineWidth(.2);doc.rect(x,y,fw,fh);try{doc.addImage(im.d,'JPEG',x+(fw-w)/2,y+(fh-h)/2,w,h)}catch(er){}});y+=fh+1.5}
+      y+=3});
+    y+=4});
+  const n=doc.getNumberOfPages();for(let k=1;k<=n;k++){doc.setPage(k);doc.setDrawColor(...LINE);doc.setLineWidth(.2);doc.line(m,H-11,W-m,H-11);doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(130);
+    doc.text(hpTx(`Net Turbo Telecom · Histórico do chamado ${c.pom||''}${c.etiqueta?' · etiqueta '+c.etiqueta:''}`),m,H-7);doc.text(`Página ${k} de ${n}`,W-m,H-7,{align:'right'})}
+  return doc.output('blob')}
+
+/* ---------- relato da gestão no chamado ---------- */
+function rcSecao(c){if(!rgVe())return '';const L=rgDe(c.id);
+  return `<section class="panel rgsec rcsec"><div class="rgh"><h3 class="lsub" style="margin:0">Relatos da gestão</h3>${rgPodeEscrever()?`<button class="btn sm" data-act="rcNovo" data-id="${c.id}">+ Relato da gestão</button>`:''}</div>
+   <p class="muted" style="font-size:12.5px;margin:2px 0 6px">O que a gestão sabe do chamado e não está no chat nem no RFO. Entra no histórico do chamado; o técnico não vê.</p>
+   ${L.length?L.map(r=>`<div class="rgit"><div class="rgmeta"><b>${esc(r.autor_nome||'—')}</b>${r.papel?` · ${esc(RG_PAPEL[r.papel]||r.papel)}`:''} · ${rgDH(r.criado_em)}${r.editado_em?` · editado ${rgDH(r.editado_em)}`:''}
+       ${rgMeu(r)||rgPodeDel(r)?`<span class="rgac">${rgMeu(r)?`<button class="btn sm" data-act="rcEd" data-r="${r.id}">Editar</button>`:''}${rgPodeDel(r)?`<button class="btn sm klrem" data-act="rcDel" data-r="${r.id}">Excluir</button>`:''}</span>`:''}</div>
+       <p class="rgtx">${esc(r.texto)}</p>${(r.fotos||[]).length?`<div class="h19ft">${r.fotos.map((f,j)=>`<button class="btn sm" data-act="relVer" data-p="${esc(f)}">Foto${r.fotos.length>1?' '+(j+1):''}</button>`).join('')}</div>`:''}</div>`).join('')
+     :'<p class="muted" style="font-size:13px;margin:0">Nenhum relato ainda.</p>'}</section>`}
+{const _d=gDetalhe;gDetalhe=function(c){const h=_d.apply(this,arguments);try{if(rcEhGestao()&&!RG.ok&&rgVe()&&!RG.carregando)rgCarregar().then(()=>{if(RG.L.some(r=>r.ag===c.id)&&ui.gSel===c.id)render()})}catch(e){}return h}}
+/* depois do render (o detalhe é rearrumado na tela): botão no topo, ao lado dos chats, e o quadro na coluna da linha do tempo */
+function rcPos(){try{if(!ui.gSel||!rcEhGestao())return;const m=document.querySelector('main'),dt=m&&m.querySelector('.gdet');if(!dt)return;const c=rcAch(ui.gSel);if(!c)return;
+  const ac=dt.querySelector('.gdhac')||dt.querySelector('.ah .tools');
+  if(ac&&!ac.querySelector('[data-act=rcHist]'))ac.insertAdjacentHTML('beforeend',`<button class="btn sm" data-act="rcHist" data-id="${c.id}">Histórico do chamado</button>`);
+  const s=rcSecao(c);if(!s||dt.querySelector('.rcsec'))return;
+  const tl=[...dt.querySelectorAll('section.panel')].find(x=>/Linha do tempo/.test((x.querySelector('h3')||{}).textContent||''));
+  if(tl)tl.insertAdjacentHTML('afterend',s);else{const st=dt.querySelectorAll(':scope > .stack');(st[1]||st[0]||dt).insertAdjacentHTML('beforeend',s)}}catch(e){console.warn('rc pos',e)}}
+{const _r=render;render=function(){const r=_r.apply(this,arguments);if(r&&typeof r.then==='function')return r.then(v=>{rcPos();return v});rcPos();return r}}
+
+function rcForm(c,r){RG.fotos=(r&&r.fotos||[]).map(p=>({p}));RG.ed=r||null;RG.ag=c.id;
+  openModal(`<h3>${r?'Editar relato da gestão':'Relato da gestão'}</h3><p class="muted">${rcArea(c)} · ${reDe(c)?'RE':'O&amp;M'} ${esc(c.pom||'—')} · ${esc(c.cliente||'')}${c.etiqueta?' · '+esc(c.etiqueta):''}</p>
+   <label class="f" style="margin-top:10px"><span>O que aconteceu no chamado *</span><textarea class="inp" id="rgTx" rows="6" placeholder="Ex.: o cliente só liberou o acesso às 14h; a fibra foi rompida por caminhão da prefeitura; combinado com o NOC acompanhar o link até amanhã.">${esc(r?r.texto:'')}</textarea></label>
+   <div class="f" style="margin-top:8px"><span>Fotos (até 6)</span><div id="rgFt" class="rgft"></div><label class="btn sm" style="margin-top:6px">+ Fotos<input type="file" accept="image/*" multiple hidden data-ch="rgFoto"></label></div>
+   <p class="muted" style="font-size:12.5px;margin-top:8px">Fica no histórico do chamado com seu nome e a data. O técnico não vê.</p>
+   <div class="actions"><button class="btn" data-act="close">Voltar</button><button class="btn primary" data-act="rcSalva">Salvar relato</button></div>`);rgFtDesenha()}
+
+Object.assign(ACT,{
+  rcHist:el=>{const c=rcAch(el.dataset.id);if(!c)return;RC.f='tudo';rcHistAbre(c)},
+  rcF:el=>{const c=rcAch(el.dataset.id);if(!c)return;RC.f=el.dataset.v;$('modal').querySelector('.sheetm').innerHTML=rcHistHtml(c)},
+  rcPdf:async el=>{const c=rcAch(el.dataset.id);if(!c)return;if(!window.jspdf){toast('Gerador de PDF não carregou. Recarregue a página.','bad');return}
+    el.disabled=true;const t0=el.textContent;el.textContent='Gerando o PDF…';
+    try{await rcMsgCarregar(c);if(!RG.ok&&rgVe())await rgCarregar();const bl=await rcGerar(c),nome=`historico_chamado_${String(c.pom||c.etiqueta||'chamado').replace(/[^\w.-]+/g,'_')}_${hoje()}.pdf`;
+      if(typeof krBaixar==='function')await krBaixar(nome,bl);else{const a=document.createElement('a'),u=URL.createObjectURL(bl);a.href=u;a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},4000)}toast('PDF do histórico do chamado gerado.')}
+    catch(x){toast('Não foi possível gerar o PDF: '+(x.message||x),'bad')}finally{el.disabled=false;el.textContent=t0}},
+  rcNovo:el=>{if(!rgPodeEscrever()){semPerm();return}const c=rcAch(el.dataset.id);if(c)rcForm(c,null)},
+  rcEd:el=>{const r=RG.L.find(x=>x.id===el.dataset.r);if(!r||!rgMeu(r))return;const c=rcAch(r.ag);if(c)rcForm(c,r)},
+  rcSalva:async el=>{const tx=(($('rgTx')||{}).value||'').trim();if(tx.length<10){toast('Escreva o relato (pelo menos uma frase).','bad');return}
+    const c=rcAch(RG.ag);if(!c)return;el.disabled=true;el.textContent='Salvando…';
+    try{const fotos=[];for(const f of RG.fotos){if(f.p){fotos.push(f.p);continue}const p=`relgest/${c.id}/${Date.now()}-${Math.random().toString(36).slice(2,7)}.jpg`;
+        const up=await sb.storage.from('agenda').upload(p,f.b,{contentType:'image/jpeg',upsert:false});if(up.error)throw up.error;fotos.push(p)}
+      const ant=RG.ed;let r;
+      if(ant)r=await sb.from('ag_relatos_gestao').update({texto:tx,fotos,editado_em:new Date().toISOString()}).eq('id',ant.id).select().single();
+      else r=await sb.from('ag_relatos_gestao').insert({ag:c.id,etiqueta:c.etiqueta||null,texto:tx,fotos,autor:ME.id,autor_nome:meNome(),papel:rgPapel()||'coordenador',criado_em:new Date().toISOString()}).select().single();
+      if(r.error)throw r.error;
+      if(ant){const tirar=(ant.fotos||[]).filter(p=>!fotos.includes(p));Object.assign(ant,r.data);if(tirar.length)try{await sb.storage.from('agenda').remove(tirar)}catch(e){}}else if(r.data&&!RG.L.some(x=>x.id===r.data.id))RG.L.push(r.data);
+      closeModal();toast('Relato salvo no histórico do chamado.');render()}
+    catch(e){el.disabled=false;el.textContent='Salvar relato';toast('Não foi possível salvar: '+(e.message||e),'bad')}},
+  rcDel:async el=>{const r=RG.L.find(x=>x.id===el.dataset.r);if(!r||!rgPodeDel(r))return;
+    const ok=await new Promise(res=>{openModal(`<h3>Excluir relato da gestão?</h3><p>${esc(r.autor_nome||'')} · ${rgDH(r.criado_em)}</p><p class="note" style="margin-top:8px">${esc(r.texto.slice(0,240))}${r.texto.length>240?'…':''}</p><p class="muted" style="margin-top:8px">Sai do chamado e do histórico do chamado.</p>
+      <div class="actions"><button class="btn" id="rgN">Voltar</button><button class="btn danger" id="rgS">Excluir</button></div>`);$('rgN').onclick=()=>res(false);$('rgS').onclick=()=>res(true)});
+    closeModal();if(!ok)return;
+    const d=await sb.from('ag_relatos_gestao').delete().eq('id',r.id);if(d.error){toast('Não foi possível excluir: '+d.error.message,'bad');return}
+    if((r.fotos||[]).length)try{await sb.storage.from('agenda').remove(r.fotos)}catch(e){}
+    RG.L=RG.L.filter(x=>x!==r);toast('Relato excluído.');render()}});
+
+document.head.insertAdjacentHTML('beforeend',`<style>
+.rch .h19hd{align-items:flex-start}.rch .rcarea{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
+.rch .rcsit.warn{background:#fff4dc;color:#8a5a00;border-color:#f1d08a}.rch .rcsit.bad{background:#fde8e6;color:#a8352b;border-color:#f2b8b1}
+.rch .h19f{grid-template-columns:repeat(5,minmax(0,1fr))}@media(max-width:700px){.rch .h19f{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rch .h19bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 6px}.rch .h19f{margin-top:12px}.rch .h19seg{flex-wrap:wrap}
+.h19kg .ln::after{border-color:#6d28d9;background:#6d28d9}.h19kg .tx>b{color:#6d28d9}.h19kg .tx>span{white-space:pre-wrap}
+.h19kr .tx>span.q{white-space:pre-wrap}
+.rcsec .rgit:first-of-type{margin-top:4px}
+</style>`);
+
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
    Tudo o que a ferramenta lê e grava no Supabase passa por aqui (createClient com global.fetch = OFF.fetch).
    - Leitura com internet: vai ao banco e guarda uma cópia no aparelho (IndexedDB "impl_offline": linhas por tabela e a
