@@ -15931,7 +15931,7 @@ function ciaMontar(L,o){o=o||{};const tol=o.tol==null?15:o.tol,fimDia=ciaMin(o.f
   let km=0;seq.forEach((s,k)=>{if(k)km+=rpDist([+seq[k-1].x.lat,+seq[k-1].x.lng],[+s.x.lat,+s.x.lng])});
   return{seq,fora,desl:seq.reduce((s,x)=>s+x.desl,0),conflitos:seq.filter(s=>s.conflito).length,termino:seq.length?seq[seq.length-1].saida:'',km:Math.round(km/100)/10}}
 /* atrasados (passou a data, sem resultado, até 30 dias) em blocos de serviços perto (até 3 km) que cabem num dia */
-const ciaAtras=d=>{d=d||hoje();const lim=addD(d,-30);return ciaL().filter(x=>!ciaFora(x)&&x.data<d&&x.data>=lim)};
+const ciaAtras=d=>{d=d||hoje();const lim=addD(d,-30);return ciaL().filter(x=>!ciaFora(x)&&ciaVenc(x)<d&&ciaVenc(x)>=lim)};
 function ciaBlocos(L,raio,jornada){raio=(raio||3)*1000;jornada=jornada||480;const R=L.slice().sort((a,b)=>String(a.data).localeCompare(String(b.data))),B=[];
   while(R.length){const b=[R.shift()];let tot=ciaDur(b[0]);for(;;){const u=b[b.length-1];let m=-1,dm=1e12;R.forEach((x,k)=>{const d=rpDist([+u.lat,+u.lng],[+x.lat,+x.lng]);if(d<dm){dm=d;m=k}});
       if(m<0||dm>raio)break;const add=ciaDur(R[m])+ciaTempo([+u.lat,+u.lng],[+R[m].lat,+R[m].lng]);if(tot+add>jornada)break;tot+=add;b.push(R.splice(m,1)[0])}
@@ -15995,7 +15995,7 @@ function rpCiaMapaHtml(){const D=ciaD(),T=D.ref,dia=ciaL().filter(x=>x.data===T&
   if(D.selDia!==T){D.sel={};dia.filter(x=>!ciaFora(x)).forEach(x=>D.sel[x.id]=true);D.selDia=T;D.rota=null}
   const rotas=ciaRotasDia(T),perto=atr.filter(x=>dia.some(y=>ciaLoc(y)&&rpDist([+x.lat,+x.lng],[+y.lat,+y.lng])<=3000));
   const nSel=Object.keys(D.sel).filter(id=>D.sel[id]&&rpGet(id)&&!ciaFora(rpGet(id))).length;
-  const card=(x,chk)=>{const f=ciaFora(x);return `<div class="ciacard ${x.data<T&&ciaAberta(x)?'at':''} ${D.foco===x.id?'foco':''}" id="cc-${x.id}"><div class="ciach">${chk?`<input type="checkbox" data-ch="ciaSel" data-id="${x.id}" ${D.sel[x.id]&&!f?'checked':''} ${f?'disabled title="'+esc(f)+'"':''}>`:''}<div><b>${esc(ciaHora(x)||'sem hora')}</b> · <span class="ciadot" style="background:${ciaCor(x)}"></span>${esc(ciaTp(x))} · <span class="mono">${esc(ciaNum(x))}</span>${x.data!==T?` <span class="chip warn">${dBR(x.data).slice(0,5)}</span>`:''}
+  const card=(x,chk)=>{const f=ciaFora(x);return `<div class="ciacard ${ciaVenc(x)<T&&ciaAberta(x)?'at':''} ${D.foco===x.id?'foco':''}" id="cc-${x.id}"><div class="ciach">${chk?`<input type="checkbox" data-ch="ciaSel" data-id="${x.id}" ${D.sel[x.id]&&!f?'checked':''} ${f?'disabled title="'+esc(f)+'"':''}>`:''}<div><b>${esc(ciaHora(x)||'sem hora')}</b> · <span class="ciadot" style="background:${ciaCor(x)}"></span>${esc(ciaTp(x))} · <span class="mono">${esc(ciaNum(x))}</span>${x.data!==T?` <span class="chip warn">${dBR(x.data).slice(0,5)}</span>`:''}${typeof ciaPrzChip==='function'?ciaPrzChip(x,T):''}
       <div class="muted">${esc(x.cidade||'')}${x.end?' · '+esc(x.end):''}</div><div class="ciast">${ciaStChip(x)}${ciaEq(x)?` <span class="muted">· ${esc(ciaEq(x))}</span>`:''}</div></div></div><div class="ciaac">${ciaAcoes(x)}</div></div>`};
   const lado=D.lado==='atr'?ciaLadoAtr(atr):D.lado==='rotas'?ciaLadoRotas(T,rotas):`<div class="ciabar"><button class="btn sm" data-act="ciaMarca" data-v="1">Marcar todos</button><button class="btn sm" data-act="ciaMarca" data-v="0">Desmarcar</button><button class="btn sm" data-act="ciaBaixaDia">Baixar lista do dia</button></div>
     ${perto.length?`<div class="rpbox info ciaav"><span>${perto.length} atrasado(s) a até 3 km dos serviços do dia.</span><button class="btn sm" data-act="ciaLado" data-v="atr">Ver na lista de atrasados</button></div>`:''}
@@ -16008,7 +16008,7 @@ function rpCiaMapaHtml(){const D=ciaD(),T=D.ref,dia=ciaL().filter(x=>x.data===T&
      <div class="cialbody">${lado}</div>${D.lado!=='rotas'&&rpPl()?`<div class="ciafoot"><span>${nSel} marcado(s) para a rota</span><button class="btn primary" data-act="ciaMontar" ${nSel?'':'disabled'}>Montar rota</button></div>`:''}</section></div>`}
 function ciaLadoAtr(atr){const D=ciaD(),B=ciaBlocos(atr);if(!B.length)return '<p class="muted pad">Nenhum atrasado com localização nos últimos 30 dias.</p>';
   return `<p class="muted">Atrasados dos últimos 30 dias em blocos de serviços próximos (até 3 km) que cabem num dia. Marque o bloco para montar a rota de ${dBR(D.ref)}.</p>${B.map((b,i)=>`<div class="ciablk"><div class="secth"><b>Bloco ${i+1} · ${b.L.length} serviço(s) · ~${Math.round(b.min/60*10)/10} h</b><button class="btn sm" data-act="ciaMarcaBloco" data-ids="${b.L.map(x=>x.id).join(',')}">Marcar o bloco</button></div>
-    ${b.L.map(x=>`<div class="ciacard at ${D.foco===x.id?'foco':''}" id="cc-${x.id}"><div class="ciach"><input type="checkbox" data-ch="ciaSel" data-id="${x.id}" ${D.sel[x.id]?'checked':''}><div><b>${dBR(x.data).slice(0,5)} ${esc(ciaHora(x))}</b> · ${esc(ciaTp(x))} · <span class="mono">${esc(ciaNum(x))}</span><div class="muted">${esc(x.cidade)}${x.end?' · '+esc(x.end):''}</div></div></div><div class="ciaac">${ciaAcoes(x)}</div></div>`).join('')}</div>`).join('')}`}
+    ${b.L.map(x=>`<div class="ciacard at ${D.foco===x.id?'foco':''}" id="cc-${x.id}"><div class="ciach"><input type="checkbox" data-ch="ciaSel" data-id="${x.id}" ${D.sel[x.id]?'checked':''}><div><b>${dBR(x.data).slice(0,5)} ${esc(ciaHora(x))}</b> · ${esc(ciaTp(x))} · <span class="mono">${esc(ciaNum(x))}</span>${typeof ciaPrzChip==='function'?ciaPrzChip(x,hoje()):''}<div class="muted">${esc(x.cidade)}${x.end?' · '+esc(x.end):''}</div></div></div><div class="ciaac">${ciaAcoes(x)}</div></div>`).join('')}</div>`).join('')}`}
 const ciaRotasDia=d=>{const M={};ciaL().filter(x=>x.rota&&x.rota.dia===d&&x.tec).forEach(x=>{(M[x.rota.id]=M[x.rota.id]||{id:x.rota.id,nome:x.rota.nome,tec:x.tec,L:[]}).L.push(x)});return Object.values(M).map(r=>(r.L.sort((a,b)=>a.rota.ordem-b.rota.ordem),r))};
 function ciaLadoRotas(d,rotas){const D=ciaD(),R=D.rota;let h='';
   if(R){h+=`<div class="ciarota"><h3>Rota montada · ${R.seq.length} parada(s)</h3><p class="muted">${R.km} km · ${R.desl} min de deslocamento · término ${R.termino||'—'}${R.conflitos?` · <b class="bad">${R.conflitos} conflito(s)</b>`:''}. Tempo no local: 60 min (troca de poste) ou 90 min (limpeza, reordenamento, regularização); tolerância de 15 min no horário da companhia.</p>
@@ -16026,7 +16026,7 @@ async function ciaGeoDesenha(o){const D=ciaD();if(!D.geo||!rpGeoArqs().length){o
   const LL=window.L,R=LL.canvas({padding:.5,pane:'ciaGeo'});N.L.forEach(l=>LL.polyline(l.c.map(p=>[p[0],p[1]]),{color:'#6d28d9',weight:2,opacity:.75,renderer:R,interactive:false,pane:'ciaGeo'}).addTo(o.geo))}
 function rpCiaDesenha(o){const LL=window.L,D=ciaD(),T=D.ref,L=ciaMapaL(),R=D.rota,B=[];o.redraw=true;o.ly.clearLayers();o.redraw=false;o.mk={};ciaGeoDesenha(o);
   const ord={};if(R)R.seq.forEach(s=>ord[s.x.id]=s.ordem);ciaRotasDia(T).forEach(r=>r.L.forEach(x=>{if(!(x.id in ord))ord[x.id]=x.rota.ordem}));
-  L.filter(ciaLoc).forEach(x=>{const s=ciaSit(x),res=!!ciaRes(x),at=x.data<T&&ciaAberta(x),c=s==='canc'?'#cbd5e1':ciaCor(x),ll=[+x.lat,+x.lng];B.push(ll);
+  L.filter(ciaLoc).forEach(x=>{const s=ciaSit(x),res=!!ciaRes(x),at=ciaVenc(x)<T&&ciaAberta(x),c=s==='canc'?'#cbd5e1':ciaCor(x),ll=[+x.lat,+x.lng];B.push(ll);
     if(!o.rPts)o.rPts=LL.canvas({padding:.5,pane:'ciaPts',tolerance:6});let m;if(ord[x.id])m=LL.marker(ll,{pane:'ciaPts',icon:LL.divIcon({className:'ciapin',html:`<span style="background:${c}">${ord[x.id]}</span>`,iconSize:[24,24],iconAnchor:[12,12]})});
     else m=LL.circleMarker(ll,{pane:'ciaPts',renderer:o.rPts,radius:9,color:at?'#c2410c':res?c:'#fff',weight:at?3:2,fillColor:res?'#fff':c,fillOpacity:1});
     m.addTo(o.ly);m.bindTooltip(`${esc(ciaHora(x)||dBR(x.data).slice(0,5))} · ${esc(ciaTp(x))} · ${esc(ciaNum(x))}`);
@@ -16045,7 +16045,7 @@ function ciaPopVarios(o,x){if(o.solo===x.id){o.solo=null;return ciaPop(x)}const 
   if(!V.length)return ciaPop(x);const L=[x].concat(V).sort(ciaOrd);
   return `<div class="ciapop"><b>${L.length} notificações neste ponto</b><small class="muted">Aproxime o mapa ou toque em uma para ver os detalhes.</small><div class="ciapl">${L.map(y=>`<button class="ciapli" data-act="ciaPopVer" data-id="${y.id}"><span class="ciadot" style="background:${ciaCor(y)}"></span><span><b>${esc(ciaTp(y))} · ${esc(ciaNum(y))}</b><small>${dBR(y.data).slice(0,5)} ${esc(ciaHora(y))} · ${esc(y.cidade)}${y.end?' · '+esc(y.end):''}</small></span></button>`).join('')}</div></div>`}
 function ciaFoca(id){const D=ciaD(),x=rpGet(id);if(!x)return;D.foco=id;let el=$('cc-'+id);
-  if(!el){const atr=x.data<D.ref&&ciaAberta(x),lado=x.data===D.ref?'dia':atr&&!ciaFora(x)?'atr':null;if(lado&&D.lado!==lado){D.lado=lado;render();el=$('cc-'+id)}}
+  if(!el){const atr=ciaVenc(x)<D.ref&&ciaAberta(x),lado=x.data===D.ref?'dia':atr&&!ciaFora(x)?'atr':null;if(lado&&D.lado!==lado){D.lado=lado;render();el=$('cc-'+id)}}
   document.querySelectorAll('.ciacard.foco').forEach(e=>e.classList.remove('foco'));if(el){el.classList.add('foco');const sc=el.closest('.cialbody');if(sc)sc.scrollTop=el.offsetTop-sc.offsetTop-8}}
 /* ---- Painel do mês ---- */
 function ciaPainelDados(m){const L=ciaL().filter(x=>(x.data||'').slice(0,7)===m),p={L,rec:L.length,un:new Set(L.map(x=>normK(ciaNum(x))==='s/n'?x.id:normK(ciaNum(x)))).size,com:0,sem:0,res:{prev:0,imp:0,acomp:0},st:{},tp:{},eq:{},cid:{},desp:0,mass:0};
@@ -27080,6 +27080,36 @@ const RKP_SEC={rkp_prev:'prev',rkp_ret:'ret',rkp_cia:'cia'},RKP_NM={prev:'Preven
 {const _p=rePrevPainel;rePrevPainel=function(){return String(_p.apply(this,arguments)).replace(/<div class="views rkpseg"[\s\S]*?<\/div>/,'')}}
 /* os links do quadro "Programadas no período" levam para o item do menu */
 ACT.rkpSeg=el=>{const v=el.dataset.v;ui.gSec=v==='cons'?'prev':'rkp_'+v;ui.rkSeg=v;render();window.scrollTo(0,0)};
+
+/* ---------- 08/12: Companhia elétrica · Irregularidade com prazo de 10 dias ----------
+   Toda notificação do tipo Irregularidade tem prazo = data + 10 dias. No formulário o prazo é preenchido sozinho
+   (e acompanha a mudança da data ou do tipo) e fica travado; ao salvar e ao carregar, o prazo é recalculado, então
+   vale também para as notificações já cadastradas e para as que vêm da planilha. Os outros tipos continuam com o
+   prazo digitado (ou da planilha), como antes. */
+const CIA_IRR_D=10;
+const ciaIrr=t=>/irregular/i.test(normK(String(t||'')));
+const ciaIrrPrazo=d=>d&&/^\d{4}-\d{2}-\d{2}/.test(d)?addD(String(d).slice(0,10),CIA_IRR_D):'';
+function ciaIrrFix(x){if(!x||x.tipo!=='cia'||!ciaIrr(ciaTp(x)))return false;const p=ciaIrrPrazo(x.data);if(!p)return false;const c=ciaC(x);if(c.prazo===p)return false;c.prazo=p;return true}
+{const _c=rpCarregar;rpCarregar=async function(){const o=await _c.apply(this,arguments);try{(RP.rows||[]).forEach(ciaIrrFix)}catch(e){}return o}}
+{const _s=rpSalvar;rpSalvar=function(x){try{ciaIrrFix(x)}catch(e){}return _s.apply(this,arguments)}}
+{const _f=ciaForm;ciaForm=function(x,o){let h=_f.apply(this,arguments);try{const T=x?ciaTp(x):'Troca de poste';if(!ciaIrr(T))return h;const d=x?x.data:(o&&o.data)||ciaD().ref;
+  h=h.replace(/<input type="date" class="inp" id="ciPrazo" value="[^"]*">/,`<input type="date" class="inp" id="ciPrazo" value="${ciaIrrPrazo(d)}" readonly title="Irregularidade: data + ${CIA_IRR_D} dias">`).replace('<span>Prazo</span>',`<span>Prazo <small class="muted">· data + ${CIA_IRR_D} dias</small></span>`)}catch(e){}return h}}
+/* no formulário aberto: trocou o tipo ou a data, o prazo acompanha */
+function ciaIrrForm(){const tp=$('ciTp'),dt=$('ciData'),pz=$('ciPrazo');if(!tp||!dt||!pz)return;const lb=pz.closest('label'),sp=lb&&lb.querySelector('span');
+  if(ciaIrr(tp.value)){pz.value=ciaIrrPrazo(dt.value);pz.readOnly=true;pz.title=`Irregularidade: data + ${CIA_IRR_D} dias`;if(sp)sp.innerHTML=`Prazo <small class="muted">· data + ${CIA_IRR_D} dias</small>`}
+  else if(pz.readOnly){pz.readOnly=false;pz.title='';if(sp)sp.textContent='Prazo'}}
+['change','input'].forEach(ev=>document.addEventListener(ev,e=>{const id=e.target&&e.target.id;if(id==='ciTp'||id==='ciData')ciaIrrForm()}));
+document.head.insertAdjacentHTML('beforeend','<style>#ciPrazo[readonly]{background:var(--bg);color:var(--muted)}</style>');
+/* Atrasado pelo prazo: notificação com prazo preenchido só conta como atrasada depois do prazo; sem prazo, continua
+   pela data. Vale para a lista "Atrasados" (últimos 30 dias), o destaque do card e do mapa, os indicadores da
+   Visão geral e as programadas (o prazo entra como "até" da atividade, sem gravar nada a mais no banco). */
+const ciaVenc=x=>(x&&x.cia&&x.cia.prazo)||(x&&x.data)||'';
+function ciaPrzChip(x,T){try{const p=x&&x.cia&&x.cia.prazo;if(!p||!ciaAberta(x)||p===x.data)return '';const d=dBR(p).slice(0,5);
+  return p<T?` <span class="chip bad">prazo ${d} vencido</span>`:` <span class="chip ok">no prazo · vence ${d}</span>`}catch(e){return ''}}
+function ciaLimDef(x){if(!x||x.tipo!=='cia')return;const o=Object.getOwnPropertyDescriptor(x,'lim');if(o&&!o.get)return;if(o)return;
+  Object.defineProperty(x,'lim',{get(){return (x.cia&&x.cia.prazo)||undefined},set(){},configurable:true,enumerable:false})}
+{const _c=rpCarregar;rpCarregar=async function(){const o=await _c.apply(this,arguments);try{(RP.rows||[]).forEach(ciaLimDef)}catch(e){}return o}}
+{const _s=rpSalvar;rpSalvar=function(x){try{ciaLimDef(x)}catch(e){}return _s.apply(this,arguments)}}
 
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
    Tudo o que a ferramenta lê e grava no Supabase passa por aqui (createClient com global.fetch = OFF.fetch).
