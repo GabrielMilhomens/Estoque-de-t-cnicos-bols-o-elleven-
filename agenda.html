@@ -27360,6 +27360,89 @@ async function msgContar(desde,q){
     else return r}
   return q(G.vista?'id,chamado,agendamento,re_prog,papel,vista_em':'id,chamado,agendamento')}
 
+/* ---------- 09/12: Recuperar atividade executada que foi cancelada como "não iniciada" ----------
+   Entre 08 e 09/12 o banco ficou sobrecarregado (contagem de mensagens do chat, ajuste 112) e cancelou gravações
+   do técnico por tempo esgotado: ele iniciava e concluía, mas a atividade ficava "agendada" e a rotina da virada
+   do dia cancelava como não iniciada. A gestão recupera a atividade com os horários reais:
+   - quadro "Canceladas como não iniciadas, com sinal de execução" (últimos 10 dias: LPU, mensagens no chat);
+   - botão "Recuperar (foi executada)" no quadro de não iniciadas e no detalhe da atividade cancelada;
+   - a tela mostra as evidências do servidor (arquivos da atividade e mensagens, com horário) e já sugere os
+     horários; a gestão confere, marca as fases finalizadas e escreve o motivo.
+   A atividade volta para a situação certa (relatórios, LPU ou concluída), sai das não iniciadas e o histórico
+   do cliente mostra "Recuperada pela gestão", com quem fez, quando e o motivo. */
+const RCP_DIAS=10;
+const rcpPode=()=>typeof canReag==='function'&&canReag();
+const rcpCand=a=>!!a&&a.status==='cancelada'&&!!a.naoIni&&!a.naoIni.cont;
+const rcpLpu=a=>S.lpus.filter(l=>l.ag===a.id&&l.status!=='reprovada');
+const rcpNMsg=a=>(typeof G!=='undefined'&&G.nMsg&&G.nMsg['a:'+a.id])||0;
+const rcpHM=t=>t?new Date(t).toTimeString().slice(0,5):'';
+function rcpLista(){const lim=new Date(Date.now()-RCP_DIAS*864e5).toISOString().slice(0,10);
+  return S.ags.filter(a=>rcpCand(a)&&a.naoIni.dia>=lim&&(rcpLpu(a).length||rcpNMsg(a)>0)).sort((p,q)=>p.naoIni.dia<q.naoIni.dia?1:-1)}
+function rcpBox(){if(!rcpPode())return '';const L=rcpLista();if(!L.length)return '';
+  const it=a=>{const cli=cliN(a.etiqueta)||'',sin=[rcpLpu(a).length?'LPU enviada':'',rcpNMsg(a)?rcpNMsg(a)+' mensagens no chat':''].filter(Boolean);
+    return `<div class="rgi niit"><button class="rgt" data-act="agOpen" data-id="${a.id}"><b>${esc(cli||a.etiqueta)}</b><small>${esc(a.etiqueta)} · ${esc(fasesN(a))} · ${esc(typeof r19Nome==='function'?r19Nome(a):tecN(a.tec))} · cancelada em ${dBR(a.naoIni.dia)}${a.naoIni.just?' · motivo: '+esc(a.naoIni.just.motivo):''}</small></button>
+      <span class="chip info">${esc(sin.join(' · '))}</span><button class="btn sm primary" data-act="rcpAbre" data-id="${a.id}">Recuperar</button></div>`};
+  return `<div class="rgbox nibox rcpbox"><div class="rgh">${L.length} ${L.length>1?'atividades canceladas':'atividade cancelada'} como não iniciada, com sinal de execução</div>
+    <p class="nitx">O técnico pode ter executado e o registro não ter chegado ao servidor. Abra, confira as evidências e recupere com os horários reais.</p>${L.map(it).join('')}</div>`}
+{const _r=reagBox;reagBox=function(){return rcpBox()+_r.apply(this,arguments)}}
+/* botão no quadro de não iniciadas */
+{const _n=niBox;niBox=function(){let h=_n.apply(this,arguments);if(!h||!rcpPode())return h;
+  return h.replace(/<button class="btn sm primary" data-act="niExpl" data-id="([^"]+)">Explicar o motivo<\/button>/g,(m,id)=>{const a=getAg(id);return rcpCand(a)?`<button class="btn sm" data-act="rcpAbre" data-id="${id}">Recuperar (foi executada)</button>`+m:m})}}
+/* botão no detalhe da atividade */
+{const _o=ACT.agOpen;ACT.agOpen=function(el){const r=_o.apply(this,arguments);try{const a=getAg(el&&el.dataset&&el.dataset.id);if(rcpCand(a)&&rcpPode()){const m=document.querySelector('#modal .actions');
+    if(m&&!m.querySelector('[data-act=rcpAbre]'))m.insertAdjacentHTML('afterbegin',`<button class="btn primary" data-act="rcpAbre" data-id="${a.id}">Recuperar (foi executada)</button>`)}}catch(e){}return r}}
+
+async function rcpEvid(a){const E={arq:[],msg:[],err:''};
+  try{const st=sb.storage.from('agenda'),base='relatorios/'+a.id,r=await st.list(base,{limit:200});if(r.error)throw r.error;
+    for(const x of r.data||[]){if(x.id){E.arq.push({n:x.name,t:Date.parse(x.created_at||x.updated_at||'')||null});continue}
+      const s=await st.list(base+'/'+x.name,{limit:200});(s.data||[]).forEach(y=>{if(y.id)E.arq.push({n:x.name+'/'+y.name,t:Date.parse(y.created_at||y.updated_at||'')||null});else E.arq.push({n:x.name+'/'+y.name+'/…',t:null})})}}
+  catch(e){E.err='arquivos: '+(e.message||e)}
+  try{const m=await sb.from('ag_mensagens').select('autor,autor_nome,papel,texto,foto,em').eq('agendamento',a.id).order('em');if(m.error)throw m.error;E.msg=m.data||[]}
+  catch(e){E.err=(E.err?E.err+' · ':'')+'mensagens: '+(e.message||e)}
+  const dia=a.naoIni.dia,noDia=t=>t&&new Date(t).toISOString().slice(0,10)>=dia,ts0=[].concat(E.arq.map(x=>x.t),E.msg.filter(m=>m.papel==='Técnico'||m.autor===a.tec).map(m=>Date.parse(m.em))).filter(noDia).sort((x,y)=>x-y);
+  E.ini=ts0[0]||null;E.fim=ts0[ts0.length-1]||null;return E}
+function rcpHtml(a,E){const cli=cliN(a.etiqueta)||'',hj=E?'':'<p class="muted">Buscando as evidências no servidor…</p>',d=a.naoIni.dia,L=rcpLpu(a);
+  const ev=E?`<div class="rcpev"><b>Evidências no servidor</b>
+      <ul>${E.arq.filter(x=>x.t).sort((p,q)=>p.t-q.t).map(x=>`<li><time>${dBR(new Date(x.t).toISOString().slice(0,10)).slice(0,5)} ${rcpHM(x.t)}</time> arquivo: ${esc(x.n.replace(/^\d{10,}-/,''))}</li>`).join('')}
+        ${E.msg.map(m=>`<li><time>${dBR(String(m.em).slice(0,10)).slice(0,5)} ${rcpHM(Date.parse(m.em))}</time> ${esc(m.autor_nome||'Aviso')}${m.papel?' ('+esc(m.papel)+')':''}: ${esc(String(m.texto||(m.foto?'[foto]':'')).slice(0,90))}</li>`).join('')}
+        ${L.map(l=>`<li>LPU ${esc(l.status||'')}${l.total?' · R$ '+(+l.total).toFixed(2).replace('.',','):''}</li>`).join('')}</ul>
+      ${!E.arq.length&&!E.msg.length&&!L.length?'<p class="muted" style="margin:4px 0 0">Nenhum arquivo, mensagem ou LPU desta atividade no servidor. Recupere só se tiver certeza (ex.: confirmado com o técnico).</p>':''}
+      ${E.err?`<p class="muted" style="margin:4px 0 0">Não foi possível ler tudo (${esc(E.err)}).</p>`:''}</div>`:hj;
+  const h=(id,l,v)=>`<label class="f"><span>${l}</span><input type="time" class="inp" id="${id}" value="${v||''}"></label>`,ini=E&&rcpHM(E.ini),fim=E&&rcpHM(E.fim);
+  return `<div class="rcpm"><h3>Recuperar atividade executada</h3><p class="muted">${esc(cli)} · ${esc(a.etiqueta)} · ${esc(fasesN(a))} · ${esc(typeof r19Nome==='function'?r19Nome(a):tecN(a.tec))} · agendada para ${dBR(d)}</p>
+   <p style="margin:8px 0">Use quando o técnico executou e o registro não chegou ao servidor. A atividade sai das canceladas e fica com os horários abaixo.</p>${ev}
+   <div class="rcpg">${h('rcpSai','Saiu para o cliente',ini)}${h('rcpChe','Chegou',ini)}${h('rcpIni','Iniciou *',ini)}${h('rcpFim','Concluiu *',fim)}</div>
+   <p class="muted" style="font-size:12.5px;margin:4px 0 8px">Horários de ${dBR(d)}. Sugeridos pela primeira e pela última evidência; confira com o técnico.</p>
+   <div class="f"><span>Fases finalizadas nesta atividade</span><div class="fchk">${fzFinHtml(a)}</div></div>
+   <label class="f" style="margin-top:8px"><span>Motivo da recuperação *</span><textarea class="inp" id="rcpMot" rows="2">Registro do técnico não chegou ao servidor (falha de 08–09/12). Execução confirmada pelas evidências.</textarea></label>
+   <div class="actions"><button class="btn" data-act="close">Voltar</button><button class="btn primary" data-act="rcpOk" data-id="${a.id}">Recuperar atividade</button></div></div>`}
+Object.assign(ACT,{
+  rcpAbre:async el=>{if(!rcpPode())return semPerm();const a=getAg(el.dataset.id);if(!rcpCand(a))return;openModal(rcpHtml(a,null),'wide');
+    const E=await rcpEvid(a);a.__rcpE=E;const m=document.querySelector('#modal .rcpm');if(m&&$('modal').classList.contains('open'))m.parentElement.innerHTML=rcpHtml(a,E)},
+  rcpOk:async el=>{if(!rcpPode())return semPerm();const a=getAg(el.dataset.id);if(!rcpCand(a))return;const d=a.naoIni.dia,v=id=>(($(id)||{}).value||'').trim();
+    const sai=v('rcpSai'),che=v('rcpChe'),ini=v('rcpIni'),fim=v('rcpFim'),mot=v('rcpMot'),ff=[...document.querySelectorAll('#modal .fzFin:checked')].map(x=>x.value);
+    if(!ini||!fim){toast('Informe o horário de início e de conclusão.','bad');return}if(fim<ini){toast('A conclusão não pode ser antes do início.','bad');return}if(mot.length<10){toast('Escreva o motivo da recuperação.','bad');return}
+    const t=h=>ts(d,h);a.ts=a.ts||{};a.ts.desloc=t(sai||ini);a.ts.chegada=t(che||ini);a.ts.inicio=t(ini);a.ts.conclusao=t(fim);
+    a.fasesFin=ff;a.recuperada={em:Date.now(),por:meNome(),motivo:mot,naoIni:a.naoIni,evid:a.__rcpE?{arquivos:a.__rcpE.arq.length,mensagens:a.__rcpE.msg.length}:null};delete a.__rcpE;
+    delete a.naoIni;a.pendExpl=false;a.status='relatorios';
+    try{if(relsDe(a).some(r=>r.k==='entrega'))await checarRelatorio(a)}catch(e){}
+    const faltaRel=relsDe(a).some(r=>!a.rel||!a.rel[r.k]);
+    if(!faltaRel)a.status=rcpLpu(a).length?'concluida':'lpu';
+    if(a.status==='concluida')a.ts.encerramento=a.ts.encerramento||a.ts.conclusao;
+    save();closeModal();render();
+    toast(`${a.etiqueta} recuperada · ${a.status==='concluida'?'concluída':a.status==='lpu'?'aguardando a LPU do técnico':'aguardando os relatórios do técnico'}.`)}});
+/* card da Agenda e Histórico de clientes */
+{const _f=agFoot;agFoot=function(a){if(a&&a.recuperada&&a.status!=='cancelada'){const r=_f.apply(this,arguments);return r&&r[0]?r:['Recuperada pela gestão','ok']}return _f.apply(this,arguments)}}
+{const _h=h19ItensAg;h19ItensAg=function(a){const I=_h(a);const r=a&&a.recuperada;if(!r)return I;
+  I.push({t:r.em,k:'c',ti:'Recuperada pela gestão',tx:`${r.motivo} · a atividade tinha sido cancelada como não iniciada em ${dBR(r.naoIni&&r.naoIni.dia||a.data)}.`,ex:{por:r.por}});return I.sort((x,y)=>x.t-y.t)}}
+document.head.insertAdjacentHTML('beforeend',`<style>
+.rcpm .rcpev{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0 10px;max-height:220px;overflow:auto}
+.rcpm .rcpev ul{list-style:none;padding:0;margin:6px 0 0;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.rcpm .rcpev time{display:inline-block;min-width:88px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rcpm .rcpg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}@media(max-width:640px){.rcpm .rcpg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rcpbox .rgh{background:#eef6ff;color:#1d4f91}
+</style>`);
+
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
    Tudo o que a ferramenta lê e grava no Supabase passa por aqui (createClient com global.fetch = OFF.fetch).
    - Leitura com internet: vai ao banco e guarda uma cópia no aparelho (IndexedDB "impl_offline": linhas por tabela e a
