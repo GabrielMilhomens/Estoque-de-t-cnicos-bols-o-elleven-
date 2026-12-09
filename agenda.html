@@ -27411,8 +27411,8 @@ function rcpHtml(a,E){const cli=cliN(a.etiqueta)||'',hj=E?'':'<p class="muted">B
   const h=(id,l,v)=>`<label class="f"><span>${l}</span><input type="time" class="inp" id="${id}" value="${v||''}"></label>`,ini=E&&rcpHM(E.ini),fim=E&&rcpHM(E.fim);
   return `<div class="rcpm"><h3>Recuperar atividade executada</h3><p class="muted">${esc(cli)} · ${esc(a.etiqueta)} · ${esc(fasesN(a))} · ${esc(typeof r19Nome==='function'?r19Nome(a):tecN(a.tec))} · agendada para ${dBR(d)}</p>
    <p style="margin:8px 0">Use quando o técnico executou e o registro não chegou ao servidor. A atividade sai das canceladas e fica com os horários abaixo.</p>${ev}
-   <div class="rcpg">${h('rcpSai','Saiu para o cliente',ini)}${h('rcpChe','Chegou',ini)}${h('rcpIni','Iniciou *',ini)}${h('rcpFim','Concluiu *',fim)}</div>
-   <p class="muted" style="font-size:12.5px;margin:4px 0 8px">Horários de ${dBR(d)}. Sugeridos pela primeira e pela última evidência; confira com o técnico.</p>
+   <div class="rcpg">${h('rcpSai','Saiu para o cliente','')}${h('rcpChe','Chegou','')}${h('rcpIni','Iniciou *',ini)}${h('rcpFim','Concluiu *',fim)}</div>
+   <p class="muted" style="font-size:12.5px;margin:4px 0 8px">Horários de ${dBR(d)}. Início e conclusão vêm sugeridos pela primeira e pela última evidência; confira com o técnico. Saída e chegada: preencha só se souber. Em branco, a atividade não entra nas médias de deslocamento, de espera e de chegada no horário (não distorce os KPIs).</p>
    <div class="f"><span>Fases finalizadas nesta atividade</span><div class="fchk">${fzFinHtml(a)}</div></div>
    <label class="f" style="margin-top:8px"><span>Motivo da recuperação *</span><textarea class="inp" id="rcpMot" rows="2">Registro do técnico não chegou ao servidor (falha de 08–09/12). Execução confirmada pelas evidências.</textarea></label>
    <div class="actions"><button class="btn" data-act="close">Voltar</button><button class="btn primary" data-act="rcpOk" data-id="${a.id}">Recuperar atividade</button></div></div>`}
@@ -27422,13 +27422,13 @@ Object.assign(ACT,{
   rcpOk:async el=>{if(!rcpPode())return semPerm();const a=getAg(el.dataset.id);if(!rcpCand(a))return;const d=a.naoIni.dia,v=id=>(($(id)||{}).value||'').trim();
     const sai=v('rcpSai'),che=v('rcpChe'),ini=v('rcpIni'),fim=v('rcpFim'),mot=v('rcpMot'),ff=[...document.querySelectorAll('#modal .fzFin:checked')].map(x=>x.value);
     if(!ini||!fim){toast('Informe o horário de início e de conclusão.','bad');return}if(fim<ini){toast('A conclusão não pode ser antes do início.','bad');return}if(mot.length<10){toast('Escreva o motivo da recuperação.','bad');return}
-    const t=h=>ts(d,h);a.ts=a.ts||{};a.ts.desloc=t(sai||ini);a.ts.chegada=t(che||ini);a.ts.inicio=t(ini);a.ts.conclusao=t(fim);
-    a.fasesFin=ff;a.recuperada={em:Date.now(),por:meNome(),motivo:mot,naoIni:a.naoIni,evid:a.__rcpE?{arquivos:a.__rcpE.arq.length,mensagens:a.__rcpE.msg.length}:null};delete a.__rcpE;
+    if(sai&&sai>ini){toast('A saída não pode ser depois do início.','bad');return}if(che&&(che>ini||(sai&&che<sai))){toast('Confira o horário de chegada (entre a saída e o início).','bad');return}
+    const t=h=>ts(d,h);a.ts=a.ts||{};if(sai)a.ts.desloc=t(sai);else delete a.ts.desloc;if(che)a.ts.chegada=t(che);else delete a.ts.chegada;a.ts.inicio=t(ini);a.ts.conclusao=t(fim);
+    a.fasesFin=ff;a.recuperada={em:Date.now(),por:meNome(),motivo:mot,horarios:{saida:sai||null,chegada:che||null,inicio:ini,conclusao:fim},naoIni:a.naoIni,evid:a.__rcpE?{arquivos:a.__rcpE.arq.length,mensagens:a.__rcpE.msg.length}:null};delete a.__rcpE;
     delete a.naoIni;a.pendExpl=false;a.status='relatorios';
     try{if(relsDe(a).some(r=>r.k==='entrega'))await checarRelatorio(a)}catch(e){}
     const faltaRel=relsDe(a).some(r=>!a.rel||!a.rel[r.k]);
     if(!faltaRel)a.status=rcpLpu(a).length?'concluida':'lpu';
-    if(a.status==='concluida')a.ts.encerramento=a.ts.encerramento||a.ts.conclusao;
     save();closeModal();render();
     toast(`${a.etiqueta} recuperada · ${a.status==='concluida'?'concluída':a.status==='lpu'?'aguardando a LPU do técnico':'aguardando os relatórios do técnico'}.`)}});
 /* card da Agenda e Histórico de clientes */
