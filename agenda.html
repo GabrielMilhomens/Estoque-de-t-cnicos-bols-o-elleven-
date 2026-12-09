@@ -4833,9 +4833,9 @@ async function gCarregar(){
     catch(e){console.warn('GTD',e);G.ch=[];G.lpus=[];G.erro=/ag_chamados|chamado|does not exist|schema cache|relation/i.test(String(e.message||e))?'Rode o script agenda_ajuste_14_gtd_manutencao.sql no Supabase para ativar os chamados do GTD.':'Não foi possível carregar os chamados: '+(e.message||e)}}
   else{G.ch=[];G.lpus=[]}
   try{const desde=new Date(Date.now()-120*GTD_DIA).toISOString(),q=cols=>sb.from('ag_mensagens').select(cols).gte('em',desde).limit(10000);
-    let[ms,av]=await Promise.all([q(G.vista?'id,chamado,agendamento,re_prog,papel,vista_em':'id,chamado,agendamento'),sb.from('ag_avisos').select('*').order('em',{ascending:false}).limit(100)]);
+    let[ms,av]=await Promise.all([typeof msgContar==='function'?msgContar(desde,q):q(G.vista?'id,chamado,agendamento,re_prog,papel,vista_em':'id,chamado,agendamento'),sb.from('ag_avisos').select('*').order('em',{ascending:false}).limit(100)]);
     if(ms.error&&G.vista){ms=await q('id,chamado,agendamento,papel,vista_em');if(ms.error){G.vista=false;ms=await q('id,chamado,agendamento')}}   /* sem o ajuste 15 ainda: só o total */
-    if(!ms.error){G.nMsg={};G.nNova={};(ms.data||[]).forEach(m=>{const k=m.chamado?'g:'+m.chamado:m.re_prog?'r:'+m.re_prog:'a:'+m.agendamento;G.nMsg[k]=(G.nMsg[k]||0)+1;if(G.vista&&m.papel==='Técnico'&&!m.vista_em)G.nNova[k]=(G.nNova[k]||0)+1})}if(!av.error)G.avisos=(av.data||[]).filter(a=>ui.perfil!=='func'||!/^LPU/i.test(a.titulo||''))}catch(e){}
+    if(!ms.error){G.nMsg={};G.nNova={};(ms.data||[]).forEach(m=>{const k=m.chamado?'g:'+m.chamado:m.re_prog?'r:'+m.re_prog:'a:'+m.agendamento;G.nMsg[k]=(G.nMsg[k]||0)+(m.total!=null?m.total:1);if(m.novas!=null){if(G.vista&&m.novas)G.nNova[k]=(G.nNova[k]||0)+m.novas}else if(G.vista&&m.papel==='Técnico'&&!m.vista_em)G.nNova[k]=(G.nNova[k]||0)+1})}if(!av.error)G.avisos=(av.data||[]).filter(a=>ui.perfil!=='func'||!/^LPU/i.test(a.titulo||''))}catch(e){}
   if(gVeGtd())await gSalaContar();
   G.ok=true}
 async function gAcao(id,fn,msg){let c;
@@ -27346,6 +27346,19 @@ Object.assign(ACT,{
   const k=['<div class="regev">','<details class="reghist">','<div class="geoact">'].map(x=>h.indexOf(x)).filter(i=>i>=0);if(!k.length)return h+b;const i=Math.min(...k);return h.slice(0,i)+b+h.slice(i)}catch(e){return h}}}
 /* tela do analista (Cadastrado no GeoGrid / Incluir evidência): mostra os anexos da validação */
 {const _c=ACT.reGeoCad;ACT.reGeoCad=function(el){const r=_c.apply(this,arguments);try{const it=geoIt(el.dataset.id),b=rgvAnxHtml(it&&it.r);if(b){const m=document.querySelector('#modal .sheetm'),p=m&&(m.querySelector('.rpbox')||m.querySelector('p.muted'));if(p)p.insertAdjacentHTML('afterend',b)}}catch(e){}return r}}
+
+/* ---------- 09/12: contagem das mensagens do chat pelo banco (ajuste 112) ----------
+   A contagem de mensagens (totais e novas por conversa, últimos 120 dias) era feita lendo mensagem por mensagem,
+   com a regra de acesso do chat conferida em cada uma: ~5 s por consulta, ocupando o banco e fazendo as gravações
+   das atividades estourarem o tempo. Agora usa ag_msg_contagem (agrupa por conversa no banco). Sem o ajuste 112,
+   continua do jeito antigo. */
+let MSGC_OK=null;
+async function msgContar(desde,q){
+  if(MSGC_OK!==false){const r=await sb.rpc('ag_msg_contagem',{p_desde:desde});
+    if(!r.error){MSGC_OK=true;return{data:r.data||[],error:null}}
+    if(/ag_msg_contagem|function|schema cache|PGRST202|42883/i.test(String(r.error.message||'')+String(r.error.code||'')))MSGC_OK=false;
+    else return r}
+  return q(G.vista?'id,chamado,agendamento,re_prog,papel,vista_em':'id,chamado,agendamento')}
 
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
    Tudo o que a ferramenta lê e grava no Supabase passa por aqui (createClient com global.fetch = OFF.fetch).
