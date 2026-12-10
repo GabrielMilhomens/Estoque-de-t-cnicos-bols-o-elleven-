@@ -27531,6 +27531,22 @@ Object.assign(ACT,{
     toast([add.length?`${add.map(k=>FCURTO[k]||k).join(', ')} finalizada${add.length>1?'s':''} em ${a.etiqueta}.`:'',sai.length?`${sai.map(k=>FCURTO[k]||k).join(', ')} voltou a ficar pendente.`:''].filter(Boolean).join(' '))}});
 {const _h=h19ItensAg;h19ItensAg=function(a){const I=_h(a);try{(a&&a.correcoes||[]).filter(c=>(c.add||[]).length).forEach(c=>I.push({t:c.em,k:'c',ti:'Fases marcadas pela gestão: '+c.add.map(k=>FCURTO[k]||k).join(', '),tx:c.motivo||'',ex:{por:c.por}}))}catch(e){}return I.sort((x,y)=>x.t-y.t)}}
 
+/* ---------- 10/12: Conclusão exige pelo menos uma fase marcada ----------
+   Antes, o técnico podia concluir sem marcar nenhuma fase ("deseja continuar?" → segurar): a atividade ficava concluída
+   e as fases pendentes no projeto. Agora, ao concluir, é obrigatório marcar pelo menos uma fase. Quem não terminou
+   nenhuma fase usa "Encerrar o dia" (a atividade continua em outro dia). Não muda: reforço (conclui sem fases),
+   "Finalizar mesmo assim" e atividade em que todas as fases já foram finalizadas em outra atividade. */
+{const _c=ACT.concluirOk;ACT.concluirOk=function(el){const d=el&&el.dataset||{};
+  if(d.ff===undefined&&!d.fzok){const sh=$('modal')&&$('modal').querySelector('.sheetm'),cks=sh?[...sh.querySelectorAll('.fzFin')].filter(x=>!x.disabled):[];
+    if(cks.length&&!cks.some(x=>x.checked)){const box=cks[0].closest('.fchk')||cks[0].parentElement;
+      if(box){box.classList.add('fzobr');let m=sh.querySelector('.fzobrm');if(!m){box.insertAdjacentHTML('beforebegin','<p class="fzobrm">Marque pelo menos uma fase que você concluiu. Se não terminou nenhuma, volte e use "Encerrar o dia".</p>')}}
+      toast('Marque pelo menos uma fase concluída.','bad');return}}
+  return _c.apply(this,arguments)}}
+{const _o=openModal;openModal=function(){const r=_o.apply(this,arguments);try{const sh=$('modal').querySelector('.sheetm'),p=sh&&sh.querySelector('.fzFin')&&sh.querySelector('p.muted');
+  if(p&&/Marque <b>somente<\/b>/.test(p.innerHTML))p.innerHTML='Marque as fases que você concluiu nesta atividade (<b>pelo menos uma</b>). O que continua em outro dia, deixe desmarcado.'}catch(e){}return r}}
+document.addEventListener('change',e=>{if(e.target&&e.target.classList&&e.target.classList.contains('fzFin')&&e.target.checked){const sh=e.target.closest('.sheetm');if(!sh)return;const m=sh.querySelector('.fzobrm');if(m)m.remove();sh.querySelectorAll('.fzobr').forEach(x=>x.classList.remove('fzobr'))}});
+document.head.insertAdjacentHTML('beforeend','<style>.fzobr{outline:2px solid var(--bad);outline-offset:3px;border-radius:10px}.fzobrm{color:var(--bad);font-weight:600;margin:6px 0}</style>');
+
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
    Tudo o que a ferramenta lê e grava no Supabase passa por aqui (createClient com global.fetch = OFF.fetch).
    - Leitura com internet: vai ao banco e guarda uma cópia no aparelho (IndexedDB "impl_offline": linhas por tabela e a
