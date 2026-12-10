@@ -27443,6 +27443,25 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .rcpbox .rgh{background:#eef6ff;color:#1d4f91}
 </style>`);
 
+/* ---------- 10/12: Financeiro completo para quem não tem acesso à Implantação ----------
+   Quem entra como Visualização, Supply ou NOC sem telas da Implantação tinha o carregamento da Implantação pulado:
+   ficavam vazias as LPUs da Implantação, a lista de técnicos (CLT x terceiro) e o budget. No Financeiro isso fazia
+   sumir as faturas LPU da Implantação (CAPEX) e, sem saber quem é CLT, as do GTD/RE também saíam erradas.
+   Agora, se a pessoa vê alguma tela do Financeiro, carrega o que o Financeiro precisa (só leitura; no banco o
+   ajuste 98 já libera): LPUs da Implantação, técnicos com o vínculo (ag_cnpjs, ajuste 98) e o budget. */
+const FV_TELAS=['fin_vis','fin_prest','fin_det','fin_lpu','fin_ano','fin_conta','fin_pagar','fin_nf','fin_ctr','fin_terc','fin_cod'];
+const fvPula=()=>['supply','visu','noc'].includes(ui.perfil)&&!(typeof r21TemImpl==='function'&&r21TemImpl());
+const fvVe=()=>FV_TELAS.some(k=>{try{return pode(k)}catch(e){return false}});
+async function fvCarregar(){
+  const [lp,bd]=await Promise.all([lpuTodas(q=>q.is('chamado',null)).catch(e=>{console.warn('fin impl lpus',e);return null}),
+    todas(()=>sb.from('ag_budget').select('*')).catch(e=>{console.warn('fin budget',e);return null})]);
+  if(lp)S.lpus=lp.filter(r=>!r.chamado).map(r=>Object.assign({},r.dados,{id:r.id,ag:r.agendamento,etiqueta:r.etiqueta,tec:r.tecnico,status:r.status,total:+r.total,pdf_path:r.pdf_path,prestador:r.prestador||undefined}));
+  if(bd){S.budget={};bd.forEach(r=>{(S.budget[r.mes]=S.budget[r.mes]||{})[r.conta]=+r.valor||0})}
+  if(!Object.keys(S.cnpj||{}).length)try{await cnpjCarregar()}catch(e){}
+  const C=Object.values(S.cnpj||{});if(C.length)TEC.splice(0,TEC.length,...C.map(x=>({id:x.user_id,nome:x.nome||'',tipo:x.vinculo==='terceiro'?'TERC':'CLT',doc:'',empresa:x.empresa||null})).sort((a,b)=>a.nome.localeCompare(b.nome)));
+  snapAll();if(typeof F2C!=='undefined')F2C=null}
+{const _c=carregar;carregar=async function(){const o=await _c.apply(this,arguments);try{if(fvPula()&&fvVe())await fvCarregar()}catch(e){console.warn('fin visu',e)}return o}}
+
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
    Tudo o que a ferramenta lê e grava no Supabase passa por aqui (createClient com global.fetch = OFF.fetch).
    - Leitura com internet: vai ao banco e guarda uma cópia no aparelho (IndexedDB "impl_offline": linhas por tabela e a
