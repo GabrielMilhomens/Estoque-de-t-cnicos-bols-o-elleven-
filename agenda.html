@@ -27462,6 +27462,33 @@ async function fvCarregar(){
   snapAll();if(typeof F2C!=='undefined')F2C=null}
 {const _c=carregar;carregar=async function(){const o=await _c.apply(this,arguments);try{if(fvPula()&&fvVe())await fvCarregar()}catch(e){console.warn('fin visu',e)}return o}}
 
+/* ---------- 10/12: Equipe técnica · Rede Externa separada em Corretiva e Preventiva ----------
+   A coluna "Rede Externa" (ag_equipe.re) valia para as duas frentes. Agora são duas colunas:
+   - RE Corretiva (ag_equipe.re, a mesma de antes): chamados, despacho e campo da Corretiva;
+   - RE Preventiva (ag_equipe.rep, ajuste 113): programadas, preventiva, retirada e companhia elétrica.
+   O ajuste 113 copia a marcação atual para a Preventiva, então nada muda até alguém desmarcar.
+   Sem o ajuste 113 (coluna rep inexistente), a Preventiva continua seguindo a coluna da Corretiva.
+   Sem ninguém marcado numa frente, todos os técnicos aparecem nela (como antes de configurar). */
+const eqRep=id=>{const r=EQP.rows[id]||{};return r.rep!=null?!!r.rep:!!r.re};
+const eqReLado=()=>ui.reLado==='prev'?'prev':'cor';
+eqModoRe=function(fn){if(!reCtx()||!EQP.ok)return fn();const sv=EQP.rows,sc=EQP.conf,prev=eqReLado()==='prev',on=v=>prev?(v.rep!=null?!!v.rep:!!v.re):!!v.re;
+  const sw=Object.fromEntries(Object.entries(sv).map(([k,v])=>[k,Object.assign({},v,{gtd:on(v)})]));EQP.rows=sw;EQP.conf=Object.values(sv).some(on);
+  try{return fn()}finally{if(EQP.rows===sw){EQP.rows=sv;EQP.conf=sc}}};
+{const _v=viewEqTec;viewEqTec=function(){let h=_v.apply(this,arguments);try{const ed=eqEdita();
+  const bt=id=>{const on=eqRep(id);return `<button class="eqb area g ${on?'on':''}" data-act="eqT" data-id="${id}" data-k="rep" aria-pressed="${on}" aria-label="Atua na RE Preventiva" ${ed?'':'disabled'}>${on?'Sim':'Não'}</button>`};
+  if(!h.includes('<th class="gg">REDE EXTERNA</th>'))return h;
+  h=h.replace('<th class="gg">REDE EXTERNA</th>','<th class="gg">RE CORRETIVA</th><th class="sp"></th><th class="gg">RE PREVENTIVA</th>');
+  h=h.replace(/(<tr>(?:<th[^>]*>[^<]*<\/th>)*?<th class="gg2">Atua<\/th>)<\/tr>/,(m,a)=>a.split('<th class="gg2">Atua</th>').length>=4?`${a}<th class="sp"></th><th class="gg2">Atua</th></tr>`:m);
+  h=h.replace(/(data-act="eqT" data-id="([^"]+)" data-k="re"[^>]*>[^<]*<\/button><\/td>)/g,(m,a,id)=>`${a}<td class="sp"></td><td class="gg2">${bt(id)}</td>`);
+  h=h.replace(/<tfoot>([\s\S]*?)<\/tfoot>/,(m,f)=>{let i=0;const nRep=TEC.filter(t=>eqRep(t.id)).length;
+    return '<tfoot>'+f.replace(/<td class="gg2"><b class="g">\d+<\/b><\/td>/g,c=>(++i===3?`${c}<td class="sp"></td><td class="gg2"><b class="g">${nRep}</b></td>`:c))+'</tfoot>'});
+  h=h.replace(/colspan="(\d+)"/g,(m,n)=>+n>=13?`colspan="${+n+2}"`:m);
+  return h.replace(/A Rede Externa usa a coluna própria \(não a do GTD\)\./,'A Rede Externa tem colunas próprias (não usa a do GTD): "RE Corretiva" vale para os chamados e o despacho da Corretiva; "RE Preventiva" para as programadas, preventiva, retirada e companhia elétrica.')}catch(e){console.warn('eq rep',e);return h}}}
+{const _t=ACT.eqT;ACT.eqT=async el=>{if(el.dataset.k!=='rep')return _t(el);if(!eqEdita())return semPerm();const id=el.dataset.id,a=eqDe(id),ant=EQP.rows[id];
+  const n={tecnico:id,impl:!!a.impl,servicos:(a.servicos||[]).slice(),gtd:!!a.gtd,tx:!!a.tx,re:!!a.re,rep:!eqRep(id)};EQP.rows[id]=Object.assign({},a,n);render();
+  const r=await sb.from('ag_equipe').upsert({tecnico:id,impl:n.impl,servicos:n.servicos,gtd:n.gtd,tx:n.tx,re:n.re,rep:n.rep,atualizado_por_nome:meNome()},{onConflict:'tecnico'});
+  if(r.error){if(ant)EQP.rows[id]=ant;else delete EQP.rows[id];render();toast(/\brep\b|column/.test(r.error.message||'')?'Rode o script agenda_ajuste_113_equipe_re_preventiva.sql para separar a RE Preventiva.':'Não foi possível salvar: '+r.error.message,'bad')}}}
+
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
    Tudo o que a ferramenta lê e grava no Supabase passa por aqui (createClient com global.fetch = OFF.fetch).
    - Leitura com internet: vai ao banco e guarda uma cópia no aparelho (IndexedDB "impl_offline": linhas por tabela e a
