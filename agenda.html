@@ -27489,6 +27489,48 @@ eqModoRe=function(fn){if(!reCtx()||!EQP.ok)return fn();const sv=EQP.rows,sc=EQP.
   const r=await sb.from('ag_equipe').upsert({tecnico:id,impl:n.impl,servicos:n.servicos,gtd:n.gtd,tx:n.tx,re:n.re,rep:n.rep,atualizado_por_nome:meNome()},{onConflict:'tecnico'});
   if(r.error){if(ant)EQP.rows[id]=ant;else delete EQP.rows[id];render();toast(/\brep\b|column/.test(r.error.message||'')?'Rode o script agenda_ajuste_113_equipe_re_preventiva.sql para separar a RE Preventiva.':'Não foi possível salvar: '+r.error.message,'bad')}}}
 
+/* ---------- 10/12: Corrigir fases finalizadas também para MARCAR a fase que o técnico esqueceu ----------
+   Ao concluir, o técnico marca as fases que finalizou (vêm desmarcadas de propósito). Se ele não marca nenhuma e
+   segura "sim, continuar", a atividade fica concluída mas as fases continuam pendentes no projeto (ex.: Rua e Interno
+   feitos, projeto ainda dizendo "Faltam: Rua, Interno e Ativação"). Antes a gestão só conseguia DESMARCAR.
+   Agora "Corrigir fases finalizadas" (permissão a_corrigir) aparece em toda atividade concluída e mostra todas as
+   fases dela: marcar = passa a constar como finalizada nesta atividade (com a data da conclusão); desmarcar = volta a
+   ficar pendente. Motivo obrigatório; fica em dados.correcoes [{em, por, papel, fases (saíram), add (entraram), motivo}]
+   e aparece no detalhe da atividade e no Histórico de clientes. */
+const fcPodeAbrir=a=>!!a&&corrPode()&&!!(a.ts&&a.ts.conclusao)&&!['cancelada','nao_concluida'].includes(a.status);
+corrBloco=function(a){const ff=a.fasesFin||[],C=a.correcoes||[],sem=a.ts&&a.ts.conclusao&&!ff.length&&!['cancelada','nao_concluida'].includes(a.status);
+  if(!ff.length&&!C.length&&!a.retirada&&!(sem&&corrPode()))return '';
+  const lin=c=>{const s=(c.fases||[]).map(k=>FCURTO[k]||k),n=(c.add||[]).map(k=>FCURTO[k]||k),t=[];
+    if(n.length)t.push(`${n.join(', ')} ${n.length===1?'passou':'passaram'} a constar como finalizada${n.length===1?'':'s'}`);
+    if(s.length)t.push(`${s.join(', ')} ${s.length===1?'deixou':'deixaram'} de constar como finalizada${s.length===1?'':'s'}`);
+    return `<br>${dBR(isoD(new Date(c.em)))} · ${esc(c.por||'')}: ${t.join('; ')}. ${esc(c.motivo||'')}`};
+  const btC=fcPodeAbrir(a)?`<button class="btn sm" data-act="corrAbrir" data-id="${a.id}">${ff.length?'Corrigir fases finalizadas':'Marcar fases finalizadas'}</button>`:'',
+    btR=corrRetPode()&&C.length&&CORR_RET.includes(a.status)?`<button class="btn sm" data-act="corrRet" data-id="${a.id}">Tirar do técnico e aguardar reagendamento</button>`:'';
+  return `${sem?`<div class="result warn" style="margin-top:10px"><b>Nenhuma fase marcada como finalizada.</b> O técnico concluiu sem marcar as fases: no projeto elas continuam pendentes. Se foram feitas, use "Marcar fases finalizadas".</div>`:''}
+   ${C.length?`<div class="result warn" style="margin-top:10px"><b>Correções da gestão:</b>${C.map(lin).join('')}</div>`:''}
+   ${a.retirada?`<div class="result warn" style="margin-top:10px"><b>Retirada do técnico:</b> ${dBR(isoD(new Date(a.retirada.em)))} · ${esc(a.retirada.por||'')}: ${esc(a.retirada.motivo||'')}. Aguardando reagendamento.</div>`:''}
+   ${a.status!=='cancelada'&&(btC||btR)?`<div class="tools" style="margin-top:10px">${btC}${btR}</div>`:''}`};
+Object.assign(ACT,{
+  corrAbrir:el=>{const a=getAg(el.dataset.id);if(!fcPodeAbrir(a))return semPerm();const ff=a.fasesFin||[];
+    const it=k=>{const x=!ff.includes(k)&&typeof fzOutra==='function'?fzOutra(a,k):null;return x?`<label class="dis"><input type="checkbox" class="corrFz" value="${k}" disabled><span>${faseN(k)}<small style="color:var(--warn)">${typeof fzOutraTxt==='function'?fzOutraTxt(x):'finalizada em outra atividade'}</small></span></label>`
+      :`<label><input type="checkbox" class="corrFz" value="${k}" ${ff.includes(k)?'checked':''}><span>${faseN(k)}</span></label>`};
+    openModal(`<h3>Corrigir fases finalizadas</h3><p class="muted">${esc(a.etiqueta)} · ${esc(cliN(a.etiqueta)||'')} · ${dBR(a.data)} · ${esc(tecN(a.tec))} · concluída às ${hm(a.ts.conclusao)}</p>
+     <p style="margin:10px 0 6px"><b>Marque</b> a fase que foi feita nesta atividade e <b>desmarque</b> a que não foi. Marcada, ela conta como finalizada no projeto na data da conclusão. Desmarcada, volta a ficar pendente (a ativação desmarcada volta o cliente para o Backlog).</p>
+     <div class="fchk">${fasesOf(a).map(it).join('')}</div>
+     <label class="f"><span>Motivo da correção *</span><textarea class="inp" id="corrMot" rows="2" placeholder="Ex.: o técnico fez Rua e Interno e esqueceu de marcar ao concluir (confirmado pelo relatório)"></textarea></label>
+     <p class="muted" style="font-size:13px;margin:0">A atividade continua com os horários e relatórios. Se já existe LPU com itens dessa fase, confira na Aprovação de LPU.</p>
+     <div class="actions"><button class="btn" data-act="close">Cancelar</button><button class="btn primary" data-act="corrOk" data-id="${a.id}">Salvar correção</button></div>`)},
+  corrOk:el=>{const a=getAg(el.dataset.id);if(!fcPodeAbrir(a))return semPerm();const ff=a.fasesFin||[],ordem=fasesOf(a),
+      fica=[...document.querySelectorAll('.corrFz:checked')].map(x=>x.value).sort((x,y)=>ordem.indexOf(x)-ordem.indexOf(y)),
+      sai=ff.filter(k=>!fica.includes(k)),add=fica.filter(k=>!ff.includes(k)),mot=(($('corrMot')||{}).value||'').trim();
+    if(!sai.length&&!add.length){toast('Marque ou desmarque alguma fase.','bad');return}if(mot.length<5){toast('Escreva o motivo da correção.','bad');return}
+    a.fasesFin=fica;a.correcoes=(a.correcoes||[]).concat([{em:Date.now(),por:meNome(),papel:(PERFIS[ui.perfil]||{}).n||'',fases:sai,add,motivo:mot}]);
+    if(sai.includes('ativ'))delete a.ativSemFases;
+    if(add.includes('ativ')&&typeof pendReq==='function'){const pr=pendReq(pPor(a.etiqueta),fica);if(pr.length)a.ativSemFases=pr}
+    save();closeModal();render();
+    toast([add.length?`${add.map(k=>FCURTO[k]||k).join(', ')} finalizada${add.length>1?'s':''} em ${a.etiqueta}.`:'',sai.length?`${sai.map(k=>FCURTO[k]||k).join(', ')} voltou a ficar pendente.`:''].filter(Boolean).join(' '))}});
+{const _h=h19ItensAg;h19ItensAg=function(a){const I=_h(a);try{(a&&a.correcoes||[]).filter(c=>(c.add||[]).length).forEach(c=>I.push({t:c.em,k:'c',ti:'Fases marcadas pela gestão: '+c.add.map(k=>FCURTO[k]||k).join(', '),tx:c.motivo||'',ex:{por:c.por}}))}catch(e){}return I.sort((x,y)=>x.t-y.t)}}
+
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
    Tudo o que a ferramenta lê e grava no Supabase passa por aqui (createClient com global.fetch = OFF.fetch).
    - Leitura com internet: vai ao banco e guarda uma cópia no aparelho (IndexedDB "impl_offline": linhas por tabela e a
