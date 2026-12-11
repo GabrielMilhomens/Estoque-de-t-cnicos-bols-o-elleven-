@@ -3871,7 +3871,7 @@ const ACT={
   diaOk:async el=>{const a=getAg(el.dataset.id),res=$('dfRes').value.trim();if(!res){toast('Conte o que foi feito hoje.','bad');return}if($('dfFalta')&&!$('dfFalta').value.trim()){toast('Conte o que falta para terminar.','bad');return}const _falta=(($('dfFalta')||{}).value||'').trim();
     const fs=tvArqs('dfFotos').slice(0,8),fotos=[],dia=a.data;el.disabled=true;
     if(fs.length){toast('Enviando as fotos do dia…');for(const[x,f0]of fs.entries()){try{const u=await reduzirFoto(f0,{etq:a.etiqueta}),b=await (await fetch(u)).blob(),path=`relatorios/${a.id}/dias/${dia}-${Date.now()}-${x+1}.jpg`,up=await sb.storage.from('agenda').upload(path,b,{contentType:'image/jpeg',upsert:false});if(!up.error)fotos.push(path)}catch(e){}}}
-    a.diario=(a.diario||[]).concat([{data:dia,ts:Object.assign({},a.ts,{fimDia:Date.now()}),resumo:res,falta:_falta||null,m:(($('dfM')||{}).value||'').trim()||null,lote:(($('dfLote')||{}).value||'').trim()||null,fotos}]);
+    a.diario=(a.diario||[]).concat([{data:dia,ts:Object.assign({},a.ts,{fimDia:Date.now()}),resumo:res,falta:_falta||null,m:(($('dfM')||{}).value||'').trim()||null,lote:(($('dfLote')||{}).value||'').trim()||null,fotos,lpuAdiada:(typeof cfaTemCF==='function'&&cfaTemCF(a.tec))||undefined}]);
     const prox=proxDia(a);a.ts={};if(prox){a.data=prox;a.status='agendada'}else{a.status='agendada';a.aguardaPrazo=true;a.th=null;a.prazo={tipo:'dia',status:'pendente',data:hoje(),dias:1,resp:'mais',motivo:'Dia encerrado sem concluir',obs:_falta,em:Date.now()}}
     save();closeModal();ui.campoSel=null;render();window.scrollTo(0,0);toast(prox?`Dia encerrado. Continue em ${dBR(prox)}.`:'Dia encerrado. A gestão vai agendar a continuação e você recebe o aviso.')},
   pzDecidir:el=>{const a=getAg(el.dataset.id),P=a.prazo||{},base=(a.dias&&a.dias.length?a.dias[a.dias.length-1]:a.data),sug=[];let d=base>hoje()?base:hoje();while(sug.length<6){d=addD(d,1);const w=new Date(d+'T12:00:00').getDay();if(w!==0&&w!==6)sug.push(d)}
@@ -27608,6 +27608,60 @@ Object.assign(ACT,{txTipoFixo:()=>toast('O tipo do chamado não muda na edição
 {const _r=render;render=function(){if(ui.txEd&&ui.tab!=='gNovo'){ui.txEd=null;ui.txF=null;try{dnLimpa('prob','novo');dnLimpa('obsn','novo')}catch(e){}}return _r.apply(this,arguments)}}
 /* detalhe: "Editar dados" só enquanto não saiu para o POP */
 {const _d=gDetalhe;gDetalhe=function(c){let h=_d.apply(this,arguments);try{if(txDe(c)&&!txEdPode(c))h=h.replace(`<button class="btn sm" data-act="gEditar" data-id="${c.id}">Editar dados</button>`,'')}catch(e){}return h}}
+
+/* ---------- 11/12: Contrato fixo da Implantação · baixa nunca com itens da LPU ----------
+   Problema: a baixa do contrato fixo devolvida para ajuste abria o editor comum da LPU ("Corrigir e reenviar a LPU"),
+   com os itens da LPU. O prestador de contrato fixo reenviava a baixa com itens e valores da LPU.
+   Correção:
+   1) "Corrigir e reenviar" de uma baixa do contrato fixo (ou de um técnico com contrato fixo ativo) abre a tela da
+      baixa do contrato fixo (tipo da atividade, metragem, itens da tabela do contrato, fusões, identificação e valor
+      adicional), já preenchida com a baixa devolvida, e reenvia a MESMA baixa (não cria outra).
+   2) Trava geral: técnico/empresa com contrato fixo de Implantação ativo não grava baixa da atividade com itens da LPU.
+      Atividade de vários dias: a equipe de contrato fixo não lança por dia; a baixa da atividade é feita no fim
+      (o dia encerrado já fica "para o fim" e o botão "Lançar a LPU deste dia" vira o aviso).
+   3) Aprovação: a conferência marca "Itens do contrato" em vermelho quando a baixa tem item que não é da tabela do
+      contrato (pega as que já entraram assim, para devolver). */
+const cfaItemLpu=i=>!/^CF-/.test(String(i&&i.cod||''));
+const cfaTemCF=tec=>!!(CF.ok&&cfiK(tec));
+function cfaDraftDe(l,a){const c=l.cf||{},q={},ruim=(l.itens||[]).some(cfaItemLpu);
+  (l.itens||[]).forEach(i=>{const m=/^CF-(.+)$/.exec(i.cod||'');if(m&&!['CFO','A650','FUS','IDE','ADD'].includes(m[1]))q[m[1]]=+i.qtd||0});
+  const mt=metrosAg(a);
+  return{conta:cfiConta(),obs:l.obs||'',cf:{t:ruim?'':(c.cat==='cfo'?'cfo':'ativ'),m:c.m!=null?String(c.m):(mt!=null?String(mt):''),q,fus:ruim?'':(c.fus||''),ide:ruim?'':(c.ide||''),av:c.add?c.add.v:'',mot:c.add?c.add.mot:''}}}
+{const _a=ACT.ajuste;ACT.ajuste=el=>{const l=S.lpus.find(x=>x.id===el.dataset.id);if(!l||l.chamado)return _a(el);
+  if(!l.cf&&!cfaTemCF(l.tec)){if(!CF.ok&&!CF.bus){cfCarregar().then(()=>{if(cfaTemCF(l.tec))toast('Toque de novo em "Corrigir e reenviar".')})}return _a(el)}
+  if(!CF.ok){if(!CF.bus)cfCarregar();toast('Carregando o contrato do prestador… toque de novo em instantes.');return}
+  const a=getAg(l.ag);if(!a){toast('Atividade desta baixa não encontrada.','bad');return}
+  if(!cfiK(l.tec)){toast('Contrato fixo do prestador não encontrado ou inativo. Fale com a gestão da Implantação.','bad');return}
+  ui.draft[a.id]=cfaDraftDe(l,a);ui.cfAj={lid:l.id,ag:a.id};try{closeModal()}catch(e){}
+  ui.lpuTela=a.id;ui.lpuP=1;ui.lpuQ='';render();window.scrollTo(0,0)}}
+{const _f=cfiForm;cfiForm=function(a){let h=_f.apply(this,arguments);if(!(ui.cfAj&&ui.cfAj.ag===a.id))return h;
+  const l=S.lpus.find(x=>x.id===ui.cfAj.lid)||{},m=(l.hist||[]).slice().reverse().find(x=>x.motivo),ruim=(l.itens||[]).some(cfaItemLpu);
+  const aviso=`<div class="result warn" style="margin:10px 0 0"><b>Corrigindo a baixa devolvida${l.total?' ('+brl(+l.total||0)+')':''}.</b>${m?' Motivo: '+esc(m.motivo)+'.':''}${ruim?' A baixa anterior usou itens da LPU: aqui só valem o tipo da atividade e a tabela do contrato.':''} Ao assinar, a mesma baixa volta para a aprovação.</div>`;
+  return h.replace('BAIXA DO CONTRATO FIXO, PASSO 1 DE 3','CORREÇÃO DA BAIXA DO CONTRATO FIXO, PASSO 1 DE 3').replace(/(A baixa vai para a aprovação da Implantação\.<\/div>)/,'$1'+aviso)}}
+{const _x=ACT.lpuFechar;ACT.lpuFechar=function(){if(ui.cfAj){delete ui.draft[ui.cfAj.ag];ui.cfAj=null}return _x.apply(this,arguments)}}
+{const _e=ACT.lpuEnviar;ACT.lpuEnviar=function(el){const id=el&&el.dataset&&el.dataset.id;if(ui.cfAj&&ui.cfAj.ag===id){const a=getAg(id),it=draftItens(id);
+    if(!it.length){toast('Escolha o tipo da atividade.','bad');return}if(it.some(cfaItemLpu)){toast('A baixa da atividade só aceita itens da tabela do contrato.','bad');return}
+    ui.sign={tipo:'ajuste',id:ui.cfAj.lid,key:id,tec:a.tec};conferirModal();return}
+  return _e.apply(this,arguments)}}
+{const _s=ACT.sgOk;ACT.sgOk=async function(){const g=ui.sign||{},cfa=ui.cfAj&&g.tipo==='ajuste'&&g.id===ui.cfAj.lid?ui.cfAj:null;
+  if(g.tipo==='ajuste'&&!cfa){const l=S.lpus.find(x=>x.id===g.id);if(l&&!l.chamado&&(l.cf||cfaTemCF(l.tec))&&draftItens(g.key).some(cfaItemLpu)){toast('Equipe de contrato fixo: corrija pela baixa da atividade (tabela do contrato).','bad');return}}
+  let meta=null;if(cfa){const a=getAg(g.key),d=lpuDraft(g.key),k=cfiK(a.tec)||{};meta={cat:cfiCatDe(a,d),m:cfiNumS(d.cf.m)||null,fus:+d.cf.fus||0,ide:+d.cf.ide||0,k:k.id||null};if(cfiNumS(d.cf.av)>0)meta.add={v:cfiNumS(d.cf.av),mot:String(d.cf.mot||'').trim()}}
+  const r=await _s.apply(this,arguments);
+  if(cfa){const l=S.lpus.find(x=>x.id===cfa.lid);if(l&&l.status==='aguardando'){l.cf=meta;l.categoria='Contrato fixo · '+CFI_CAT[meta.cat];const h=(l.hist||[])[l.hist.length-1];if(h&&/^Reenviada e assinada/.test(h.acao))h.acao='Baixa do contrato fixo reenviada e assinada após ajuste';save()}
+    delete ui.draft[cfa.ag];ui.cfAj=null;ui.lpuTela=null;render();window.scrollTo(0,0)}
+  return r}}
+/* trava geral: contrato fixo ativo não grava LPU com itens da LPU */
+{const _g=lpuGravar;lpuGravar=async function(nl){if(nl&&!nl.chamado&&cfaTemCF(nl.tec)&&(nl.itens||[]).some(cfaItemLpu)){toast('Equipe de contrato fixo: faça a baixa da atividade (tabela do contrato), no fim da atividade.','bad');return false}return _g.apply(this,arguments)}}
+/* aprovação: denuncia baixa do contrato fixo com itens da LPU */
+{const _c=ifConf;ifConf=function(l){const o=_c.apply(this,arguments);try{if(l&&l.cf){const f=(l.itens||[]).filter(cfaItemLpu);
+  o.K.splice(Math.min(2,o.K.length),0,f.length?{st:'bad',t:'Itens do contrato',d:`${f.length} ${f.length===1?'item é da LPU':'itens são da LPU'}, não da tabela do contrato fixo (${f.slice(0,3).map(i=>esc(i.desc||i.cod)).join(', ')}${f.length>3?'…':''}). Devolva para o prestador refazer pela baixa da atividade.`,x:'itens da LPU'}:{st:'ok',t:'Itens do contrato',d:'todos da tabela do contrato fixo',x:''})}}catch(e){}return o}}
+/* atividade de vários dias: equipe de contrato fixo não lança por dia */
+function cfaDiaPos(){try{document.querySelectorAll('[data-act=eqLpuDia]').forEach(b=>{const a=getAg(b.dataset.id);if(!a||!cfaTemCF(a.tec))return;
+  const art=b.closest('article')||b.parentElement;if(art)art.querySelectorAll('[data-act=eqDiaAdiar]').forEach(x=>{x.textContent='Ok, a baixa é no fim'});
+  const sm=b.previousElementSibling;if(sm&&sm.tagName==='SMALL'&&/LPU deste dia/.test(sm.textContent))sm.remove();
+  b.outerHTML='<small class="muted cfadia">Equipe de contrato fixo: a baixa da atividade é feita no fim, pela tabela do contrato.</small>'})}catch(e){}}
+{const _r=render;render=function(){const o=_r.apply(this,arguments);if(o&&typeof o.then==='function')return o.then(v=>{cfaDiaPos();return v});cfaDiaPos();return o}}
+{const _d=ACT.eqLpuDia;ACT.eqLpuDia=function(el){const a=getAg(el&&el.dataset&&el.dataset.id);if(a&&cfaTemCF(a.tec)){toast('Equipe de contrato fixo: a baixa da atividade é feita no fim.','bad');return}return _d.apply(this,arguments)}}
 
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
    Tudo o que a ferramenta lê e grava no Supabase passa por aqui (createClient com global.fetch = OFF.fetch).
