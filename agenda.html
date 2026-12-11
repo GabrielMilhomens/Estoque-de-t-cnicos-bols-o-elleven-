@@ -21479,10 +21479,10 @@ const cfgRow=r=>({id:r.id,ag:r.agendamento||r.sim_ag,sim:!!r.sim,etq:r.etiqueta,
 const cfgDoAg=id=>CFG.rows.filter(r=>r.ag===id&&r.st!=='canc').sort((a,b)=>b.em-a.em)[0]||null;
 /* 17/11: supervisão só vê se tiver acesso à Implantação (Agenda); supervisão da Manutenção não vê */
 const cfgAtende=()=>!!ME&&(ui.perfil==='noc'||ui.perfil==='coord'||(ui.perfil==='sup'&&pode('agenda')));
-const cfgVeFila=()=>!!ME&&!gTecPerfil()&&(cfgAtende()||pode('agenda'));
+const cfgVeFila=()=>false;
 const cfgSvcs=p=>svcDe(p).svc.filter(x=>!/^[—–\-=_\s]{2,}/.test(x)&&!/^servi[çc]os a serem ativados$/i.test(x.trim()));
 const cfgAtivAg=a=>!!a&&fasesOf(a).includes('ativ');
-const cfgSimVe=()=>!!ME&&(ui.perfil==='coord'||(ui.perfil==='sup'&&pode('agenda')));
+const cfgSimVe=()=>false;
 /* alvo do pedido: atividade real ou ativação simulada (com a foto do projeto tirada na criação) */
 const cfgSimDe=id=>{const s=(CFG.sims||[]).find(x=>x.id===id);return s?{id:s.id,etiqueta:s.etiqueta,status:'execucao',materiais:[],sim:true,snap:s.dados||{},em:Date.parse(s.criado_em)}:null};
 const cfgAlvo=id=>(id&&(cfgSimDe(id)||getAg(id)))||null;
@@ -21491,7 +21491,7 @@ const cfgEnd=a=>a&&a.sim?(a.snap.end||''):((S.comp[a.etiqueta]||{}).endereco||''
 async function cfgCarregar(quieto){if(!ME)return;if(CFG.bus){CFG.again=true;return}CFG.bus=true;try{
   let q=sb.from('ag_cfg_noc').select('*').gte('criado_em',new Date(Date.now()-3*864e5).toISOString()).order('criado_em',{ascending:true});
   if(gTecPerfil()){if(!CFG_REAL){CFG.em=Date.now();return}q=q.eq('tecnico',ME.id)}
-  const r=await q;if(r.error)throw r.error;CFG.rows=(r.data||[]).map(cfgRow);
+  const r=await q;if(r.error)throw r.error;CFG.rows=(r.data||[]).map(cfgRow).filter(x=>!x.sim);
   if(cfgSimVe()){const s2=await sb.from('ag_cfg_sim').select('*').order('criado_em',{ascending:false}).limit(60);if(!s2.error)CFG.sims=s2.data||[]}
   CFG.em=Date.now();CFG.err=''}
   catch(e){CFG.err=/ag_cfg_noc|relation|does not exist/i.test(e.message||'')?'falta':String(e.message||e)}
@@ -21572,9 +21572,9 @@ function viewCfgNoc(){if(!CFG.em&&!CFG.bus)setTimeout(()=>cfgCarregar(),0);cfgTe
   const mEsp=avg(ini.filter(r=>cfgHoje(r)).map(r=>r.d.ini-r.em)),mCfg=avg(ok.map(r=>r.d.fim-r.d.ini));
   return `<div class="toolbar"><div><h2>Configurações em campo</h2><p class="muted">Técnicos no cliente pedindo configuração de equipamento na ativação. Pegue o pedido, configure e conclua: o técnico é avisado na hora.</p></div>
    <div class="tools"><input class="inp" type="search" id="cfgQ" data-in="cfgQ" placeholder="Buscar cliente, etiqueta, serial ou técnico" value="${esc(ui.cfgQ||'')}" autocomplete="off"></div></div>
-   ${R.some(r=>r.sim)||!CFG_REAL?`<div class="result warn cfgsimban"><b>Ambiente de simulação.</b> Os pedidos marcados como <b>Simulação</b> servem para apresentar o processo: não são de técnicos de verdade e nada é contabilizado.${CFG_REAL?'':' Por enquanto os técnicos continuam pedindo como hoje.'}${cfgSimVe()?' <button class="link" data-act="tab" data-t="cfgSim">Abrir a simulação</button>':''}</div>`:''}
+   ${false?`<div class="result warn cfgsimban"><b>Ambiente de simulação.</b> Os pedidos marcados como <b>Simulação</b> servem para apresentar o processo: não são de técnicos de verdade e nada é contabilizado.${CFG_REAL?'':' Por enquanto os técnicos continuam pedindo como hoje.'}${cfgSimVe()?' <button class="link" data-act="tab" data-t="cfgSim">Abrir a simulação</button>':''}</div>`:''}
    <section class="gag" aria-label="Agora"><div class="gagh"><b>Agora</b><span class="gagt aceite"><b>${col('wait').length}</b><span>aguardando início</span></span><span class="gagt atend"><b>${col('run').length}</b><span>em configuração</span></span><span class="gagt disp"><b>${ok.length}</b><span>concluídas hoje</span></span>
-    <span class="gagr">Espera média até iniciar <b>${mEsp?cfgMin(mEsp):'—'}</b> · Configuração média <b>${mCfg?cfgMin(mCfg):'—'}</b>${temReal?'':' <small>(simulação)</small>'}</span></div></section>
+    <span class="gagr">Espera média até iniciar <b>${mEsp?cfgMin(mEsp):'—'}</b> · Configuração média <b>${mCfg?cfgMin(mCfg):'—'}</b></span></div></section>
    <div class="kbwrap"><div class="kb cfgkb">${CFG_COLS.map(([k,n,aj])=>{const L=fil(col(k));return `<section class="gkcol" aria-label="${n}"><div class="kcolh"><h3>${n}</h3><b>${L.length}</b></div><small class="muted">${aj}</small>${L.map(cfgCard).join('')||'<span class="muted kvz">Nada aqui.</span>'}</section>`}).join('')}</div></div>`}
 IN.cfgQ=el=>{ui.cfgQ=el.value;const p=el.selectionStart;render();const i=$('cfgQ');if(i){i.focus();try{i.setSelectionRange(p,p)}catch(e){}}};
 function cfgDetHtml(r){const d=r.d,meu=r.noc===(ME&&ME.id)||['coord','sup'].includes(ui.perfil),T=Date.now();
@@ -21655,7 +21655,7 @@ RP_VIEWS.cfgNoc=viewCfgNoc;
 function cfgIr(id){ui.cat='impl';ui.tab='cfgNoc';ui.chat=null;render();cfgCarregar().then(()=>{if(CFG.rows.some(r=>r.id===id))cfgDetAbrir(id)})}
 {const _g=gIr;gIr=function(url){let q=null;try{q=new URL(url||'',location.href).searchParams}catch(e){}const id=q&&q.get('cfg');if(id&&cfgVeFila())return cfgIr(id);const si=q&&q.get('cfgsim');if(si&&cfgSimVe()){ui.cat='impl';ui.tab='cfgSim';ui.cfgSimSel=si;ui.chat=null;return cfgCarregar()}return _g.apply(this,arguments)}}
 {const q=new URLSearchParams(location.search).get('cfg')||(new URLSearchParams(location.search).get('cfgsim')?'sim:'+new URLSearchParams(location.search).get('cfgsim'):null);if(q){try{history.replaceState(null,'',location.pathname)}catch(e){}window.__cfgLink=q}}
-{const _r=render;render=function(){const r=_r.apply(this,arguments);try{if(window.__cfgLink&&ME&&cfgVeFila()){const id=window.__cfgLink;window.__cfgLink=null;setTimeout(()=>{if(/^sim:/.test(id)){ui.cat='impl';ui.tab='cfgSim';ui.cfgSimSel=id.slice(4);cfgCarregar()}else cfgIr(id)},0)}if(ME&&!CFG_RT&&(cfgVeFila()||gTecPerfil()))cfgTempoReal()}catch(e){}return r}}
+{const _r=render;render=function(){const r=_r.apply(this,arguments);try{if(window.__cfgLink&&ME&&cfgVeFila()){const id=window.__cfgLink;window.__cfgLink=null;setTimeout(()=>{if(!/^sim:/.test(id))cfgIr(id)},0)}}catch(e){}return r}}
 (function(){const st=document.createElement('style');st.textContent=`.cfgbx{display:grid;gap:6px}.cfgbx.wait{background:var(--warn-soft)}.cfgbx.run{background:var(--info-soft)}.cfgbx.ok{background:var(--brand-soft)}.cfgbx.bad{background:var(--bad-soft)}
 .cfgsv{display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px}.cfgeq{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:6px}
 .cfgkb{min-width:0!important;grid-template-columns:repeat(4,minmax(210px,1fr))!important}
@@ -27662,6 +27662,30 @@ function cfaDiaPos(){try{document.querySelectorAll('[data-act=eqLpuDia]').forEac
   b.outerHTML='<small class="muted cfadia">Equipe de contrato fixo: a baixa da atividade é feita no fim, pela tabela do contrato.</small>'})}catch(e){}}
 {const _r=render;render=function(){const o=_r.apply(this,arguments);if(o&&typeof o.then==='function')return o.then(v=>{cfaDiaPos();return v});cfaDiaPos();return o}}
 {const _d=ACT.eqLpuDia;ACT.eqLpuDia=function(el){const a=getAg(el&&el.dataset&&el.dataset.id);if(a&&cfaTemCF(a.tec)){toast('Equipe de contrato fixo: a baixa da atividade é feita no fim.','bad');return}return _d.apply(this,arguments)}}
+
+/* ===== 11/12: SIMULAÇÃO NOC e CONFIGURAÇÕES EM CAMPO REMOVIDAS — aba antiga ou link velho cai na primeira tela disponível ===== */
+{const _r=render;render=function(){try{if(ui.tab==='cfgSim'||ui.tab==='cfgNoc'){ui.cfgSimSel=null;let T=[];try{T=tabsDe().filter(t=>t!=='cfgSim'&&t!=='cfgNoc')}catch(e){}ui.tab=T.includes('painel')?'painel':(T[0]||'painel')}}catch(e){}return _r.apply(this,arguments)}}
+
+/* ===== 11/12: MENU DE CIMA — setinha que expande/retrai os sub-itens (Chamado de expansão, Cadastro Geogrid, ...) =====
+   Começa retraído; abre sozinho quando a tela atual está dentro do item. A escolha fica guardada enquanto o app está aberto. */
+const TNX={};
+{const _d=tnDropHtml;tnDropHtml=function(g,its){const h=_d.apply(this,arguments);if(!its||its.length<2)return h;
+  try{const w=document.createElement('div');w.innerHTML=h;
+    w.querySelectorAll('.tnkids').forEach(K=>{const P=K.previousElementSibling;if(!P||!P.classList.contains('tnrow'))return;
+      const b=P.querySelector('[data-t]'),k=b?b.dataset.t:(P.querySelector('.tnpai')?'txexp':'');if(!k)return;
+      const at=!!K.querySelector('.tnrow.on')||(b&&ui.tab===k),op=k in TNX?TNX[k]:at;
+      const c=document.createElement('button');c.className='tnchev'+(op?' on':'');c.dataset.act='tnExp';c.dataset.k=k;c.setAttribute('aria-expanded',op);c.setAttribute('aria-label',(op?'Retrair':'Expandir')+' os sub-itens');c.title=op?'Retrair':'Expandir';
+      c.innerHTML=op?ICN.up:ICN.dn;const st=P.querySelector('.tnst');st?P.insertBefore(c,st):P.appendChild(c);
+      if(!st)P.classList.add('tnsemst');if(!op)K.hidden=true;
+      const pai=P.querySelector('.tnpai');if(pai){pai.dataset.act='tnExp';pai.dataset.k=k;pai.style.cursor='pointer'}});
+    return w.innerHTML}catch(e){return h}}}
+Object.assign(ACT,{tnExp:el=>{const k=el.dataset.k,c=document.querySelector(`.tnchev[data-k="${k}"]`);TNX[k]=!(c&&c.classList.contains('on'));tnPaint()}});
+document.head.insertAdjacentHTML('beforeend',`<style>
+.tnchev{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:center;width:28px;height:28px;margin-right:2px;border-radius:6px;color:var(--muted)}
+.tnchev:hover{background:var(--bg);color:var(--ink)}.tnchev svg{width:16px;height:16px}
+.tnsemst .tnchev{margin-right:12px}
+.tnkids[hidden]{display:none!important}
+</style>`);
 
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
    Tudo o que a ferramenta lê e grava no Supabase passa por aqui (createClient com global.fetch = OFF.fetch).
