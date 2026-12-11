@@ -2416,7 +2416,7 @@ body:has(#klab) .modal{z-index:230}body:has(#klab) #toast{z-index:240}
 </style>
 <style>.brand .logo{width:200px;height:62px}body.navmini .brand .logo{width:52px;height:49px}</style></head>
 <body>
-<div id="vLoad" class="authv"><div class="acard"><div class="brand"><span class="logo" role="img" aria-label="SigoNet · Net Turbo Telecom"></span><small>Net Turbo Telecom</small></div><p class="muted" id="loadMsg" style="margin-top:14px">Carregando…</p></div></div>
+<div id="vLoad" class="authv"><div class="acard"><div class="brand"><span class="logo" role="img" aria-label="SigoNet · Net Turbo Telecom"></span><small>Net Turbo Telecom</small></div><p class="muted" id="loadMsg" style="margin-top:14px">Carregando<span class="ldots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></p></div></div>
 <div id="vAuth" class="authv hidden">
  <div class="acard" id="cLogin"><div class="brand"><span class="logo" role="img" aria-label="SigoNet · Net Turbo Telecom"></span></div>
   <label class="f" style="margin-top:16px"><span>E-mail</span><input class="inp" id="lgEmail" type="email" autocomplete="username"></label>
@@ -11370,7 +11370,7 @@ function viewTxNovo(){const F=txFNovo(),_jf=(F.jaFeito=F.tipo==='expT'&&F.ttipo=
       ${F.qd==='ag'?`<div class="grid2 even" style="gap:0 12px">${inp('data','Data *','','date')}${inp('hora','Horário *','','time')}</div><small class="muted" style="display:block;margin:-4px 0 10px">O MTTR e o SLA começam no horário agendado.</small>`:''}
       <div class="f txprob"><span>Observações do NOC / levar</span>${dnCampos('obsn','novo','Ex.: levar rádio Mimosa, LAN protect e fonte PoE. Cole prints aqui (Ctrl+V) ou anexe fotos.')}</div>`
     :`${F.tipo==='gmud'?`<div class="grid2 even" style="gap:0 12px">${inp('data','Início da janela · data *','','date')}${inp('hora','Início da janela · horário *','','time')}</div><div class="grid2 even" style="gap:0 12px">${inp('dataF','Fim da janela · data *','','date')}${inp('horaF','Fim da janela · horário *','','time')}</div><small class="muted" style="display:block;margin:-4px 0 10px">Ex.: começa 25/10 às 22:00 e vai até 26/10 às 06:00.</small>`:`<div class="grid2 even" style="gap:0 12px">${inp('data','Data *','','date')}${inp('hora','Horário','','time')}</div>`}
-      ${ui.perfil==='noc'?'<p class="muted" style="margin:0 0 10px">A gestão da Transmissão escolhe o técnico: o chamado entra em Não despachados.</p>':`<label class="f"><span>Técnico *</span><select class="inp" data-ch="txF" data-k="tec"><option value="">Escolha o técnico…</option>${txTecOpts(F.tec)}</select></label>`}
+      ${ui.perfil==='noc'?'<p class="muted" style="margin:0 0 10px">A gestão da Transmissão escolhe o técnico: o chamado entra em Não despachados.</p>':`<label class="f"><span>Técnico (opcional)</span><select class="inp" data-ch="txF" data-k="tec"><option value="">Sem técnico agora (despachar depois)</option>${txTecOpts(F.tec)}</select><small class="muted">Sem técnico, o chamado entra em Não despachados e a gestão despacha depois.</small></label>`}
       ${F.tipo==='expT'?`      ${sel('ttipo','Tipo *',TX_EXT_T)}${F.ttipo==='Cliente'?`<div class="grid2 even" style="gap:0 12px">${inp('cli','Cliente *','Nome do cliente')}${inp('etq','Etiqueta *','Ex.: GT1SYTMW')}</div>`:''}
       <div class="grid2 even" style="gap:0 12px">${inp('equip','Equipamento POP'+(F.ttipo==='Cliente'?' *':''),'Ex.: M-BR-CPL-ACM-AGG-01 (172.31.254.21)')}${inp('porta','Porta'+(F.ttipo==='Cliente'?' *':''),'Ex.: XGE0/0/13')}</div>
       <div class="grid2 even" style="gap:0 12px">${inp('dio','DIO'+(F.ttipo==='Cliente'?' *':''),'Ex.: ACM#0000')}${inp('pos','Posição'+(F.ttipo==='Cliente'?' *':''),'Ex.: 68')}</div>
@@ -11383,7 +11383,7 @@ function viewTxNovo(){const F=txFNovo(),_jf=(F.jaFeito=F.tipo==='expT'&&F.ttipo=
       ${F.tipo==='gmud'?inp('gid','ID da GMUD *','Ex.: GMUD-2026-0123'):''}
       ${F.tipo==='prev'?'':inp('pomU','Protocolo O&M (opcional)','Ex.: 149120')}
       ${F.jaFeito?'<div class="result warn" style="margin:0 0 10px"><b>A expansão deste cliente já foi realizada.</b> Você pode agendar outra, mas explique o motivo nas observações.</div>':''}<div class="f txprob"><span>${F.tipo==='prev'||F.tipo==='gmud'||F.tipo==='cross'||(F.tipo==='expT'&&F.ttipo==='Cliente')?(F.tipo==='gmud'?'O que será executado':F.tipo==='cross'?'Observações (opcional)':F.tipo==='expT'?'Observações'+(F.jaFeito?' *':' (opcional)'):'Observações para a preventiva'):'O que precisa ser feito *'}</span>${dnCampos('prob','novo',(F.tipo==='prev'?'Opcional: pendências da última visita, pontos de atenção':F.tipo==='gmud'?'Resumo da mudança (opcional)':F.tipo==='outra'?'Ex.: trocar o sensor de porta do POP':'Descreva o serviço')+'. Cole prints aqui (Ctrl+V) ou anexe fotos.')}</div>`}
-    <div class="actions" style="justify-content:flex-start"><button class="btn primary" data-act="txCriar">${ag&&ui.perfil!=='noc'?'Agendar e enviar ao técnico':'Criar chamado'}</button></div></section>`;
+    <div class="actions" style="justify-content:flex-start"><button class="btn primary" data-act="txCriar">${ui.txEd?'Salvar alterações':ag&&ui.perfil!=='noc'&&F.tec?'Agendar e enviar ao técnico':ag&&ui.perfil!=='noc'?'Agendar sem técnico':'Criar chamado'}</button></div></section>`;
   return `<div class="toolbar"><div><h2>Criar · Transmissão</h2><p class="muted">${txPodeAg()?'Corretiva: chamado para o POP, que a gestão despacha e o NOC valida. Preventiva, expansões e outras: agendadas direto para o técnico.':(txNocTipos()||[]).length>1?'Escolha o tipo e abra o chamado para o POP. A gestão da Transmissão despacha o técnico.':(txNocTipos()||['corr']).length===0?'Nenhum tipo de chamado liberado para você. Fale com a coordenação.':'Abra o chamado de manutenção corretiva para o POP. A gestão da Transmissão despacha o técnico.'}</p></div></div>
    ${TXP.err?`<div class="result bad">${esc(TXP.err)}</div>`:''}
    <div class="txtipos" role="group" aria-label="Tipo">${tp.map(([k,n])=>`<button type="button" data-act="txTipo" data-v="${k}" aria-pressed="${F.tipo===k}"><b>${n}</b><small>${{corr:'NOC abre para o POP',prev:'Checklist do POP',expT:'Cliente, porta GPON/XGSPON, backbone',expI:'Energia, equipamento, DIO, periférico',cross:'Interconexão no POP',gmud:'Mudança programada',outra:'Ex.: trocar um sensor'}[k]}</small></button>`).join('')}</div>
@@ -11444,21 +11444,21 @@ Object.assign(ACT,{
   txTipo:el=>{txFNovo(el.dataset.v);render()},
   txCriar:async el=>{const F=txFNovo(),p=txPop(F.pop),ag=F.tipo!=='corr';
     const corr=F.tipo==='corr';F.motivo=dnTxt('prob','novo');F.jaFeito=F.tipo==='expT'&&F.ttipo==='Cliente'&&txExpDe(F.etq).some(txExpFeita);if(corr)F.obsN=dnTxt('obsn','novo');
-    const falta=[!p&&'POP',corr&&!F.cat&&'categoria',corr&&F.cat&&!F.sub&&'categoria 2',corr&&F.sub==='Outros'&&!String(F.subTxt||'').trim()&&(F.cat==='Acompanhamento'?'quem vai ao POP':'descrição da verificação'),corr&&F.cat==='Acompanhamento'&&F.sub==='Parceiro'&&!String(F.parc||'').trim()&&'nome do parceiro',corr&&F.cat==='Indisponibilidade'&&TX_ALVO[F.sub]&&!String(F.alvo||'').trim()&&TX_ALVO[F.sub][0].replace(' *','').replace('?','').toLowerCase(),corr&&!String(F.motivo||'').trim()&&'problema',F.jaFeito&&!String(F.motivo||'').trim()&&'observações (a expansão já foi feita)',corr&&F.qd==='ag'&&!F.data&&'data do agendamento',corr&&F.qd==='ag'&&!F.hora&&'horário do agendamento',!corr&&!String(F.motivo||'').trim()&&(F.tipo==='outra'||(F.tipo==='expT'&&F.ttipo!=='Cliente')||F.tipo==='expI')&&'o que fazer',F.tipo==='gmud'&&!String(F.gid||'').trim()&&'ID da GMUD',ag&&!F.data&&'data',ag&&ui.perfil!=='noc'&&!F.tec&&'técnico',F.tipo==='expT'&&!F.ttipo&&'tipo',...(F.tipo==='expT'&&F.ttipo==='Cliente'?[['cli','cliente'],['etq','etiqueta'],['equip','equipamento POP'],['porta','porta'],['dio','DIO'],['pos','posição'],['obs','transceiver (OBS)']].filter(([k])=>!String(F[k]||'').trim()).map(x=>x[1]):[]),...(F.tipo==='cross'?[['xid','identificação do cross'],['equip','equipamento POP'],['porta','porta'],['dio','patch panel'],['pos','posição'],['xsn','número de série / ID do cross']].filter(([k])=>!String(F[k]||'').trim()).map(x=>x[1]):[]),F.tipo==='expI'&&!F.itipo&&'tipo'].filter(Boolean);
+    const falta=[!p&&'POP',corr&&!F.cat&&'categoria',corr&&F.cat&&!F.sub&&'categoria 2',corr&&F.sub==='Outros'&&!String(F.subTxt||'').trim()&&(F.cat==='Acompanhamento'?'quem vai ao POP':'descrição da verificação'),corr&&F.cat==='Acompanhamento'&&F.sub==='Parceiro'&&!String(F.parc||'').trim()&&'nome do parceiro',corr&&F.cat==='Indisponibilidade'&&TX_ALVO[F.sub]&&!String(F.alvo||'').trim()&&TX_ALVO[F.sub][0].replace(' *','').replace('?','').toLowerCase(),corr&&!String(F.motivo||'').trim()&&'problema',F.jaFeito&&!String(F.motivo||'').trim()&&'observações (a expansão já foi feita)',corr&&F.qd==='ag'&&!F.data&&'data do agendamento',corr&&F.qd==='ag'&&!F.hora&&'horário do agendamento',!corr&&!String(F.motivo||'').trim()&&(F.tipo==='outra'||(F.tipo==='expT'&&F.ttipo!=='Cliente')||F.tipo==='expI')&&'o que fazer',F.tipo==='gmud'&&!String(F.gid||'').trim()&&'ID da GMUD',ag&&!F.data&&'data',F.tipo==='expT'&&!F.ttipo&&'tipo',...(F.tipo==='expT'&&F.ttipo==='Cliente'?[['cli','cliente'],['etq','etiqueta'],['equip','equipamento POP'],['porta','porta'],['dio','DIO'],['pos','posição'],['obs','transceiver (OBS)']].filter(([k])=>!String(F[k]||'').trim()).map(x=>x[1]):[]),...(F.tipo==='cross'?[['xid','identificação do cross'],['equip','equipamento POP'],['porta','porta'],['dio','patch panel'],['pos','posição'],['xsn','número de série / ID do cross']].filter(([k])=>!String(F[k]||'').trim()).map(x=>x[1]):[]),F.tipo==='expI'&&!F.itipo&&'tipo'].filter(Boolean);
     if(F.tipo==='gmud'){if(!F.hora)falta.push('início da janela (horário)');if(!F.dataF||!F.horaF)falta.push('fim da janela');else if(F.data&&new Date(F.dataF+'T'+F.horaF+':00')<=new Date(F.data+'T'+(F.hora||'00:00')+':00'))falta.push('fim da janela depois do início')}
     if(falta.length){toast('Preencha: '+falta.join(', ')+'.','bad');return}
-    const noc=ui.perfil==='noc',agEm=ag?new Date(F.data+'T'+(F.hora||'08:00')+':00').getTime():null,quem=ag&&!noc?gTecN(F.tec):'';
+    const noc=ui.perfil==='noc'||(ag&&!F.tec),agEm=ag?new Date(F.data+'T'+(F.hora||'08:00')+':00').getTime():null,quem=ag&&!noc?gTecN(F.tec):'';
     const c={area:'tx',txTipo:F.tipo,pop:p.id,cliente:txPopN(p),etiqueta:'',popSigla:p.sigla||'',cidade:p.cidade||'',endereco:[p.endereco,p.cidade&&p.uf?p.cidade+' - '+p.uf:p.cidade].filter(Boolean).join(', '),lat:p.lat,lng:p.lng,contato:p.contato||'',telefone:p.telefone||'',
       categoria:F.tipo==='corr'?F.cat:txTipoN(F.tipo),prioridade:F.tipo==='corr'?F.prio||'Normal':'Normal',pom:String(F.pomU||'').trim()||txPom(),pnoc:F.tipo==='corr'?String(F.pnoc||'').trim():'',
       motivo:String(F.motivo||'').trim()||(F.tipo==='prev'?'Manutenção preventiva do POP (checklist completo).':F.tipo==='gmud'?'Executar a GMUD '+String(F.gid||'').trim()+'.':''),status:'aberto',tec:ag&&!noc?F.tec:null,agendaEm:agEm,quando:ag?'agendado':'hoje',ts:ag&&!noc?{despacho:Date.now()}:{},naoVal:[],
-      criadoPorNome:meNome(),criadoPapel:ui.perfil==='noc'?'NOC':'O&M',hist:[{acao:ag&&!noc?`${txTipoN(F.tipo)} agendada para ${quem}`:ag?`${txTipoN(F.tipo)} aberta pelo NOC para ${dBR(F.data)}${F.hora?' às '+F.hora:''}`:'Chamado criado',por:meNome(),em:Date.now()}]};
+      criadoPorNome:meNome(),criadoPapel:ui.perfil==='noc'?'NOC':'O&M',hist:[{acao:ag&&!noc?`${txTipoN(F.tipo)} agendada para ${quem}`:ag?`${txTipoN(F.tipo)} aberta ${ui.perfil==='noc'?'pelo NOC':'sem técnico'} para ${dBR(F.data)}${F.hora?' às '+F.hora:''}`:'Chamado criado',por:meNome(),em:Date.now()}]};
     if(F.tipo==='expT'){c.txExtT=F.ttipo;[['cli','txCli'],['etq','txEtq'],['equip','txEquip'],['porta','txPorta'],['dio','txDio'],['pos','txPos'],['obs','txObs']].forEach(([k,x])=>{if(String(F[k]||'').trim())c[x]=String(F[k]).trim()});if(!c.motivo)c.motivo=txExpResumo(c)}if(corr){if(F.qd==='ag'){c.agendaEm=new Date(F.data+'T'+(F.hora||'08:00')+':00').getTime();c.quando='agendado'}if(String(F.obsN||'').trim()){const ob=String(F.obsN).trim();if(/^levar\b/i.test(ob))c.levar=ob.replace(/^levar\s*/i,'');else c.obs=ob}
       c.txSub=F.sub;if(F.sub==='Outros')c.txSubTxt=String(F.subTxt||'').trim();if(F.sub==='Parceiro')c.txParc=String(F.parc||'').trim();if(F.cat==='Indisponibilidade'&&TX_ALVO[F.sub]){c.txAlvo=String(F.alvo||'').trim();if(['Interface','AP'].includes(F.sub)&&String(F.afet||'').trim())c.txAfet=String(F.afet).trim()}}if(F.tipo==='cross'){[['xid','txXid'],['equip','txEquip'],['porta','txPorta'],['dio','txDio'],['pos','txPos'],['xsn','txXsn'],['obs','txObs']].forEach(([k,x])=>{if(String(F[k]||'').trim())c[x]=String(F[k]).trim()})}if(F.tipo==='expI')c.txInfT=F.itipo;if(F.tipo==='gmud'){c.txGmud=String(F.gid).trim();c.categoria='GMUD '+c.txGmud;c.txJanFim=new Date(F.dataF+'T'+F.horaF+':00').getTime()}if(ag&&!noc)c.despachadoPor=meNome();
-    el.disabled=true;const r=await sb.from('ag_chamados').insert(gParaRow(c)).select().maybeSingle();el.disabled=false;if(r.error){toast('Não foi possível criar: '+r.error.message,'bad');return}
+    el.disabled=true;const r=ui.txEd?await txEdGrava(c):await sb.from('ag_chamados').insert(gParaRow(c)).select().maybeSingle();el.disabled=false;if(r.error){toast((ui.txEd?'Não foi possível salvar: ':'Não foi possível criar: ')+r.error.message,'bad');return}
     const nv=r.data?gDeRow(r.data):null;if(nv)gTroca(nv);
-    const PA=DN.prob.novo||[],PO=corr?(DN.obsn.novo||[]):[];if(nv&&(PA.length||PO.length)){try{toast('Enviando as imagens…');const a1=PA.length?await dnSobe(nv.id,'problema',PA):[],a2=PO.length?await dnSobe(nv.id,'obs',PO):[];await gAcao(nv.id,x=>{if(a1.length)x.probAnx=a1;if(a2.length)x.obsAnx=a2})}catch(e){toast('Chamado criado, mas as imagens não foram enviadas: '+(e.message||e),'bad')}}
-    dnLimpa('prob','novo');dnLimpa('obsn','novo');ui.txF=null;ui.tab='gCham';ui.gSel=nv?nv.id:null;render();window.scrollTo(0,0);
-    toast(ag&&!noc?`${txTipoN(F.tipo)} agendada para ${quem}. O técnico recebe o aviso.`:'Chamado criado em Não despachados. A gestão da Transmissão foi avisada.')}});
+    const PA=DN.prob.novo||[],PO=corr?(DN.obsn.novo||[]):[];if(nv&&(PA.length||PO.length)){try{toast('Enviando as imagens…');const a1=PA.length?await dnSobe(nv.id,'problema',PA):[],a2=PO.length?await dnSobe(nv.id,'obs',PO):[];await gAcao(nv.id,x=>{if(a1.length)x.probAnx=(x.probAnx||[]).concat(a1);if(a2.length)x.obsAnx=(x.obsAnx||[]).concat(a2)})}catch(e){toast('Chamado criado, mas as imagens não foram enviadas: '+(e.message||e),'bad')}}
+    dnLimpa('prob','novo');dnLimpa('obsn','novo');ui.txF=null;ui.txEd=null;ui.tab='gCham';ui.gSel=nv?nv.id:null;render();window.scrollTo(0,0);
+    toast(TXED.ok?(TXED.ok=false,'Chamado atualizado.'):ag&&!noc?`${txTipoN(F.tipo)} agendada para ${quem}. O técnico recebe o aviso.`:ui.perfil==='noc'?'Chamado criado em Não despachados. A gestão da Transmissão foi avisada.':'Chamado criado em Não despachados. Despache o técnico quando definir.')}});
 
 /* ---------- gestão: detalhe do chamado ---------- */
 {const _d=gDetalhe;gDetalhe=function(c){let h=_d.apply(this,arguments);if(!txDe(c))return h;try{
@@ -15603,9 +15603,9 @@ if(IOS){
 /* tela Carregando… com etapa e tempo */
 const BOOT={t0:0,et:'',iv:null};
 function bootMsg(){const m=$('loadMsg');if(!m||$('vLoad').classList.contains('hidden'))return;const s=Math.round((Date.now()-BOOT.t0)/1000);if(s<4)return;
-  m.innerHTML=`Carregando… ${esc(BOOT.et)} · ${s} s${s>=15?`<br><button type="button" class="btn sm" style="margin-top:10px" onclick="location.reload()">Recarregar</button><br><small class="muted">Se acontecer sempre, mande um print desta tela.</small>`:''}`}
+  if(!m.querySelector('.ldots'))m.innerHTML='Carregando<span class="ldots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span>'}
 {const c0=checarSessao;checarSessao=async function(){BOOT.t0=Date.now();BOOT.et='verificando o acesso';clearInterval(BOOT.iv);BOOT.iv=setInterval(bootMsg,1000);
-  try{return await c0.apply(this,arguments)}finally{clearInterval(BOOT.iv);BOOT.iv=null;try{const m=$('loadMsg');if(m&&!/^Erro/.test(m.textContent))m.textContent='Carregando…'}catch(e){}}}}
+  try{return await c0.apply(this,arguments)}finally{clearInterval(BOOT.iv);BOOT.iv=null;try{const m=$('loadMsg');if(m&&!/^Erro/.test(m.textContent))m.innerHTML='Carregando<span class="ldots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span>'}catch(e){}}}}
 {const c0=carregar;carregar=async function(){if(BOOT.iv)BOOT.et='baixando as atividades';return c0.apply(this,arguments)}}
 
 if(RECUP){showAuth('cNewPass');$('npTitle').textContent='Definir nova senha'}
@@ -27546,6 +27546,68 @@ Object.assign(ACT,{
   if(p&&/Marque <b>somente<\/b>/.test(p.innerHTML))p.innerHTML='Marque as fases que você concluiu nesta atividade (<b>pelo menos uma</b>). O que continua em outro dia, deixe desmarcado.'}catch(e){}return r}}
 document.addEventListener('change',e=>{if(e.target&&e.target.classList&&e.target.classList.contains('fzFin')&&e.target.checked){const sh=e.target.closest('.sheetm');if(!sh)return;const m=sh.querySelector('.fzobrm');if(m)m.remove();sh.querySelectorAll('.fzobr').forEach(x=>x.classList.remove('fzobr'))}});
 document.head.insertAdjacentHTML('beforeend','<style>.fzobr{outline:2px solid var(--bad);outline-offset:3px;border-radius:10px}.fzobrm{color:var(--bad);font-weight:600;margin:6px 0}</style>');
+
+/* ---------- 11/12: Tela de carregamento só com "Carregando" e três pontinhos animados ----------
+   Sem etapa, sem contador de segundos, sem "Recarregar" e sem o pedido de print. Os pontos aparecem um, depois
+   dois, depois três, e voltam para um. Mensagem de erro de carregamento continua aparecendo como antes. */
+document.head.insertAdjacentHTML('beforeend',`<style>
+#loadMsg{white-space:nowrap}#loadMsg .ldots{display:inline-block!important;min-width:1.2em;text-align:left;margin:0;padding:0}
+.ldots i{font-style:normal;animation:1.5s step-end infinite}
+.ldots i:nth-child(2){animation-name:ldot2}.ldots i:nth-child(3){animation-name:ldot3}
+@keyframes ldot2{0%{opacity:0}33.33%{opacity:1}100%{opacity:1}}
+@keyframes ldot3{0%{opacity:0}66.66%{opacity:1}100%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.ldots i{animation:none}}
+</style>`);
+
+/* ---------- 11/12: Transmissão · técnico opcional na abertura e edição na mesma tela da abertura ----------
+   1) Preventiva, expansão transceiver, expansão infraestrutura, cross, GMUD e outras: o técnico passa a ser opcional.
+      Sem técnico, o chamado entra em Não despachados (como os abertos pelo NOC) e a gestão despacha depois.
+      (Trocas no txCriar e no formulário feitas no inj2.py, arquivo txpatch.json.)
+   2) "Editar dados" de um chamado da Transmissão abre a mesma tela da abertura daquele tipo, já preenchida
+      (POP, data e horário, técnico, campos do tipo, protocolo e o que fazer). "Salvar alterações" grava no mesmo
+      chamado: mantém status, histórico e anexos (anexos novos se somam). Trocar o técnico refaz o despacho
+      (o novo técnico recebe o aviso e precisa aceitar); tirar o técnico volta para Não despachados.
+      Só dá para editar enquanto o técnico não iniciou o deslocamento; depois disso o botão some. */
+const TXED={ok:false};
+const txEdPode=c=>!!c&&txDe(c)&&gPodeEditar()&&GTD_ABERTOS.includes(c.status)&&!(c.ts&&(c.ts.desloc||c.ts.chegada||c.ts.inicio||c.ts.atend));
+const txHM=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+function txFDe(c){const t=txT(c),F={tipo:t,pop:c.pop||'',cat:'',sub:'',prio:c.prioridade||'Normal',pnoc:c.pnoc||'',motivo:'',data:'',hora:'',tec:c.tec||'',
+    ttipo:c.txExtT||'',cli:c.txCli||'',etq:c.txEtq||'',itipo:c.txInfT||'',gid:c.txGmud||'',pomU:c.pom||'',equip:c.txEquip||'',porta:c.txPorta||'',dio:c.txDio||'',pos:c.txPos||'',obs:c.txObs||'',xid:c.txXid||'',xsn:c.txXsn||''};
+  if(c.agendaEm){F.data=isoD(new Date(c.agendaEm));F.hora=txHM(c.agendaEm)}
+  if(t==='gmud'&&c.txJanFim){F.dataF=isoD(new Date(c.txJanFim));F.horaF=txHM(c.txJanFim)}
+  if(t==='corr'){F.cat=c.categoria||'';F.sub=c.txSub||'';F.subTxt=c.txSubTxt||'';F.parc=c.txParc||'';F.alvo=c.txAlvo||'';F.afet=c.txAfet||'';F.qd=c.quando==='agendado'?'ag':'hoje'}
+  return F}
+const TXED_K=['txTipo','pop','cliente','popSigla','cidade','endereco','lat','lng','contato','telefone','categoria','prioridade','pom','pnoc','motivo','agendaEm','quando',
+  'txExtT','txCli','txEtq','txEquip','txPorta','txDio','txPos','txObs','txXid','txXsn','txInfT','txGmud','txJanFim','txSub','txSubTxt','txParc','txAlvo','txAfet'];
+async function txEdGrava(c){const c0=G.ch.find(x=>x.id===ui.txEd);if(!c0)return{error:{message:'chamado não encontrado'}};
+  if(!txEdPode(c0))return{error:{message:'o técnico já iniciou o deslocamento; não dá mais para editar'}};
+  const n=JSON.parse(JSON.stringify(c0));TXED_K.forEach(k=>{if(c[k]!==undefined&&c[k]!==null&&c[k]!=='')n[k]=c[k];else if(k!=='pom'&&k!=='cliente')delete n[k]});
+  if(txT(c0)==='corr'){delete n.levar;delete n.obs;if(c.levar)n.levar=c.levar;if(c.obs)n.obs=c.obs}
+  const mud=[],quem=id=>id?gTecN(id):'sem técnico';
+  if(txT(c0)!=='corr'){const nt=ui.perfil==='noc'?c0.tec||null:(c.tec||null);
+    if((nt||null)!==(c0.tec||null)){n.tec=nt;n.ts=Object.assign({},c0.ts||{});delete n.ts.aceite;
+      if(nt){n.ts.despacho=Date.now();n.despachadoPor=meNome()}else{delete n.ts.despacho;delete n.despachadoPor}mud.push('técnico: '+quem(c0.tec)+' → '+quem(nt))}}
+  if((c.agendaEm||null)!==(c0.agendaEm||null)&&c.agendaEm)mud.push('agendado para '+dBR(isoD(new Date(c.agendaEm)))+' às '+txHM(c.agendaEm));
+  if(c.pop!==c0.pop)mud.push('POP: '+(c.cliente||''));
+  n.hist=(c0.hist||[]).concat([{acao:'Dados editados'+(mud.length?' · '+mud.join(' · '):''),por:meNome(),em:Date.now()}]);
+  const r=await sb.from('ag_chamados').update(gParaRow(n)).eq('id',c0.id).select().maybeSingle();if(!r.error)TXED.ok=true;return r}
+{const _e=ACT.gEditar;ACT.gEditar=el=>{const c=G.ch.find(x=>x.id===el.dataset.id);if(!c||!txDe(c))return _e(el);
+  if(!txEdPode(c)){toast('Só dá para editar enquanto o técnico não iniciou o deslocamento.','bad');return}
+  ui.txF=txFDe(c);ui.txEd=c.id;ui.dnT=ui.dnT||{};ui.dnT.probnovo=c.motivo||'';ui.dnT.obsnnovo=txT(c)==='corr'?(c.levar?'Levar '+c.levar:c.obs||''):'';
+  if(typeof DN!=='undefined'){DN.prob.novo=[];if(DN.obsn)DN.obsn.novo=[]}
+  ui.tab='gNovo';render();window.scrollTo(0,0)}}
+{const _v=viewTxNovo;viewTxNovo=function(){if(!ui.txEd)return _v.apply(this,arguments);const c=G.ch.find(x=>x.id===ui.txEd);
+  if(!c||!txEdPode(c)){ui.txEd=null;ui.txF=null;return _v.apply(this,arguments)}
+  let h=_v.apply(this,arguments);const F=txFNovo();
+  h=h.replace(/<h2>Criar · Transmissão<\/h2><p class="muted">[\s\S]*?<\/p>/,`<h2>Editar chamado · Transmissão</h2><p class="muted">${esc(txTipoN(F.tipo))} · ${esc(c.cliente||'')} · protocolo ${esc(c.pom||'—')}. Altere o que precisar e salve. Dá para editar até o técnico iniciar o deslocamento.</p>`);
+  h=h.replace(/<button type="button" data-act="txTipo" data-v="([^"]+)" aria-pressed="(true|false)">[\s\S]*?<\/button>/g,(m,k)=>k===F.tipo?m.replace('data-act="txTipo"','data-act="txTipoFixo"'):'');
+  return h.replace(/(<button class="btn primary" data-act="txCriar">Salvar alterações<\/button>)/,`<button class="btn" data-act="txEdCancela">Cancelar</button>$1`)}}
+Object.assign(ACT,{txTipoFixo:()=>toast('O tipo do chamado não muda na edição.'),
+  txEdCancela:()=>{const id=ui.txEd;ui.txEd=null;ui.txF=null;dnLimpa('prob','novo');dnLimpa('obsn','novo');ui.tab='gCham';ui.gSel=id;render();window.scrollTo(0,0)}});
+/* saiu da tela de edição sem salvar: volta a ser a tela de abertura */
+{const _r=render;render=function(){if(ui.txEd&&ui.tab!=='gNovo'){ui.txEd=null;ui.txF=null;try{dnLimpa('prob','novo');dnLimpa('obsn','novo')}catch(e){}}return _r.apply(this,arguments)}}
+/* detalhe: "Editar dados" só enquanto não saiu para o POP */
+{const _d=gDetalhe;gDetalhe=function(c){let h=_d.apply(this,arguments);try{if(txDe(c)&&!txEdPode(c))h=h.replace(`<button class="btn sm" data-act="gEditar" data-id="${c.id}">Editar dados</button>`,'')}catch(e){}return h}}
 
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
    Tudo o que a ferramenta lê e grava no Supabase passa por aqui (createClient com global.fetch = OFF.fetch).
