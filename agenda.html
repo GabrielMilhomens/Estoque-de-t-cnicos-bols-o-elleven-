@@ -27687,6 +27687,22 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .tnkids[hidden]{display:none!important}
 </style>`);
 
+/* ===== 15/12: número da "Aprovação de LPU" no menu de cima igual ao da fila da área =====
+   O menu de cima era montado depois que a tela voltava G.lpus para TODAS as áreas, então o número somava
+   as LPUs aguardando de GTD, RE, Transmissão etc. Agora o menu é montado com as LPUs só da área aberta
+   (mesma regra da tela). Na RE Corretiva, os plantões aguardando aprovação entram na fila, como já
+   acontecia no GTD, para a fila e o número baterem. */
+function lpuAreaCom(fn){const gs=ui.cat==='gtd'&&!gTecPerfil()&&!G.erro,at=gs?(ui.gArea||'gtd'):null;if(!gs)return fn();
+  const all=G.ch,allL=G.lpus,id=new Map((G.__full||all).map(c=>[c.id,c])),ok=c=>areaDe(c)===at,F=all.filter(ok),FL=allL.filter(l=>{const c=id.get(l.chamado);return c?ok(c):at==='gtd'});
+  G.ch=F;G.lpus=FL;try{return fn()}finally{if(G.ch===F)G.ch=all;if(G.lpus===FL)G.lpus=allL}}
+{const _t=tnHtml;tnHtml=function(){const a=arguments;return lpuAreaCom(()=>_t.apply(this,a))}}
+{const _l=lpaHtml;lpaHtml=function(){const a=arguments;return typeof plCom==='function'?plCom(true,()=>_l.apply(this,a)):_l.apply(this,a)}}
+/* A lista do menu de cima ficava guardada só pela tela (painel/seção), sem a área: ao trocar de GTD para RE
+   (ou Corretiva/Preventiva) o número da área anterior continuava. Agora guarda também a área e recalcula o número sempre. */
+{const _s=tnSubs;tnSubs=function(t){const ak=ui.cat+'|'+(ui.gArea||'')+'|'+(ui.reLado||'');if(TN_SC[t]&&TN_SC[t].ak!==ak)delete TN_SC[t];
+  const L=_s.apply(this,arguments);if(TN_SC[t])TN_SC[t].ak=ak;
+  try{const na=navNum(t),s=na?String(na):'';(L||[]).forEach(x=>{if(x.v!=='fin')return;x.bd=s;const ap=(x.kids||[]).find(k=>k.s==='aprov');if(ap)ap.bd=s})}catch(e){}return L}}
+
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
    Tudo o que a ferramenta lê e grava no Supabase passa por aqui (createClient com global.fetch = OFF.fetch).
    - Leitura com internet: vai ao banco e guarda uma cópia no aparelho (IndexedDB "impl_offline": linhas por tabela e a
