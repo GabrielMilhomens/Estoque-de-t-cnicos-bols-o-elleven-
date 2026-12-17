@@ -1341,6 +1341,7 @@ Terceira área de manutenção, sobre o mesmo motor do GTD (`ag_chamados` com `d
   - **MTTR da Transmissão só da Indisponibilidade**: corretivas de Verificação e Acompanhamento ficam fora do MTTR e do SLA de 4h em toda a Transmissão (painel, detalhe do chamado, planilha e Tempos de atendimento) e aparecem como "fora do MTTR".
   - Histórico do chamado e relato da gestão identificam o chamado como Transmissão (antes saía "GTD").
 - **Área Administração** (17/12/2026, `mod/admarea.js` + `agenda_ajuste_115_area_administracao.sql`). "Usuários e acessos" sai do menu da Implantação e vira uma área própria no trilho (ícone de engrenagem), como Financeiro e Gerencial. A coordenação libera quem administra em Usuários e acessos › Definir › grupo Administração: `adm_usu` (ver a área; aprovar/recusar cadastros; definir setor, cargo, supervisão e acessos), `adm_cargos` (editar os acessos padrão por cargo; sem ela a aba some) e `adm_senha` (gerar senha provisória). Limites, na tela e no banco: quem não é coordenação não altera a coordenação, a si mesmo nem outro administrador (a pessoa aparece travada com "Só a coordenação altera"), não promove ninguém a coordenador e não dá permissões de Administração. Espaço de armazenamento continua só da coordenação. A Equipe técnica continua dentro de cada área.
+- **Last mile com lançamento: perguntas de PPI e GMUD voltam a aparecer** (17/12/2026, `mod/lmppi.js`). No last mile o POP vem fixo ("Parceiro", sem campo editável) e as perguntas "Precisa de vistoria técnica (PPI)?" e "Precisa de GMUD?" eram encaixadas junto do campo POP: sem o campo, não apareciam, mas a gravação continuava exigindo a resposta. Agora entram acima do bloco POP/Equipamento. Last mile sem lançamento continua sem as perguntas.
 ## 8. Publicação
 
 **Atual (piloto):** GitHub Pages, servindo os arquivos estáticos da raiz do repositório. Uma alteração publicada chega aos usuários em alguns minutos, sem reinstalar o app.
@@ -1405,6 +1406,7 @@ Registro das mudanças no código. A cada alteração, este README é atualizado
 
 | Data | Alteração | Arquivos e passos |
 |---|---|---|
+| 17/12/2026 | Correção: no Incluir novo projeto de last mile com lançamento, as perguntas de PPI e GMUD não apareciam e o cadastro não gravava | agenda.html (`mod/lmppi.js`), README.md. Sem SQL. |
 | 17/12/2026 | Área Administração no trilho: a coordenação delega Usuários e acessos (permissões adm_usu, adm_cargos, adm_senha) com limites de segurança | **Rodar `agenda_ajuste_115_area_administracao.sql`** (item 116) e publicar agenda.html (`mod/admarea.js`), README.md. |
 | 17/12/2026 | Transmissão: painel novo no padrão do GTD (abas Visão geral, Corretiva, Preventiva, Expansão, GMUD, Outras), lista de corretivas com setinha (etapas, corrigir horário, histórico, relatos da gestão) e MTTR só da Indisponibilidade | agenda.html (`mod/txv2.js`, `mod/relch.js`, troca no `inj2.py`), README.md. Sem SQL. |
 | 15/12/2026 | Correção: número da Aprovação de LPU no menu de cima somava as LPUs de todas as áreas e não mudava ao trocar de área; plantões da RE Corretiva entram na fila | agenda.html (`mod/lpubd.js`), README.md. Sem SQL. |

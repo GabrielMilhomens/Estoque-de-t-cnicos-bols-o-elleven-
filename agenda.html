@@ -27869,6 +27869,16 @@ Object.assign(AR_D,{adm:['Administração','Usuários, cargos e acessos']});
     m.querySelectorAll('input[type=checkbox]').forEach(cb=>{const k=cb.value||cb.dataset.k||'';if(ADM_K.includes(k))cb.disabled=true})}}}catch(e){console.warn('adm',e)}return o}}
 document.head.insertAdjacentHTML('beforeend',`<style>.a-adm.ario,.a-adm .ario,.arb.a-adm[aria-current="true"] .ario{background:#E6ECF2;color:#2F4A63}.acrow.admlk{opacity:.7}.admnt{display:block;font-size:11.5px}</style>`);
 
+/* ===== 17/12: LAST MILE COM LANÇAMENTO — perguntas de PPI e GMUD aparecem na etapa 3 =====
+   No last mile o POP vem fixo ("Parceiro", sem campo editável), e as perguntas eram encaixadas junto do campo POP:
+   sem o campo, não apareciam, mas a gravação continuava exigindo a resposta. Agora entram acima do bloco POP/Equipamento. */
+{const _w=renderWiz;renderWiz=function(){const o=_w.apply(this,arguments);const W=ui.wiz;
+  try{if(W&&W.step===3&&W.t&&ppiAplica(W)){const m=$('modal');if(m&&!m.querySelector('.ppibox')){
+    const card=(k,v,t)=>`<button type="button" class="npc${W.t[k]===v?' on':''}" data-act="ppiR" data-k="${k}" data-v="${v}" aria-pressed="${W.t[k]===v}"><b>${t}</b></button>`;
+    const box=`<div class="ppibox"><div><p class="npt">Precisa de vistoria técnica (PPI)? *</p><div class="npg c2">${card('ppi','sim','Sim')}${card('ppi','nao','Não')}</div></div><div><p class="npt">Precisa de GMUD (trabalho na rede)? *</p><div class="npg c2">${card('gmud','sim','Sim')}${card('gmud','nao','Não')}</div></div></div>`;
+    const anc=[...m.querySelectorAll('.grid2')].find(g=>/^\s*POP/.test(g.textContent))||(m.querySelector('textarea[data-f="svc"]')||{}).closest?.('label');
+    if(anc)anc.insertAdjacentHTML('beforebegin',box)}}}catch(e){console.warn('lmppi',e)}return o}}
+
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
    Tudo o que a ferramenta lê e grava no Supabase passa por aqui (createClient com global.fetch = OFF.fetch).
    - Leitura com internet: vai ao banco e guarda uma cópia no aparelho (IndexedDB "impl_offline": linhas por tabela e a
