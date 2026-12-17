@@ -304,6 +304,7 @@ A cota de 1 GB é da organização Netturbo no Supabase e soma este projeto (`es
 113. `agenda_ajuste_112_contagem_mensagens.sql` — contagem das mensagens do chat agrupada no banco (`ag_msg_contagem`) e índice por data; tira a sobrecarga que fazia as gravações das atividades estourarem o tempo.
 114. `agenda_ajuste_113_equipe_re_preventiva.sql` — Equipe técnica: coluna `rep` em `ag_equipe` (RE Preventiva), começando com a marcação da Rede Externa.
 115. `agenda_ajuste_114_remover_simulacao_noc.sql` — remove a Simulação NOC e a fila Configurações em campo: apaga pedidos (`ag_cfg_noc`), ativações simuladas (`ag_cfg_sim`) e avisos ligados, e tira a permissão de criar pedido/simulação. Não vai para o GitHub.
+116. `agenda_ajuste_115_area_administracao.sql` — área Administração: funções `ag_adm_usu`, `ag_adm_alvo`, `ag_papel_de`, `ag_eh_adm_de`; políticas de `agenda_papeis`, `perfis` (aprovar cadastros), `ag_config` (acessos por cargo) e `ag_senha_pedidos` passam a aceitar quem tem a permissão; `ag_senha_provisoria` e `ag_set_supervisao` atualizadas. Não vai para o GitHub.
 
 Os scripts são idempotentes (`if not exists`, `drop policy if exists`, `create or replace`) e podem ser executados de novo sem perda de dados.
 
@@ -1339,6 +1340,7 @@ Terceira área de manutenção, sobre o mesmo motor do GTD (`ag_chamados` com `d
   - Saíram os gráficos de 12 meses, o mapa de calor POP × mês, a busca com filtros e os relatórios abertos no painel (a linha abre o chamado).
   - **MTTR da Transmissão só da Indisponibilidade**: corretivas de Verificação e Acompanhamento ficam fora do MTTR e do SLA de 4h em toda a Transmissão (painel, detalhe do chamado, planilha e Tempos de atendimento) e aparecem como "fora do MTTR".
   - Histórico do chamado e relato da gestão identificam o chamado como Transmissão (antes saía "GTD").
+- **Área Administração** (17/12/2026, `mod/admarea.js` + `agenda_ajuste_115_area_administracao.sql`). "Usuários e acessos" sai do menu da Implantação e vira uma área própria no trilho (ícone de engrenagem), como Financeiro e Gerencial. A coordenação libera quem administra em Usuários e acessos › Definir › grupo Administração: `adm_usu` (ver a área; aprovar/recusar cadastros; definir setor, cargo, supervisão e acessos), `adm_cargos` (editar os acessos padrão por cargo; sem ela a aba some) e `adm_senha` (gerar senha provisória). Limites, na tela e no banco: quem não é coordenação não altera a coordenação, a si mesmo nem outro administrador (a pessoa aparece travada com "Só a coordenação altera"), não promove ninguém a coordenador e não dá permissões de Administração. Espaço de armazenamento continua só da coordenação. A Equipe técnica continua dentro de cada área.
 ## 8. Publicação
 
 **Atual (piloto):** GitHub Pages, servindo os arquivos estáticos da raiz do repositório. Uma alteração publicada chega aos usuários em alguns minutos, sem reinstalar o app.
@@ -1403,6 +1405,7 @@ Registro das mudanças no código. A cada alteração, este README é atualizado
 
 | Data | Alteração | Arquivos e passos |
 |---|---|---|
+| 17/12/2026 | Área Administração no trilho: a coordenação delega Usuários e acessos (permissões adm_usu, adm_cargos, adm_senha) com limites de segurança | **Rodar `agenda_ajuste_115_area_administracao.sql`** (item 116) e publicar agenda.html (`mod/admarea.js`), README.md. |
 | 17/12/2026 | Transmissão: painel novo no padrão do GTD (abas Visão geral, Corretiva, Preventiva, Expansão, GMUD, Outras), lista de corretivas com setinha (etapas, corrigir horário, histórico, relatos da gestão) e MTTR só da Indisponibilidade | agenda.html (`mod/txv2.js`, `mod/relch.js`, troca no `inj2.py`), README.md. Sem SQL. |
 | 15/12/2026 | Correção: número da Aprovação de LPU no menu de cima somava as LPUs de todas as áreas e não mudava ao trocar de área; plantões da RE Corretiva entram na fila | agenda.html (`mod/lpubd.js`), README.md. Sem SQL. |
 | 11/12/2026 | Menu de cima: setinha que expande e retrai os sub-itens (Chamado de expansão, Cadastro Geogrid) | agenda.html (`mod/tnexp.js`), README.md. Sem SQL. |

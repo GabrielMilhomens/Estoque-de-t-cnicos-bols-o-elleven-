@@ -27828,6 +27828,47 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .txv .tkcl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:420px}
 </style>`);
 
+/* ===== 17/12: ÁREA ADMINISTRAÇÃO =====
+   "Usuários e acessos" sai do menu da Implantação e vira uma área própria no trilho (como Financeiro e Gerencial).
+   A coordenação libera quem administra, em Usuários e acessos › Definir › Administração:
+     adm_usu    · ver a área e administrar as pessoas (aprovar/recusar cadastros, setor, cargo, supervisão e acessos)
+     adm_cargos · editar os acessos padrão por cargo
+     adm_senha  · gerar senha provisória
+   Limites (também no banco, ajuste 115): quem administra não mexe na coordenação, em si mesmo nem em outro administrador,
+   e não dá o acesso de administrador para ninguém. Espaço de armazenamento continua só da coordenação. */
+const ADM_G=['Administração',[['adm_usu','Usuários e acessos: aprovar cadastros e definir setor, cargo, supervisão e acessos das pessoas','t',[['adm_cargos','Editar os acessos padrão por cargo','a'],['adm_senha','Gerar senha provisória','a']]]]];
+PERM_T.push(ADM_G);pxKeys(ADM_G).forEach(k=>{if(!PERM_ALL.includes(k))PERM_ALL.push(k)});
+const ADM_K=pxKeys(ADM_G);
+window.CAT_X=Object.assign(window.CAT_X||{},{usuarios:'adm'});
+const admPerf=()=>window.__admP||ui.perfil;
+const admCoord=()=>admPerf()==='coord';
+const admPode=()=>!!ME&&(admCoord()||pode('adm_usu'));
+const admCargos=()=>admCoord()||pode('adm_cargos');
+const admPP=id=>(typeof USR!=='undefined'&&USR&&USR.pp||[]).find(y=>y.user_id===id);
+const admProt=id=>{if(admCoord())return false;if(ME&&id===ME.id)return true;const x=admPP(id);if(!x)return false;
+  return x.papel==='coordenador'||(Array.isArray(x.permissoes)?x.permissoes:Object.keys(x.permissoes||{})).some(k=>k==='adm_usu')};
+{const _t=tabsDe;tabsDe=function(){const T=_t.apply(this,arguments).filter(t=>t!=='usuarios');if(!ME||gTecPerfil())return T;return admPode()?T.concat('usuarios'):T}}
+try{Object.assign(RP_TL,{usuarios:'Usuários e acessos'})}catch(e){}
+try{Object.assign(NAV_TC,{usuarios:'Usuários'})}catch(e){}
+/* trilho */
+Object.assign(AR_IC,{adm:'M12 15a3 3 0 1 0 0-6a3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3a1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5a1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8a1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5a1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z'});
+Object.assign(AR_D,{adm:['Administração','Usuários, cargos e acessos']});
+{const _a=arCats;arCats=function(){const L=_a.apply(this,arguments);if(ui.cat==='adm')L.forEach(a=>a.on=false);if(tabsDe().includes('usuarios')&&!L.some(a=>a.k==='adm'))L.push({k:'adm',n:'Administração',on:ui.cat==='adm'});return L}}
+/* quem não é coordenação: supervisão e senha provisória pela permissão */
+{const _s=senhaPodeGerar;senhaPodeGerar=function(uid){if(admCoord())return _s.apply(this,arguments);const x=admPP(uid);
+  const F=window.__admF||{senha:pode('adm_senha'),usu:admPode()};if(x&&F.usu&&F.senha&&!admProt(uid))return x.ativo!==false;const p=window.__admP;window.__admP=null;try{return _s.apply(this,arguments)}finally{window.__admP=p}}}
+{const _u=uSupCampo;uSupCampo=function(id){if(admCoord()||!admPode()||admProt(id))return _u.apply(this,arguments);const p=ui.perfil;window.__admF={senha:pode('adm_senha'),usu:true};window.__admP=p;ui.perfil='coord';try{return _u.apply(this,arguments)}finally{ui.perfil=p;window.__admP=null;window.__admF=null}}}
+/* tela: trava as pessoas protegidas e a aba de cargos sem a permissão */
+{const _v=viewUsuarios;viewUsuarios=function(){if(!admCoord()&&ui.acTab==='cargos'&&!admCargos())ui.acTab='';return _v.apply(this,arguments)}}
+{const _r=render;render=function(){const o=_r.apply(this,arguments);try{if(ui.tab==='usuarios'&&!admCoord()){const m=document.querySelector('main');if(m){
+    if(!admCargos())m.querySelectorAll('[data-act="f2Set"][data-k="acTab"][data-v="cargos"]').forEach(b=>b.remove());
+    m.querySelectorAll('.acrow').forEach(r=>{const e=r.querySelector('[data-id]');const id=e&&e.dataset.id;if(!id||!admProt(id))return;
+      r.querySelectorAll('select,button,input').forEach(x=>{x.disabled=true});r.classList.add('admlk');const w=r.querySelector('.acperm');if(w&&!w.querySelector('.admnt'))w.insertAdjacentHTML('beforeend','<small class="admnt muted">Só a coordenação altera</small>')});
+    m.querySelectorAll('select[data-ch="acCargo"] option').forEach(op=>{const v=op.value||'';const c=v.startsWith('cargo:')&&typeof acCargo==='function'&&acCargo(v.slice(6));if(c&&c.papel==='coordenador')op.disabled=true});
+    if(ui.permSel&&!String(ui.permSel).startsWith('cargo:')&&admProt(ui.permSel))m.querySelectorAll('input[type=checkbox],[data-act="permSalvar"],[data-act="permPadrao"]').forEach(x=>{x.disabled=true});
+    m.querySelectorAll('input[type=checkbox]').forEach(cb=>{const k=cb.value||cb.dataset.k||'';if(ADM_K.includes(k))cb.disabled=true})}}}catch(e){console.warn('adm',e)}return o}}
+document.head.insertAdjacentHTML('beforeend',`<style>.a-adm.ario,.a-adm .ario,.arb.a-adm[aria-current="true"] .ario{background:#E6ECF2;color:#2F4A63}.acrow.admlk{opacity:.7}.admnt{display:block;font-size:11.5px}</style>`);
+
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
    Tudo o que a ferramenta lê e grava no Supabase passa por aqui (createClient com global.fetch = OFF.fetch).
    - Leitura com internet: vai ao banco e guarda uma cópia no aparelho (IndexedDB "impl_offline": linhas por tabela e a
