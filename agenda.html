@@ -11875,7 +11875,7 @@ Object.assign(ACT,{
 ACT.txKF=el=>{const k=el.dataset.k,f=el.dataset.f||'';ui.tab='gPainel';ui.gSec='geral';if(k!==ui.txK){ui.txK=k;ui.txKF=f;window.scrollTo(0,0)}else ui.txKF=ui.txKF===f?'':f;render()};
 ACT.txKSec=el=>{ui.tab='gPainel';ui.gSec='geral';ui.txK=el.dataset.v;ui.txKF='';ui.bEdit=false;document.body.classList.remove('menu');render();window.scrollTo(0,0)};
 {const _g=ACT.gpSec;ACT.gpSec=function(){ui.txK='';ui.txKF='';return _g.apply(this,arguments)}}
-{const _r=render;render=function(){const o=_r.apply(this,arguments);try{if(txAt()&&!gTecPerfil()&&!document.querySelector('[data-act="txKSec"]')){
+{const _r=render;render=function(){const o=_r.apply(this,arguments);try{if(false&&txAt()&&!gTecPerfil()&&!document.querySelector('[data-act="txKSec"]')){
   const naAba=ui.tab==='gPainel'&&ui.gSec==='geral',k=naAba&&TXK_N[ui.txK]?ui.txK:'';
   document.querySelectorAll('[data-act="gpSec"][data-v="geral"]').forEach(b=>{const chip=b.classList.contains('nchip');
     if(k){if(chip){b.classList.remove('on');b.setAttribute('aria-selected','false')}else b.setAttribute('aria-current','false')}
@@ -27165,7 +27165,7 @@ document.head.insertAdjacentHTML('beforeend','<style>.gxrow{display:flex;justify
 const RC={M:{},cap:null,f:'tudo'};
 const rcEhGestao=()=>!['clt','terc','func'].includes(ui.perfil);
 const rcT=v=>v==null||v===''?null:typeof v==='string'?(isNaN(+v)?Date.parse(v):+v):+v;
-const rcArea=c=>reDe(c)?'Rede Externa · Corretiva':'GTD Manutenção';
+const rcArea=c=>reDe(c)?'Rede Externa · Corretiva':(typeof txDe==='function'&&txDe(c))?'Transmissão · '+(typeof txTipoN==='function'?txTipoN(txT(c)):'Corretiva'):'GTD Manutenção';
 const rcSit=c=>c.status==='cancelado'?['Cancelado','bad']:GTD_ABERTOS.includes(c.status)?['Em aberto','warn']:['Encerrado','ok'];
 const rcAch=id=>(G.ch||[]).find(x=>x.id===id);
 
@@ -27187,7 +27187,7 @@ function rcItens(c){const I=[],l=gLpuDe(c);
   return I.filter(i=>i.t).sort((x,y)=>x.t-y.t)}
 function rcBlocos(c,F){const filt=i=>F==='tudo'||(F==='m'?i.k==='m':F==='g'?i.k==='g':i.k!=='m'&&i.k!=='g');
   const g={};rcItens(c).filter(filt).forEach(i=>{const d=h19d(i.t);(g[d]=g[d]||[]).push(i)});const ds=Object.keys(g).sort(),N=ds.length;
-  return ds.map((d,j)=>({d,t:g[d][0].t,ti:`${reDe(c)?'Chamado RE':'Chamado GTD'} ${c.pom||''}`.trim()+(N>1?` · dia ${j+1} de ${N}`:''),quem:gTecN(c.tec)||'',it:g[d]}))}
+  return ds.map((d,j)=>({d,t:g[d][0].t,ti:`${reDe(c)?'Chamado RE':(typeof txDe==='function'&&txDe(c))?'Chamado Transmissão':'Chamado GTD'} ${(typeof txDe==='function'&&txDe(c)&&typeof tkCod==='function'?tkCod(c):c.pom)||''}`.trim()+(N>1?` · dia ${j+1} de ${N}`:''),quem:gTecN(c.tec)||'',it:g[d]}))}
 async function rcMsgCarregar(c){const M=RC.M[c.id]=RC.M[c.id]||{};if(M.bus||M.L)return;M.bus=true;
   try{const r=await sb.from('ag_mensagens').select('*').eq('chamado',c.id).order('em');if(r.error)throw r.error;M.L=r.data||[];M.err=''}catch(e){M.L=[];M.err=String(e.message||e)}
   M.bus=false}
@@ -27702,6 +27702,131 @@ function lpuAreaCom(fn){const gs=ui.cat==='gtd'&&!gTecPerfil()&&!G.erro,at=gs?(u
 {const _s=tnSubs;tnSubs=function(t){const ak=ui.cat+'|'+(ui.gArea||'')+'|'+(ui.reLado||'');if(TN_SC[t]&&TN_SC[t].ak!==ak)delete TN_SC[t];
   const L=_s.apply(this,arguments);if(TN_SC[t])TN_SC[t].ak=ak;
   try{const na=navNum(t),s=na?String(na):'';(L||[]).forEach(x=>{if(x.v!=='fin')return;x.bd=s;const ap=(x.kids||[]).find(k=>k.s==='aprov');if(ap)ap.bd=s})}catch(e){}return L}}
+
+/* ===== 17/12: PAINEL DA TRANSMISSÃO NO PADRÃO DO GTD / IMPLANTAÇÃO =====
+   Abas no menu (Acompanhamento › Indicadores): Visão geral, Corretiva, Preventiva, Expansão (transceiver + infraestrutura + cross connect), GMUD e Outras.
+   Mesmo cabeçalho de período (Hoje, 7 dias, 30 dias, Este mês, Escolher datas), mesmos quadros comparados com o período anterior,
+   linha de números secundários e listas simples. Toque no quadro ou na linha abre o chamado / a aba. */
+/* MTTR da Transmissão: só a corretiva de Indisponibilidade conta (Verificação e Acompanhamento ficam fora do MTTR e do SLA de 4h) */
+const txvIndisp=c=>txDe(c)&&txT(c)==='corr'&&String(c.categoria||'')==='Indisponibilidade';
+{const _s=txSemMttr;txSemMttr=function(c){return _s.apply(this,arguments)||(!!c&&txDe(c)&&txT(c)==='corr'&&!txvIndisp(c))}}
+{const _p=pTempos;pTempos=function(K){if(K!=='gtd'||!(typeof txAt==='function'&&txAt()))return _p.apply(this,arguments);const all=G.ch,F=all.filter(c=>!txDe(c)||!txSemMttr(c));G.ch=F;try{return _p.apply(this,arguments)}finally{if(G.ch===F)G.ch=all}}}
+const TXV_SUB=[['geral','Visão geral'],['corr','Corretiva'],['prev','Preventiva'],['exp','Expansão'],['gmud','GMUD'],['outra','Outras']];
+const TXV_EXP=['expT','expI','cross'];
+const TXV_COR={corr:'#c0504d',prev:'#7cb342',exp:'#4a7fb5',gmud:'#d39b2a',outra:'#a3aa9c'};
+const TXV_GN={corr:'Corretiva',prev:'Preventiva',exp:'Expansão',gmud:'GMUD',outra:'Outras'};
+const txvSub=()=>TXV_SUB.some(x=>x[0]===ui.gkSub)?ui.gkSub:'geral';
+const txvG=c=>{const t=txT(c);return TXV_EXP.includes(t)?'exp':t};
+const txvDia=c=>isoD(new Date(tkDt(c)));
+const txvP=()=>{const[i,f]=gkPer();return tkAll().filter(c=>{const d=txvDia(c);return d>=i&&d<=f})};
+const txvMed=L=>L.length?L.reduce((s,x)=>s+x,0)/L.length:null;
+function txvDados(){const P=txvP(),cor=P.filter(c=>txT(c)==='corr'),mt=cor.map(tkMt).filter(x=>x!=null),feito=t=>P.filter(c=>txT(c)===t&&txConcl(c)).length;
+  return{P,cor,mt,mttr:txvMed(mt),ok:mt.filter(x=>x<=TK_META).length,prev:feito('prev'),expT:feito('expT'),expI:feito('expI'),cross:feito('cross'),
+    gmud:P.filter(c=>txT(c)==='gmud').length,gmudOk:P.filter(c=>txT(c)==='gmud'&&c.status==='concl').length,outra:P.filter(c=>txT(c)==='outra').length,outraOk:P.filter(c=>txT(c)==='outra'&&txConcl(c)).length}}
+function txvPops(){const pops=TXP.L.filter(p=>p.ativo!==false),L=G.ch.filter(txDe),PV=pops.map(p=>({p,x:txPrevPop(p,L)}));
+  return{pops,PV,ok:PV.filter(z=>z.x.st==='ok'||z.x.st==='breve').length,venc:PV.filter(z=>z.x.st==='venc').length,sem:PV.filter(z=>z.x.st==='sem').length}}
+const txvCard=(l,v,s,dl,go)=>gkCard(l,v,s,dl).replace(/^<div class="gfc">/,go?`<button type="button" class="gfc gkbt" data-act="txvGo" data-g="${go}">`:'<div class="gfc">').replace(/<\/div>$/,go?'</button>':'</div>');
+const txvLn=L=>`<div class="ikline">${L.map(([b,s,go])=>go?`<button type="button" class="gkln" data-act="txvGo" data-g="${go}"><b>${b}</b><span>${s}</span></button>`:`<div><b>${b}</b><span>${s}</span></div>`).join('')}</div>`;
+const txvMt=ms=>ms==null?'—':tkFmtH(ms);
+/* lista padrão de chamados (toque abre o relatório / chamado) */
+function txvLista(L,tit,cols,vazio,lim0){const k='txvAll_'+tit,lim=ui[k]?999:(lim0||10),X=L.slice().sort((a,b)=>tkDt(b)-tkDt(a));tkS()._csv=X;
+  return `<section class="panel gfp"><div class="secth"><h3>${tit} <span class="mu" style="font-weight:500">· ${X.length}</span></h3><span class="muted">toque na linha para abrir o chamado</span></div>
+   ${X.length?`<div class="tablewrap"><table class="gft"><thead><tr><th>Data</th><th>POP</th>${cols.map(c=>`<th${c[2]?' class="r"':''}>${c[0]}</th>`).join('')}<th>Técnico</th><th>Situação</th></tr></thead><tbody>
+   ${X.slice(0,lim).map(c=>`<tr class="ifrow" data-act="gAbrirRel" data-id="${c.id}" tabindex="0"><td style="white-space:nowrap">${dBR(txvDia(c)).slice(0,5)}<br><small class="mu">${esc(tkCod(c))}</small></td><td><b>${esc(tkPop(c))}</b></td>${cols.map(col=>`<td${col[2]?' class="r"':''}>${col[1](c)}</td>`).join('')}<td class="mu">${esc(tkTec(c))}</td><td><span class="chip ${tkSitC(c)}">${esc(tkSit(c))}</span></td></tr>`).join('')}</tbody></table></div>
+   ${X.length>lim?`<p class="gfnote">mostrando ${lim} de ${X.length} · <button class="lk" data-act="txvTodos" data-k="${esc(k)}">ver todos</button></p>`:''}`:`<p class="muted">${vazio}</p>`}</section>`}
+function txvTopo(t,sub,K){ui.txvXk=K;return gkHead(t,sub,'txvXls')}
+/* ---------- Visão geral ---------- */
+function txvGeral(){const c=txvDados(),a=gkAnt(txvDados),pp=txvPops(),dl=ikDl,ab=tkAll().filter(x=>txT(x)==='corr'&&tkAb(x)),nd=ab.filter(x=>!x.tec).length;
+  const ef=c.mt.length?Math.round(c.ok/c.mt.length*100):null;
+  const cards=`<div class="gfk ik6">${txvCard('Corretivas',c.cor.length,`${ab.length} em aberto agora`,dl(c.cor.length,a.cor.length,'n',true),'corr')}
+   ${txvCard('MTTR médio',txvMt(c.mttr),`indisponibilidade${ef!=null?' · '+ef+'% em 4h':''}`,dl(c.mttr&&c.mttr/6e4,a.mttr&&a.mttr/6e4,'t',true),'corr')}
+   ${txvCard('Preventivas',c.prev,`${pp.ok} de ${pp.pops.length} POPs em dia`,dl(c.prev,a.prev,'n'),'prev')}
+   ${txvCard('Transceiver',c.expT,'expansões realizadas',dl(c.expT,a.expT,'n'),'exp')}
+   ${txvCard('Infraestrutura',c.expI,'expansões realizadas',dl(c.expI,a.expI,'n'),'exp')}
+   ${txvCard('GMUD',c.gmud,`${c.gmudOk} encerrada${c.gmudOk===1?'':'s'}`,dl(c.gmud,a.gmud,'n'),'gmud')}</div>`;
+  const line=txvLn([[c.cross,'Cross connects','exp'],[c.outra,'Outras atividades','outra'],[ab.length,'Corretivas em aberto agora','corr'],[nd,'Não despachadas','corr'],[pp.venc+pp.sem,'POPs com preventiva vencida ou sem registro','prev']]);
+  /* atividades por semana, por aba */
+  const W=gkSemanas([]),T=hoje();
+  W.forEach(w=>{const[i,f]=[w.d,w.f];w.X=c.P.filter(x=>{const d=txvDia(x);return d>=i&&d<=f})});
+  const mx=Math.max(1,...W.map(w=>w.X.length)),G5=['corr','prev','exp','gmud','outra'];let si=ui.txvWk!=null&&W[ui.txvWk]?ui.txvWk:-1;if(si<0)for(let i=W.length-1;i>=0;i--)if(W[i].X.length){si=i;break}
+  const bar=(w,i)=>{const n=w.X.length,k=g=>w.X.filter(x=>txvG(x)===g).length,run=w.f>=T&&w.d<=T;
+    return `<button class="ikwk ${i===si?'on':''}" data-act="txvWk" data-i="${i}" aria-pressed="${i===si}"><span class="ikn">${n||'—'}</span><span class="ikst" style="height:${n/mx*100}%">${G5.slice().reverse().map(g=>k(g)?`<i style="flex:${k(g)};background:${TXV_COR[g]}"></i>`:'').join('')}</span><small><b>${dBR(w.d).slice(0,5)}</b> a ${dBR(w.f).slice(0,5)}</small><small>${run?'em andamento':'&nbsp;'}</small>${ikTip(`Semana de ${dBR(w.d).slice(0,5)} a ${dBR(w.f).slice(0,5)}`,G5.map(g=>[TXV_COR[g],TXV_GN[g],k(g)]),n,n===1?'atividade':'atividades')}</button>`};
+  const S0=W[si];
+  const sem=`<section class="panel gfp"><div class="secth"><h3>Atividades por semana</h3><span class="muted">toque na semana para ver as atividades</span></div>
+   ${W.some(w=>w.X.length)?`<div class="ikbars">${W.map(bar).join('')}</div><div class="ikleg">${G5.map(g=>`<span><i style="background:${TXV_COR[g]}"></i>${TXV_GN[g]}</span>`).join('')}</div>`:'<p class="muted">Nenhuma atividade no período.</p>'}</section>`;
+  const lst=S0&&S0.X.length?txvLista(S0.X,`Semana de ${dBR(S0.d).slice(0,5)} a ${dBR(S0.f).slice(0,5)}`,[['Tipo',x=>esc(TXK_N[txT(x)]||'')],['O que foi feito / problema',x=>`<span class="tkcl">${esc(txT(x)==='corr'?(tkCausa(x)||txCatTxt(x)):(txOq(x)||x.motivo||''))}</span>`]],'',8):'';
+  tkS()._csv=c.P;
+  return txvTopo('Visão geral',`${dBR(ui.gpIni)} a ${dBR(ui.gpFim)} · atividades pelo dia agendado ou de abertura`,'geral')+cards+line+sem+lst}
+/* ---------- Corretiva ---------- */
+function txvCorr(){const c=txvDados(),a=gkAnt(txvDados),dl=ikDl,ab=tkAll().filter(x=>txT(x)==='corr'&&tkAb(x)),ef=c.mt.length?Math.round(c.ok/c.mt.length*100):null,efA=a.mt.length?Math.round(a.ok/a.mt.length*100):null;
+  const troca=c.cor.filter(x=>txRfoTroca(tkR(x))).length,vis=c.cor.filter(x=>tkR(x).pend==='sim').length;
+  const cards=`<div class="gfk ik5">${txvCard('Corretivas',c.cor.length,`${c.cor.filter(txvIndisp).length} de indisponibilidade`,dl(c.cor.length,a.cor.length,'n',true))}${txvCard('MTTR médio',txvMt(c.mttr),`só indisponibilidade · ${c.mt.length} validada${c.mt.length===1?'':'s'}`,dl(c.mttr&&c.mttr/6e4,a.mttr&&a.mttr/6e4,'t',true))}
+   ${txvCard('Dentro de 4h',ef==null?'—':ef+'%',`<span class="ikmeta"><i style="width:${Math.min(ef||0,100)}%"></i><em style="left:${G4_META}%"></em></span> ${c.ok} de ${c.mt.length}`,dl(ef,efA,'p'))}
+   ${txvCard('Em aberto agora',ab.length,`${ab.filter(x=>!x.tec).length} não despachada${ab.filter(x=>!x.tec).length===1?'':'s'}`)}${txvCard('Com troca de material',troca,`${vis} com nova visita`)}</div>`;
+  const grp=(L,fn)=>{const m={};L.forEach(x=>{const k=fn(x)||'—';(m[k]=m[k]||[]).push(x)});return Object.entries(m).sort((x,y)=>y[1].length-x[1].length)};
+  const tb=(tit,sub,rows,h)=>`<section class="panel gfp"><div class="secth"><h3>${tit}</h3><span class="muted">${sub}</span></div><div class="tablewrap"><table class="gft"><thead><tr><th>${h}</th><th class="r">Corretivas ↓</th><th class="r">MTTR médio</th><th class="r">SLA 4h</th></tr></thead><tbody>
+   ${rows.slice(0,8).map(([k,L])=>{const v=L.map(tkMt).filter(x=>x!=null),o=v.filter(x=>x<=TK_META).length,p=v.length?Math.round(o/v.length*100):null;return `<tr><td><b>${esc(k)}</b></td><td class="r"><b>${L.length}</b></td><td class="r">${txvMt(txvMed(v))}</td><td class="r">${p==null?'<span class="mu">—</span>':`<b class="${p<G4_META?'dn':''}">${p}%</b>`}</td></tr>`}).join('')||'<tr><td colspan="4" class="mu">Nenhuma corretiva no período.</td></tr>'}</tbody></table></div></section>`;
+  return txvTopo('Corretiva',`${dBR(ui.gpIni)} a ${dBR(ui.gpFim)} · MTTR só da indisponibilidade, do início à validação do NOC`,'corr')+cards
+   +`<div class="grid2 even">${tb('Por POP','8 com mais corretivas',grp(c.cor,tkPop),'POP')}${tb('Por causa raiz','do relatório',grp(c.cor,x=>tkCausa(x)||'Sem causa registrada'),'Causa raiz')}</div>`
+   +txvCorrLista(c.cor)}
+/* lista das corretivas no padrão da lista de chamados do GTD: MTTR por etapa e, na setinha, etapas, abrir o chamado,
+   corrigir horário, histórico do chamado e relatos da gestão */
+function txvCorrLista(L0){const lim=ui.txvAll_corr?999:15,X=L0.slice().sort((a,b)=>tkDt(b)-tkDt(a)),mx=Math.max(1,...X.map(c=>Math.max(kdT(c),g4Lim(c))));tkS()._csv=X;
+  try{if(rgVe()&&!RG.ok&&!RG.carregando)rgCarregar().then(()=>render())}catch(e){}
+  const ab=c=>!c.validadoEm,hr=G.hora||{};
+  const rows=X.slice(0,lim).map(c=>{const E=kdEt(c),T=kdT(c),d=kdD(c),o=ui.txvOpen===c.id,a=hr[c.id],fm=txSemMttr(c);
+    return `<tr class="kdr txvr${o?' on':''}" data-act="txvOpen" data-id="${c.id}" aria-expanded="${o}"><td><b>${esc(tkCod(c)||'—')}</b><small>${esc(tkPop(c))} · ${dBR(txvDia(c)).slice(0,5)}</small>${a?'<span class="chip info">horário corrigido</span>':''}</td><td>${esc(txCatTxt(c)||'—')}</td><td>${esc(tkTec(c))}</td>
+     <td><div class="kdtl">${E.map((v,i)=>`<i style="width:${v/mx*100}%;background:${KD_ET[i][1]}" title="${KD_ET[i][0]}: ${kdF(v)}"></i>`).join('')}${fm?'':`<span class="kdlim" style="left:${g4Lim(c)/mx*100}%"></span>`}</div></td>
+     <td class="r"><b class="${fm?'mu':''}">${kdF(T)}</b>${fm?'<small>fora do MTTR</small>':ab(c)?'<small>contando</small>':''}</td><td class="r">${ab(c)?'<span class="chip">em aberto</span>':fm?'<span class="mu">—</span>':`<b class="${d>=0?'kdok':'kdno'}">${d>=0?'+'+kdF(d)+' de folga':kdF(-d)+' acima'}</b>`}</td><td class="txvch" aria-hidden="true">${o?ICN.up:ICN.dn}</td></tr>
+     ${o?`<tr class="kddet"><td colspan="7"><div class="kdet">${E.map((v,i)=>`<div><span style="color:${KD_ET[i][1]}">●</span> ${KD_ET[i][0]}<b>${kdF(v)}</b></div>`).join('')}</div>
+      <div class="kdac" style="margin-top:8px"><button class="btn sm primary" data-act="gAbrir" data-id="${c.id}">Abrir o chamado</button>${c.validadoEm&&typeof ghPode==='function'&&ghPode()?`<button class="btn sm" data-act="ghAbrir" data-id="${c.id}">${a?'Ver ou desfazer a correção':'Corrigir horário'}</button>`:''}${typeof rcHistAbre==='function'&&rcEhGestao()?`<button class="btn sm" data-act="rcHist" data-id="${c.id}">Histórico do chamado</button>`:''}
+       ${a?`<small class="muted">Horário corrigido por ${esc(a.por_nome||'—')}: terminou ${new Date(a.fim).toLocaleString('pt-BR').slice(0,17)} (${esc(a.motivo||'')}). O registro original continua no chamado.</small>`:''}</div>
+      ${typeof rcSecao==='function'?rcSecao(c):''}</td></tr>`:''}`}).join('');
+  return `<section class="panel gfp"><div class="secth"><h3>Corretivas do período <span class="mu" style="font-weight:500">· ${X.length}</span></h3><span class="muted">toque na corretiva para ver as etapas, o histórico e os relatos</span></div>
+   <div class="kdleg">${KD_ET.map(e=>`<span><i style="background:${e[1]}"></i>${e[0]}</span>`).join('')}<span><i style="background:var(--ink);width:2px"></i>prazo de 4h</span><span>· Verificação e Acompanhamento ficam fora do MTTR</span></div>
+   ${X.length?`<div class="tablewrap"><table class="kdt txvkd"><thead><tr><th>Chamado</th><th>Problema</th><th>Técnico</th><th style="min-width:180px">MTTR por etapa</th><th class="r">MTTR</th><th class="r">Folga / estouro</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+   ${X.length>lim?`<p class="gfnote">mostrando ${lim} de ${X.length} · <button class="lk" data-act="txvTodos" data-k="txvAll_corr">ver todas</button></p>`:''}`:'<p class="muted">Nenhuma corretiva no período.</p>'}</section>`}
+/* ---------- Preventiva ---------- */
+function txvPrev(){const c=txvDados(),a=gkAnt(txvDados),pp=txvPops(),dl=ikDl,R=c.P.filter(x=>txT(x)==='prev'),feitas=R.filter(txConcl),I=feitas.map(tkPrevInfo),nc=I.filter(x=>x.nc.length).length,ag=tkAll().filter(x=>txT(x)==='prev'&&tkAb(x)).length;
+  const cards=`<div class="gfk ik5">${txvCard('Preventivas realizadas',c.prev,`${ag} agendada${ag===1?'':'s'} em aberto`,dl(c.prev,a.prev,'n'))}${txvCard('POPs em dia',`${pp.ok} de ${pp.pops.length}`,`<span class="ikmeta"><i style="width:${pp.pops.length?pp.ok/pp.pops.length*100:0}%"></i></span> ciclo de cada POP`)}
+   ${txvCard('Vencidas',pp.venc,'POPs com a preventiva vencida')}${txvCard('Sem registro',pp.sem,'POPs sem preventiva concluída')}${txvCard('Com não conformidade',nc,`de ${feitas.length} realizada${feitas.length===1?'':'s'}`)}</div>`;
+  const chip={ok:['Em dia','ok'],breve:['Vence em breve','warn'],venc:['Vencida','bad'],sem:['Sem registro','']},o={venc:0,sem:1,breve:2,ok:3};
+  const lim=ui.txvPopTodos?999:10,PV=pp.PV.slice().sort((x,y)=>(o[x.x.st]-o[y.x.st])||((x.x.d??-1e9)-(y.x.d??-1e9)));
+  const ciclo=`<section class="panel gfp"><div class="secth"><h3>Ciclo por POP <span class="mu" style="font-weight:500">· ${PV.length}</span></h3><span class="muted">o que vence primeiro no topo</span></div>
+   ${PV.length?`<div class="tablewrap"><table class="gft"><thead><tr><th>POP</th><th>Última preventiva</th><th>Próxima até</th><th>Situação</th><th></th></tr></thead><tbody>${PV.slice(0,lim).map(({p,x})=>`<tr><td><b>${esc(txPopN(p))}</b><br><small class="mu">${esc(p.cidade||'')}</small></td><td>${x.ult?dBR(x.ult):'—'}</td><td>${x.prox?dBR(x.prox):'—'}</td><td><span class="chip ${chip[x.st][1]}">${chip[x.st][0]}${x.d!=null?x.d<0?` há ${-x.d} d`:` · ${x.d} d`:''}</span></td><td class="r">${x.ag?`<span class="chip info">Agendada ${gQuando(x.ag.agendaEm)}</span>`:txPodeAg()?`<button class="btn sm" data-act="txAgPrev" data-id="${p.id}">Agendar</button>`:''}</td></tr>`).join('')}</tbody></table></div>
+   ${PV.length>lim?`<p class="gfnote">mostrando ${lim} de ${PV.length} · <button class="lk" data-act="txvTodos" data-k="txvPopTodos">ver todos</button></p>`:''}`:'<p class="muted">Cadastre os POPs em Histórico › POPs.</p>'}</section>`;
+  let aut='';try{aut=tkAutTab({})}catch(e){}
+  return txvTopo('Preventiva',`${dBR(ui.gpIni)} a ${dBR(ui.gpFim)} · ciclo de preventiva de cada POP`,'prev')+cards+ciclo+aut
+   +txvLista(R,'Preventivas do período',[['Resultado',x=>{if(!txConcl(x))return '<span class="mu">—</span>';const p=tkPrevInfo(x);return p.nc.length?`<span class="chip bad">${p.nc.length} não conforme${p.nc.length>1?'s':''}</span>`:'<span class="chip ok">Tudo conforme</span>'}]],'Nenhuma preventiva no período.')}
+/* ---------- Expansão ---------- */
+function txvExp(){const c=txvDados(),a=gkAnt(txvDados),dl=ikDl,f=TXV_EXP.includes(ui.txvExp)?ui.txvExp:'',R=c.P.filter(x=>TXV_EXP.includes(txT(x))),ab=R.filter(tkAb).length,tot=c.expT+c.expI+c.cross,totA=a.expT+a.expI+a.cross;
+  const cards=`<div class="gfk ik5">${txvCard('Expansões realizadas',tot,'transceiver, infraestrutura e cross',dl(tot,totA,'n'))}${txvCard('Transceiver',c.expT,'inseridos',dl(c.expT,a.expT,'n'))}${txvCard('Infraestrutura',c.expI,'inserida',dl(c.expI,a.expI,'n'))}${txvCard('Cross connect',c.cross,'realizados',dl(c.cross,a.cross,'n'))}${txvCard('Em aberto',ab,'agendadas ou em execução')}</div>`;
+  const seg=`<div class="gfseg" role="group" aria-label="Tipo de expansão" style="margin:0 0 12px">${[['','Todas'],['expT','Transceiver'],['expI','Infraestrutura'],['cross','Cross connect']].map(([k,n])=>`<button data-act="txvExp" data-v="${k}" aria-pressed="${f===k}">${n}${k?` · ${R.filter(x=>txT(x)===k).length}`:` · ${R.length}`}</button>`).join('')}</div>`;
+  const det=x=>{const r=tkR(x),t=txT(x);return esc(t==='expT'?[r.ttipo||x.txExtT,r.equip&&r.intf?r.equip+' / '+r.intf:r.equip,r.cli||x.txCli].filter(Boolean).join(' · '):t==='expI'?[r.itipo||x.txInfT,r.ien||r.ieq,r.iqtd&&'qtd. '+r.iqtd].filter(Boolean).join(' · '):[r.xid||x.txXid,r.equip&&r.intf?r.equip+' / '+r.intf:r.equip,r.pp&&'PP '+r.pp].filter(Boolean).join(' · '))||esc(txOq(x)||x.motivo||'')};
+  return txvTopo('Expansão',`${dBR(ui.gpIni)} a ${dBR(ui.gpFim)} · transceiver, infraestrutura e cross connect`,'exp')+cards+seg
+   +txvLista(R.filter(x=>!f||txT(x)===f),f?TXK_N[f]:'Expansões do período',[['Tipo',x=>esc({expT:'Transceiver',expI:'Infraestrutura',cross:'Cross connect'}[txT(x)]||'')],['Detalhe',x=>`<span class="tkcl">${det(x)}</span>`]],'Nenhuma expansão no período.')}
+/* ---------- GMUD e Outras ---------- */
+function txvGmud(){const c=txvDados(),a=gkAnt(txvDados),dl=ikDl,R=c.P.filter(x=>txT(x)==='gmud'),ab=R.filter(tkAb).length,val=R.filter(x=>tkR(x).gnoc).length;
+  const cards=`<div class="gfk">${txvCard('GMUDs',c.gmud,'no período',dl(c.gmud,a.gmud,'n'))}${txvCard('Encerradas',c.gmudOk,`${val} validada${val===1?'':'s'} pelo NOC`)}${txvCard('Em aberto',ab,'agendadas ou em execução')}${txvCard('POPs',new Set(R.map(tkPop)).size,'com GMUD no período')}</div>`;
+  return txvTopo('GMUD',`${dBR(ui.gpIni)} a ${dBR(ui.gpFim)}`,'gmud')+cards+txvLista(R,'GMUDs do período',[['GMUD',x=>esc(tkR(x).gid||x.txGmud||'—')],['Janela',x=>esc(typeof txJanTxt==='function'?txJanTxt(x)||'—':'—')]],'Nenhuma GMUD no período.')}
+function txvOutra(){const c=txvDados(),a=gkAnt(txvDados),dl=ikDl,R=c.P.filter(x=>txT(x)==='outra'),ab=R.filter(tkAb).length;
+  const cards=`<div class="gfk">${txvCard('Outras atividades',c.outra,'no período',dl(c.outra,a.outra,'n'))}${txvCard('Concluídas',c.outraOk,'')}${txvCard('Em aberto',ab,'agendadas ou em execução')}${txvCard('POPs',new Set(R.map(tkPop)).size,'com atividade no período')}</div>`;
+  return txvTopo('Outras atividades',`${dBR(ui.gpIni)} a ${dBR(ui.gpFim)}`,'outra')+cards+txvLista(R,'Atividades do período',[['O que fazer',x=>`<span class="tkcl">${esc(x.motivo||'')}</span>`],['O que foi feito',x=>`<span class="tkcl">${esc(tkR(x).feito||'—')}</span>`]],'Nenhuma atividade no período.')}
+const TXV_V={geral:txvGeral,corr:txvCorr,prev:txvPrev,exp:txvExp,gmud:txvGmud,outra:txvOutra};
+viewTxPainel=function(){tkS();gkPer();const s=txvSub();try{return `<div class="gfwrap ifwrap ikwrap txv">${TXP.err?`<div class="result bad">${esc(TXP.err)}</div>`:''}${TXV_V[s]()}</div>`}catch(e){console.warn('txv',e);return `<div class="result bad">Não foi possível montar o painel: ${esc(e.message||e)}</div>`}};
+/* menu: Visão geral, Corretiva, Preventiva, Expansão, GMUD, Outras */
+const txvNavOn=()=>typeof txAt==='function'&&txAt()&&!gTecPerfil()&&ui.tab==='gPainel';
+{const _n=gNavPainel;gNavPainel=function(){let h=_n.apply(this,arguments);if(!txvNavOn())return h;const on=ui.gSec==='geral'||!ui.gSec,s=txvSub();
+  return h.replace(/<button class="nit " data-act="gpSec" data-v="geral" aria-current="(true|false)"><span class="nt">Visão geral<\/span><\/button>/,()=>TXV_SUB.map(([k,n])=>`<button class="nit " data-act="gpSec" data-v="geral" data-g="${k}" aria-current="${on&&s===k}"><span class="nt">${n}</span></button>`).join(''))}}
+{const _c=navChips;navChips=function(){let h=_c.apply(this,arguments);if(!txvNavOn())return h;const on=ui.gSec==='geral'||!ui.gSec,s=txvSub();
+  return h.replace(/<button class="nchip (on)?" role="tab" aria-selected="(true|false)" data-act="gpSec" data-v="geral">Visão geral<\/button>/,()=>TXV_SUB.map(([k,n])=>`<button class="nchip ${on&&s===k?'on':''}" role="tab" aria-selected="${on&&s===k}" data-act="gpSec" data-v="geral" data-g="${k}">${n}</button>`).join(''))}}
+Object.assign(ACT,{txvOpen:el=>{if(el.closest&&false)return;ui.txvOpen=ui.txvOpen===el.dataset.id?null:el.dataset.id;render()},txvGo:el=>{ui.tab='gPainel';ui.gSec='geral';ui.gkSub=el.dataset.g||'geral';ui.txvWk=null;render();window.scrollTo(0,0)},txvXls:()=>tkCsv(ui.txvXk||'geral'),txvWk:el=>{ui.txvWk=+el.dataset.i;render()},txvExp:el=>{ui.txvExp=el.dataset.v||'';render()},txvTodos:el=>{ui[el.dataset.k]=true;render()}});
+document.head.insertAdjacentHTML('beforeend',`<style>
+.gfk.ik6{grid-template-columns:repeat(6,minmax(0,1fr))}@media(max-width:1200px){.gfk.ik6{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:700px){.gfk.ik6{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.txvkd .kdr{cursor:pointer}.txvkd .txvch{width:28px;color:var(--muted)}.txvkd .txvch svg{width:16px;height:16px;vertical-align:middle}.txvkd .kddet .rcsec{margin-top:12px;box-shadow:none}.txvkd td small{display:block}
+.txv .grid2 table{min-width:0!important;width:100%}.txv .grid2 td:first-child,.txv .grid2 th{white-space:normal}.txv .grid2 td.r{white-space:nowrap}
+.txv .tkcl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:420px}
+</style>`);
 
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
    Tudo o que a ferramenta lê e grava no Supabase passa por aqui (createClient com global.fetch = OFF.fetch).
