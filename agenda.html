@@ -4869,7 +4869,7 @@ function gTimeline(c){const t=c.ts||{},ev=[['Chamado criado'+(c.criadoPorNome?' 
   (c.recusas||[]).forEach(r=>ev.push(['Recusado por '+(r.nome||'técnico')+': '+(r.motivo||''),r.em,1]));
   ev.push(['Despachado'+(c.tec?' para '+gTecN(c.tec):''),t.despacho],['Aceito pelo técnico',gAceito(c)?c.aceite.em:null],['Deslocamento iniciado'+(t.eta?' · previsão '+hm(t.eta):''),t.desloc],['Chegada no cliente',t.chegada],['Atendimento iniciado',t.inicio]);
   (t.etaHist||[]).forEach(h=>ev.push(['Previsão alterada de '+hm(h.de)+' para '+hm(h.para)+': '+h.motivo+(h.por?' ('+h.por+')':''),h.em]));(c.naoVal||[]).forEach(n=>ev.push(['Não validado: '+n.motivo+(n.por?' ('+n.por+')':''),n.em,1]));
-  ev.push(['Validação pedida ao NOC',t.pedido],['Validado pelo NOC'+(c.validadoPor?' ('+c.validadoPor+')':'')+' · fim do MTTR',c.validadoEm]);
+  (c.hist||[]).filter(h=>h&&h.acao==='Validação pedida ao NOC'&&h.em&&(!t.pedido||Math.abs(h.em-t.pedido)>60000)).forEach(h=>ev.push(['Validação pedida ao NOC',h.em]));ev.push(['Validação pedida ao NOC'+(c._valNoc&&t.pedido===c.validadoEm?' · fim do MTTR':''),t.pedido],['Validado pelo NOC'+(c.validadoPor?' ('+c.validadoPor+')':'')+(c._valNoc?'':' · fim do MTTR'),c._valNoc||c.validadoEm]);
   if(c.status==='cancelado')ev.push(['Chamado cancelado'+(c.motivoCancel?': '+c.motivoCancel:''),t.cancelado,1]);
   if(c.rfoTxt)ev.push(['RFO · desfecho '+c.desfecho+(c.encEquipe?' para '+c.encEquipe:''),t.rfo]);
   const l=gLpuDe(c);if(l)ev.push([(GLST[l.status]||[l.status])[0],((l.hist||[]).slice(-1)[0]||{}).em]);
@@ -7198,7 +7198,7 @@ function r2Corpo(c,R,k){const t=r2Tipo(R.cat),bd=r2Banda(c);
 function r2Tela(c){const R=r2De(c),B=r2Blocos(c,R),F=r2Faltas(c,R);
   return `${tvHead('gFechar','g',c.id)}
    <article class="tvtop"><div class="tvtt">${tvTag('gtd','Manutenção GTD · Protocolo O&amp;M '+esc(c.pom||'—')+' · RFO')}<h2 class="tvnome">${tvNomeEtq(c.cliente,c.etiqueta)}</h2></div><div class="tvbd">${tvSteps([{l:'RFO',st:'now'},{l:'Serviços',st:''},{l:'Conferência',st:''},{l:'Assinatura',st:''}])}</div></article>
-   <div class="result ok" style="margin:0 0 10px">Validado pelo NOC${c.validadoEm?' às '+hm(c.validadoEm):''}. Preencha o RFO e depois a LPU.</div>
+   <div class="result ok" style="margin:0 0 10px">Validado pelo NOC${c.validadoEm?' às '+hm(c._valNoc||c.validadoEm):''}. Preencha o RFO e depois a LPU.</div>
    ${r2Chamado(c)}
    <div class="r2bl">${B.map((b,i)=>`<section class="r2b ${b.ok?'ok':''}"><button type="button" class="r2bh" data-act="r2ab" data-id="${c.id}" data-k="${b.k}" aria-expanded="${!!R.ab[b.k]}"><span class="r2k">${b.ok?'✓':i+1}</span><b>${b.t}</b><span class="r2r ${b.ok?'':'miss'}">${esc(b.r)}</span><em>${R.ab[b.k]?'▴':'▾'}</em></button>${R.ab[b.k]?`<div class="r2bb">${r2Corpo(c,R,b.k)}</div>`:''}</section>`).join('')}</div>
    ${tvFoot(`<button class="bigbtn" data-act="gRfoGerar" data-id="${c.id}" ${F.length?'aria-disabled="true"':''}>Gerar RFO e seguir para a LPU</button><small class="tvnota">${F.length?'Falta: '+esc(F.join(', ')):'Gera o relatório do atendimento (PDF) com as fotos.'}</small>`)}`}
@@ -8368,7 +8368,7 @@ function h19ItensAg(a){const I=[],add=(t,k,ti,tx,ex)=>{if(t)I.push({t:+t,k,ti,tx
 function h19ItensCh(c){const I=[],t=c.ts||{},add=(v,k,ti,tx,ex)=>{if(v)I.push({t:+v,k,ti,tx:tx||'',ex:ex||{}})};
   add(c.criado_em?new Date(c.criado_em).getTime():t.despacho,'x','Chamado aberto pelo NOC',[c.pom&&'O&M '+c.pom,c.motivo].filter(Boolean).join(' · '));
   add(c.aceite&&c.aceite.em,'x','Técnico aceitou');add(t.desloc,'x','Saiu para o cliente');add(t.chegada,'x','Chegou ao cliente');add(t.inicio,'x','Iniciou o atendimento');
-  add(c.validadoEm?new Date(c.validadoEm).getTime():null,'c','Validado pelo NOC','');add(t.rfo,'r','RFO enviada',(c.rfo&&c.rfo.causa)||'');
+  add(c.validadoEm?new Date(c._valNoc||c.validadoEm).getTime():null,'c','Validado pelo NOC','');add(t.rfo,'r','RFO enviada',(c.rfo&&c.rfo.causa)||'');
   return I.sort((x,y)=>x.t-y.t)}
 /* blocos: um por atividade e dia (ou por chamado e dia), do mais antigo para o mais recente */
 function h19Blocos(e){const B=[];
@@ -10913,10 +10913,10 @@ const GC_GR=[['conc','Encerrados',c=>['concl','aprov'].includes(c.status)],['and
 const gcHm=v=>v?new Date(v).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
 function gcFoot(c){const t=c.ts||{},ag=c.agendaEm&&c.agendaEm>c.criadoEm;
   if(c.status==='cancelado')return['Cancelado'+(t.cancelado?' às '+gcHm(t.cancelado):''),'ag'];
-  if(c.status==='concl')return['Encerrado · validado às '+gcHm(c.validadoEm),'ok'];
-  if(c.status==='aprov')return['Validado às '+gcHm(c.validadoEm)+' · LPU em aprovação','ok'];
-  if(c.status==='lpu')return['Validado às '+gcHm(c.validadoEm)+' · LPU pendente','ok'];
-  if(c.status==='rfo')return['Validado às '+gcHm(c.validadoEm)+' · RFO pendente','ok'];
+  if(c.status==='concl')return['Encerrado · validado às '+gcHm(c._valNoc||c.validadoEm),'ok'];
+  if(c.status==='aprov')return['Validado às '+gcHm(c._valNoc||c.validadoEm)+' · LPU em aprovação','ok'];
+  if(c.status==='lpu')return['Validado às '+gcHm(c._valNoc||c.validadoEm)+' · LPU pendente','ok'];
+  if(c.status==='rfo')return['Validado às '+gcHm(c._valNoc||c.validadoEm)+' · RFO pendente','ok'];
   if(c.status==='valid')return['Aguardando validação do NOC'+(t.pedido?' desde '+gcHm(t.pedido):''),'warn'];
   if(c.status==='atend')return['Em atendimento desde '+gcHm(t.inicio||t.chegada),'warn'];
   if(c.status==='local')return['No local desde '+gcHm(t.chegada),'warn'];
@@ -11161,7 +11161,7 @@ function reCorpo(c,R,k){const imp=R.desfecho==='Improdutivo',mass=c.categoria===
 function reTela(c){const R=reR(c),B=reBlocos(c,R),F=reFaltas(c,R);
   return `${tvHead('gFechar','g',c.id)}
    <article class="tvtop"><div class="tvtt">${tvTag('gtd','Rede Externa · Protocolo O&amp;M '+esc(c.pom||'—')+' · '+esc(c.categoria||''))}<h2 class="tvnome">${esc(c.cliente)||'—'}</h2></div><div class="tvbd">${tvSteps([{l:'Relatório',st:'now'},{l:'Serviços',st:''},{l:'Conferência',st:''},{l:'Assinatura',st:''}])}</div></article>
-   <div class="result ok" style="margin:0 0 10px">Validado pelo NOC${c.validadoEm?' às '+hm(c.validadoEm):''}. Preencha o relatório da rede externa e depois a LPU.</div>
+   <div class="result ok" style="margin:0 0 10px">Validado pelo NOC${c.validadoEm?' às '+hm(c._valNoc||c.validadoEm):''}. Preencha o relatório da rede externa e depois a LPU.</div>
    <details class="r2ch"><summary><b>Dados do chamado</b><span>${esc(c.categoria||'')}</span></summary><dl><dt>Motivo do NOC</dt><dd>${esc(c.motivo||'—')}</dd><dt>Endereço</dt><dd>${esc(c.endereco||'—')}</dd>${c.obs?`<dt>Observações</dt><dd>${esc(c.obs)}</dd>`:''}</dl></details>
    <div class="r2bl">${B.map((b,i)=>`<section class="r2b ${b.ok?'ok':''}"><button type="button" class="r2bh" data-act="r2ab" data-id="${c.id}" data-k="${b.k}" aria-expanded="${!!R.ab[b.k]}"><span class="r2k">${b.ok?'✓':i+1}</span><b>${b.t}</b><span class="r2r ${b.ok?'':'miss'}">${esc(b.r)}</span><em>${R.ab[b.k]?'▴':'▾'}</em></button>${R.ab[b.k]?`<div class="r2bb">${reCorpo(c,R,b.k)}</div>`:''}</section>`).join('')}</div>
    ${tvFoot(`<button class="bigbtn" data-act="gRfoGerar" data-id="${c.id}" ${F.length?'aria-disabled="true"':''}>Gerar relatório e seguir para a LPU</button><small class="tvnota">${F.length?'Falta: '+esc(F.join(', ')):'Gera o relatório da rede externa (PDF) com as fotos e as localizações.'}</small>`)}`}
@@ -11641,7 +11641,7 @@ function txCorpo(c,R,k){const t=R.tipo,imp=txImp(R),t0=c.ts||{};
 function txTela(c){const R=txR(c),B=txBlocos(c,R),F=txFaltas(c,R),ag=txAg(c);
   return `${tvHead('gFechar','g',c.id)}
    <article class="tvtop"><div class="tvtt">${tvTag('gtd',txTag(c))}<h2 class="tvnome">${esc(c.cliente)||'—'}</h2></div><div class="tvbd">${tvSteps([{l:'Relatório',st:'now'},{l:'Encerramento',st:''}])}</div></article>
-   <div class="result ok" style="margin:0 0 10px">${ag?'Atividade concluída em campo':'Validado pelo NOC'}${c.validadoEm?' às '+hm(c.validadoEm):''}. Preencha o relatório: depois disso o ${ag?'atendimento':'chamado'} encerra (sem LPU).</div>
+   <div class="result ok" style="margin:0 0 10px">${ag?'Atividade concluída em campo':'Validado pelo NOC'}${c.validadoEm?' às '+hm(c._valNoc||c.validadoEm):''}. Preencha o relatório: depois disso o ${ag?'atendimento':'chamado'} encerra (sem LPU).</div>
    <details class="r2ch"><summary><b>${ag?'Dados da atividade':'Dados do chamado'}</b><span>${esc(txT(c)==='corr'?txCatTxt(c):c.categoria||'')}</span></summary><dl><dt>${ag?'O que fazer':'Problema'}</dt><dd>${esc(c.motivo||'—')}${typeof dnThumbs==='function'?dnThumbs(c.probAnx):''}</dd>${c.txAfet?`<dt>${txAfetN}</dt><dd>${esc(c.txAfet)}</dd>`:''}<dt>POP</dt><dd>${esc(c.cliente||'—')}</dd><dt>Endereço</dt><dd>${esc(c.endereco||'—')}</dd></dl></details>
    <div class="r2bl">${B.map((b,i)=>`<section class="r2b ${b.ok?'ok':''}"><button type="button" class="r2bh" data-act="r2ab" data-id="${c.id}" data-k="${b.k}" aria-expanded="${!!R.ab[b.k]}"><span class="r2k">${b.ok?'✓':i+1}</span><b>${b.t}</b><span class="r2r">${esc(b.r)}</span></button>${R.ab[b.k]?`<div class="r2bb">${txCorpo(c,R,b.k)}</div>`:''}</section>`).join('')}</div>
    ${tvFoot(`<button class="bigbtn" data-act="gRfoGerar" data-id="${c.id}" ${F.length?'aria-disabled="true"':''}>Gerar relatório e encerrar</button><small class="tvnota">${F.length?'Falta: '+esc(F.join(', ')):'Gera o relatório (PDF) e encerra'}</small>`)}`}
@@ -27878,6 +27878,18 @@ document.head.insertAdjacentHTML('beforeend',`<style>.a-adm.ario,.a-adm .ario,.a
     const box=`<div class="ppibox"><div><p class="npt">Precisa de vistoria técnica (PPI)? *</p><div class="npg c2">${card('ppi','sim','Sim')}${card('ppi','nao','Não')}</div></div><div><p class="npt">Precisa de GMUD (trabalho na rede)? *</p><div class="npg c2">${card('gmud','sim','Sim')}${card('gmud','nao','Não')}</div></div></div>`;
     const anc=[...m.querySelectorAll('.grid2')].find(g=>/^\s*POP/.test(g.textContent))||(m.querySelector('textarea[data-f="svc"]')||{}).closest?.('label');
     if(anc)anc.insertAdjacentHTML('beforebegin',box)}}}catch(e){console.warn('lmppi',e)}return o}}
+
+/* ===== 18/12: FIM DO MTTR = ÚLTIMO PEDIDO DE VALIDAÇÃO (GTD, RE Corretiva e corretiva da Transmissão) =====
+   Quando o NOC valida, o MTTR termina na hora em que o técnico pediu a validação que foi aceita (o último pedido antes
+   da validação), e não na hora em que o NOC clicou em validar. Se o NOC não validou de primeira, o técnico pede de novo
+   e vale o pedido seguinte (ts.pedido guarda sempre o último pedido). A espera pelo NOC deixa de contar no MTTR.
+   Como na correção de horário: durante a montagem das telas e planilhas, validadoEm passa a ser o pedido; a hora real
+   da validação fica em c._valNoc para o que é mostrado como "Validado pelo NOC às …". Correção manual de horário vale por cima. */
+{const _g=ghCom;ghCom=function(fn){const o=[];(G.ch||[]).forEach(c=>{const p=c.ts&&+c.ts.pedido,v=c.validadoEm;
+    if(v&&p&&p<=v&&p<v&&!c._valNoc){o.push([c,v]);c._valNoc=v;c.validadoEm=p}});
+  try{return _g.call(this,fn)}finally{o.forEach(([c,v])=>{c.validadoEm=v;delete c._valNoc})}}}
+/* planilhas e exportações também usam o fim do MTTR no pedido */
+Object.keys(ACT).filter(k=>/xls|csv|planilha|^tk$|^txvXls$/i.test(k)).forEach(k=>{const _x=ACT[k];ACT[k]=function(){const a=arguments,t=this;return ghCom(()=>_x.apply(t,a))}});
 
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
    Tudo o que a ferramenta lê e grava no Supabase passa por aqui (createClient com global.fetch = OFF.fetch).
