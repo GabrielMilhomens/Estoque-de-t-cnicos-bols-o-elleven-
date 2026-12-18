@@ -4340,7 +4340,7 @@ async function checarSessao(){if(NP_OPEN)return;
   const{data:{session}}=await sb.auth.getSession();if(!session){BOOT_UID=null;ME=null;showAuth('cLogin');return}
   if(BOOT_UID===session.user.id)return;
   $('vLoad').classList.remove('hidden');$('vAuth').classList.add('hidden');
-  const{data:pf}=await sb.from('perfis').select('*').eq('id',session.user.id).maybeSingle();
+  const{data:pf,error:pfErr}=await sb.from('perfis').select('*').eq('id',session.user.id).maybeSingle();if(pfErr){showAuth('cPend');$('cPend').querySelector('h3').textContent='Servidor indisponível';$('pendMsg').textContent='Não foi possível falar com o servidor agora ('+String(pfErr.code||pfErr.status||pfErr.message||'erro de conexão').slice(0,60)+'). Seus dados e seu cadastro estão preservados: não crie conta nova. Tente de novo em alguns minutos.';BOOT_UID=null;return}$('cPend').querySelector('h3').textContent='Acesso pendente';
   if(!pf){showAuth('cPend');$('pendMsg').textContent='Seu cadastro não foi encontrado. Crie a conta novamente ou fale com a coordenação.';return}
   if(pf.status!=='aprovado'){showAuth('cPend');$('pendMsg').textContent=pf.status==='rejeitado'?'Seu cadastro foi recusado. Fale com a coordenação.':'Seu cadastro está aguardando aprovação da coordenação.';return}
   const{data:pp}=await sb.from('agenda_papeis').select('*').eq('user_id',session.user.id).eq('ativo',true).maybeSingle();
