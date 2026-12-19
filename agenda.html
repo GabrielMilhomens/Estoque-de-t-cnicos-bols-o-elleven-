@@ -8731,7 +8731,7 @@ async function fuCarregar(a,kml,nome,salvo){await vtLib();FU.M=fuModelo(kml);FU.
 /* ---------- texto das fusões (Geogrid e histórico) ---------- */
 function fuResumo(soOk){return fuCaixas().map(c=>{const d=fuD(c.id),L=d.fus.filter(f=>!soOk||f.ok);if(!L.length)return null;const ci=L.length===1?0:L.findIndex(f=>f.cli);
   return{nome:c.nome,tipo:FU_TIPO[c.tipo]||'Caixa',novo:!!c.novo,ll:c.ll,m:c.m!=null?Math.round(c.m):null,obs:d.obs||'',fotos:d.fotos.length,confEm:d.confEm||null,
-    spl:(c.tipo==='spl'?[`SPLITTER DA CTO 1x${d.splk||8}`]:[]).concat(d.spls.map(s=>`${s.nome} · ${s.modelo||'Balanceado'}`)),
+    spl:(c.tipo==='spl'?[`SPLITTER DA CTO 1x${d.splk||8}`]:[]).concat(d.spls.map(s=>`${s.nome} · ${s.modelo||'Balanceado'}${s.exist?' · existente':''}`)),
     /* 29/10: o que o técnico incluiu (não estava no KMZ): splitters novos e cabos fora do KMZ, por lado da fusão */
     splN:d.spls.map(s=>s.nome),cabN:d.extra.map(x=>x.nome),
     fus:L.map((f,i)=>({de:f.a.nome.replace(' · entrada','')+' · '+f.a.txt,para:f.b.nome.replace(' · entrada','')+' · '+f.b.txt,cli:i===ci,deN:fuNv(f.a.key),paraN:fuNv(f.b.key)}))}}).filter(Boolean)}
@@ -8890,7 +8890,7 @@ function fuPdf(a){const{jsPDF}=window.jspdf,doc=new jsPDF({orientation:'p',unit:
   y=bx.y+bx.h+9;
   C.forEach(c=>{const d=fuD(c.id),ci=fuCliI(d);if(y>H-50){doc.addPage();y=18}
     doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(40);doc.text(`${c.nome}  ·  ${d.fus.length} ${d.fus.length>1?'fusões':'fusão'}`,m,y);doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(120);doc.text(`${FU_TIPO[c.tipo]||'Caixa'}${c.novo?' · FORA DO KMZ (não estava cadastrada)':''}${c.m!=null?' · '+fuMt(c.m)+' do início':''} · ${c.ll[0].toFixed(6)}, ${c.ll[1].toFixed(6)}`,W-m,y,{align:'right'});
-    const nvT=k=>fuNv(k)==='spl'?'\n(SPLITTER NOVO)':fuNv(k)==='cab'?'\n(CABO FORA DO KMZ)':'';const rows=d.fus.map((f,i)=>[i+1,f.a.nome+nvT(f.a.key),f.a.tubo,f.a.fib,'',f.b.nome+nvT(f.b.key),f.b.tubo,f.b.fib,i===ci?'cliente':'',f]);if(d.spls.length||d.extra.length){doc.setFontSize(7.5);doc.setTextColor(36,95,128);doc.text(('Incluído pelo técnico (não estava no KMZ): '+d.spls.map(x=>'splitter novo '+x.nome).concat(d.extra.map(x=>'cabo fora do KMZ '+x.nome)).join(' · ')).slice(0,180),m,y+4);y+=4}
+    const nvT=k=>fuNv(k)==='spl'?((typeof fuSplEx==='function'&&fuSplEx(d,k))?'\n(SPLITTER EXISTENTE)':'\n(SPLITTER NOVO)'):fuNv(k)==='cab'?'\n(CABO FORA DO KMZ)':'';const rows=d.fus.map((f,i)=>[i+1,f.a.nome+nvT(f.a.key),f.a.tubo,f.a.fib,'',f.b.nome+nvT(f.b.key),f.b.tubo,f.b.fib,i===ci?'cliente':'',f]);if(d.spls.length||d.extra.length){doc.setFontSize(7.5);doc.setTextColor(36,95,128);doc.text(('Incluído pelo técnico (não estava no KMZ): '+d.spls.map(x=>'splitter novo '+x.nome).concat(d.extra.map(x=>'cabo fora do KMZ '+x.nome)).join(' · ')).slice(0,180),m,y+4);y+=4}
     doc.autoTable({startY:y+3,theme:'grid',margin:{left:m,right:m},styles:{fontSize:7.8,cellPadding:1.7,lineColor:LINE,lineWidth:.3,textColor:40},headStyles:{fillColor:LAB,textColor:[70,80,74],fontStyle:'bold'},
       head:[['#','De (sentido POP)','Tubo','Fibra / saída','','Para (sentido cliente)','Tubo','Fibra','Cliente']],body:rows.map(r=>r.slice(0,9)),
       columnStyles:{0:{cellWidth:6,halign:'center'},2:{cellWidth:15},3:{cellWidth:23},4:{cellWidth:6,halign:'center'},6:{cellWidth:15},7:{cellWidth:20},8:{cellWidth:14,halign:'center'}},
@@ -27890,6 +27890,31 @@ document.head.insertAdjacentHTML('beforeend',`<style>.a-adm.ario,.a-adm .ario,.a
   try{return _g.call(this,fn)}finally{o.forEach(([c,v])=>{c.validadoEm=v;delete c._valNoc})}}}
 /* planilhas e exportações também usam o fim do MTTR no pedido */
 Object.keys(ACT).filter(k=>/xls|csv|planilha|^tk$|^txvXls$/i.test(k)).forEach(k=>{const _x=ACT[k];ACT[k]=function(){const a=arguments,t=this;return ghCom(()=>_x.apply(t,a))}});
+
+/* ===== 19/12: FUSÕES — SPLITTER EXISTENTE =====
+   Ao incluir um splitter na caixa, o técnico diz se ele é NOVO (instalado agora) ou EXISTENTE (já estava na caixa).
+   Splitter existente não cobra "ligar a entrada do splitter": o técnico registra só as fusões que fez nas saídas.
+   Dá para trocar depois no próprio splitter da lista (Novo / Existente). No relatório e no PDF sai "existente". */
+const fuSplEx=(d,k)=>((d&&d.spls)||[]).some(s=>s.exist&&(k==='s'+s.id||k==='e'+s.id));
+const fuExNomes=d=>new Set(((d&&d.spls)||[]).filter(s=>s.exist).map(s=>'ligar a entrada do '+s.nome));
+{const _f=fuFalta;fuFalta=function(){const F=_f.apply(this,arguments);try{const X=new Set();fuCaixas().forEach(c=>{fuExNomes(fuD(c.id)).forEach(t=>X.add(c.nome+': '+t))});return F.filter(x=>!X.has(x))}catch(e){return F}}}
+{const _s=fuCxSt;fuCxSt=function(c){const r=_s.apply(this,arguments);try{const d=fuD(c.id),X=fuExNomes(d);if(!X.size||r.k!=='pend')return r;const F=r.F.filter(x=>!X.has(x)),n=d.fus.length;
+  return F.length?{k:'pend',t:'Falta: '+F.join(', '),F}:{k:'ok',t:`Pronta · ${n} ${n===1?'fusão':'fusões'} confirmada${n===1?'':'s'}`,F}}catch(e){return r}}}
+{const _h=fuCaixaHtml;fuCaixaHtml=function(c){let h=_h.apply(this,arguments);try{const d=fuD(c.id),P=FU.P||{};
+  /* escolha no formulário de inclusão */
+  const ex=!!P.spEx,seg=`<div class="f" style="grid-column:1/-1"><span>Este splitter é</span><div class="fuex" role="group" aria-label="Splitter novo ou existente"><button type="button" data-fu="spex" data-v="0" aria-pressed="${!ex}"><b>Novo</b><small>instalado agora: ligue a entrada e as saídas</small></button><button type="button" data-fu="spex" data-v="1" aria-pressed="${ex}"><b>Existente</b><small>já estava na caixa: registre só as saídas que usou</small></button></div></div>`;
+  h=h.replace('<div class="tools"><button class="btn sm" data-fu="addx">Cancelar</button><button class="btn sm primary" data-fu="splok">',seg+'<div class="tools"><button class="btn sm" data-fu="addx">Cancelar</button><button class="btn sm primary" data-fu="splok">');
+  /* em cada splitter incluído: marca e troca Novo/Existente */
+  d.spls.forEach(s=>{const k='s'+s.id,re=new RegExp(`(<li><span><b>[^<]*</b><small>Incluído por você · [^<]*)(</small></span>)([\\s\\S]*?data-k="${k}")`);
+    h=h.replace(re,(m,a,b,rest)=>a+(s.exist?' · <b class="fuexb">existente</b>':' · novo')+b+`<button type="button" class="fuextg" data-fu="spexT" data-k="${k}">${s.exist?'Marcar como novo':'É existente'}</button>`+rest)})}catch(e){console.warn('splex',e)}return h}}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-fu]');if(!b||!ui.fu||!FU.R)return;const v=b.dataset.fu;
+  if(v==='splok'){window.__spEx=!!(FU.P&&FU.P.spEx)}},true);
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-fu]');if(!b||!ui.fu||!FU.R)return;const v=b.dataset.fu,R=FU.R;
+  if(v==='spex'&&FU.P){FU.P.spEx=b.dataset.v==='1';render();return}
+  if(v==='splok'&&R.sel){const D=fuD(R.sel),s=D.spls[D.spls.length-1];if(s&&window.__spEx&&s.id>=String(Date.now()-5000)){s.exist=true;if(FU.P)FU.P.spEx=false;fuSalvar();render();toast('Splitter existente incluído. Registre só as saídas que você usou.')}window.__spEx=false;return}
+  if(v==='spexT'&&R.sel){const D=fuD(R.sel),s=D.spls.find(x=>'s'+x.id===b.dataset.k);if(!s)return;s.exist=!s.exist;fuSalvar();render();toast(s.exist?'Marcado como existente: a entrada não é mais cobrada.':'Marcado como novo: ligue a entrada do splitter.')}});
+document.head.insertAdjacentHTML('beforeend',`<style>.fuex{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}.fuex button{all:unset;cursor:pointer;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;background:var(--card)}
+.fuex button[aria-pressed="true"]{border-color:var(--accent,#7cb342);background:var(--okbg,#eef6e4)}.fuex small{color:var(--muted);font-size:12px;line-height:1.3}.fuexb{color:var(--ok,#4c7a1a)}.fuextg{all:unset;cursor:pointer;font-size:13px;color:var(--link,#2b6cb0);text-decoration:underline;margin-left:auto;padding:4px 6px;white-space:nowrap}</style>`);
 
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
    Tudo o que a ferramenta lê e grava no Supabase passa por aqui (createClient com global.fetch = OFF.fetch).
