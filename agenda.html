@@ -8616,7 +8616,8 @@ function niAplicar(a){const em=Date.now(),cont=(a.diario||[]).length>0;
   else a.status='cancelada'}
 /* plano B: se o agendamento automático do Supabase ainda não rodou, a gestão aplica a regra ao abrir a ferramenta */
 {const _c=carregar;carregar=async function(...x){const r=await _c(...x);
-  try{if(typeof canReag==='function'&&canReag()&&!niPerfTec()){const L=S.ags.filter(niPend);if(L.length){L.forEach(niAplicar);save()}}}catch(e){console.warn('não iniciadas',e)}
+  /* 22/12: o plano B no aparelho foi desligado. Ele cancelava a partir da cópia guardada no aparelho (modo sem internet) e
+     sobrescreveu atividades já executadas. Quem cancela é só o banco (ag_cancelar_nao_iniciadas, todo dia às 00:05). */
   return r}}
 /* técnico: atividade de dia que já passou e não foi iniciada não pode mais ser iniciada */
 {const _b=blocoAcao;blocoAcao=function(a){const r=_b.apply(this,arguments);
