@@ -13664,7 +13664,7 @@ async function hpGerar(e){const{jsPDF}=window.jspdf,doc=new jsPDF({orientation:'
   doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(100);doc.text(hpTx([p.protocolo&&'Protocolo '+p.protocolo,p.topologia,p.cidade,p.pop&&'POP '+p.pop].filter(Boolean).join(' · ')),m,y);y+=6;
   const dCampo=h19DiasCampo(A);
   const nMsg=B.reduce((s,b)=>s+b.it.filter(i=>i.k==='m').length,0),nFot=paths.length;
-  const K=[[at?'Ativado em':'Atividades',at?dBR(at.data):String(A.filter(a=>a.status!=='cancelada').length)],['Dias de campo',String(dCampo.size)],['Visitas e atividades',String(B.length)],['Mensagens',String(nMsg)],['Fotos',String(nFot)]];
+  const K=[[at?'Ativado em':'Atividades',at?dBR(at.data):String(A.filter(a=>a.status!=='cancelada').length)],['Dias de campo',String(dCampo.size)],['Mensagens',String(nMsg)],['Fotos',String(nFot)]];
   const kw=(W-2*m-4*3)/5;K.forEach(([l,v],j)=>{const x=m+j*(kw+3);doc.setFillColor(...LAB);doc.setDrawColor(...LINE);doc.setLineWidth(.2);doc.roundedRect(x,y,kw,14,1.5,1.5,'FD');
     doc.setFontSize(7.5);doc.setTextColor(110);doc.text(hpTx(l),x+3,y+5);doc.setFont('helvetica','bold');doc.setFontSize(11.5);doc.setTextColor(35);doc.text(hpTx(v),x+3,y+11.3);doc.setFont('helvetica','normal')});y+=20;
   if(F!=='tudo'){doc.setFontSize(8.5);doc.setTextColor(120);doc.text(hpTx('Filtro aplicado: '+({u:'Atualizações dos técnicos',m:'Conversas',r:'Relatórios'}[F]||F)),m,y);y+=5}
