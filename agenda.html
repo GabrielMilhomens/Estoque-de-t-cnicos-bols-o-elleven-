@@ -6690,7 +6690,7 @@ function agFoot(a){const t=a.ts||{};if(a.status==='cancelada')return['Cancelada'
   if(a.status==='concluida')return['Concluída às '+hmA(t.conclusao||t.encerramento),'ok'];if(a.status==='relatorios')return['Concluída às '+hmA(t.conclusao)+' · relatório pendente','ok'];if(a.status==='lpu')return['Concluída às '+hmA(t.conclusao)+' · LPU pendente','ok'];
   if(a.status==='deslocamento')return['Saiu às '+hmA(t.desloc)+(t.eta?' · chega '+hmA(t.eta):''),'info'];if(['no_local','execucao'].includes(a.status))return[(a.status==='no_local'?'No local desde ':'Em execução desde ')+hmA(t.inicio||t.chegada),'warn'];
   return['Aguardando início','ag']}
-const agChipCls=a=>agParc(a)||a.status==='nao_concluida'?'bad':a.status==='concluida'||['relatorios','lpu'].includes(a.status)?'ok':['deslocamento'].includes(a.status)?'info':['no_local','execucao'].includes(a.status)?'warn':'ag';
+const agChipCls=a=>agParc(a)||a.status==='nao_concluida'||fcNC(a)?'bad':a.status==='concluida'||['relatorios','lpu'].includes(a.status)?'ok':['deslocamento'].includes(a.status)?'info':['no_local','execucao'].includes(a.status)?'warn':'ag';
 function agEv(a,d,extra){const p=pPor(a.etiqueta)||{},cli=p.cliente||cliN(a.etiqueta)||'',di=typeof d==='string'&&diaIdx(a,d),[ft,fc]=agFoot(a);
   const dx=typeof d==='string'&&(a.diario||[]).find(x=>x.data===d&&x.ts&&x.ts.fimDia);
   if(dx&&(d!==a.data||a.aguardaPrazo)&&!FIM.includes(a.status)){const prox=a.status==='cancelada'?'continuação cancelada':a.aguardaPrazo?'aguardando continuação':a.data>d?'continua '+DSEM[new Date(a.data+'T12:00:00').getDay()]+' '+dBR(a.data).slice(0,5):'';
@@ -8393,7 +8393,7 @@ function viewRelat(){const L=h19Lista(),lim=ui.hLim||60;if(ui.hSel&&!S.previsao.
   <div class="h19 ${ui.hSel?'sel':''}">${lista}<section class="h19d">${ui.hSel?h19Det(ui.hSel):'<p class="muted" style="padding:16px">Escolha um cliente na lista.</p>'}</section></div>`}
 function h19Det(e){const p=pPor(e)||{etiqueta:e},B=h19Blocos(e),F=ui.hF||'tudo',A=S.ags.filter(a=>a.etiqueta===e);
   const nU=A.reduce((s,a)=>s+(a.atualizacoes||[]).length,0),nR=A.reduce((s,a)=>s+Object.keys(H19_REL).filter(k=>a.rel&&a.rel[k]&&a.rel[k].path).length,0),nG=(typeof G!=='undefined'&&G.ch||[]).filter(c=>c.etiqueta===e).length;
-  const dCampo=new Set();A.forEach(a=>{(a.diario||[]).forEach(d=>dCampo.add(d.data));if((a.ts||{}).desloc)dCampo.add(h19d(a.ts.desloc))});
+  const dCampo=h19DiasCampo(A);
   const at=faseFim(e,'ativ'),sv=svcDe(p).svc;
   const facts=[[at?'Ativado em':'Atividades',at?dBR(at.data):String(A.filter(a=>a.status!=='cancelada').length)],['Dias de campo',String(dCampo.size)],['Atualizações',String(nU)],['Relatórios',String(nR)]].concat(nG?[['Chamados GTD',String(nG)]]:[]);
   const filt=i=>F==='tudo'||(F==='u'?['u'].includes(i.k)||i.ti==='Encerrou o dia':F==='m'?i.k==='m':i.k==='r');
@@ -13663,7 +13663,7 @@ async function hpGerar(e){const{jsPDF}=window.jspdf,doc=new jsPDF({orientation:'
   doc.setFont('helvetica','bold');doc.setFontSize(12.5);doc.setTextColor(30);doc.text(doc.splitTextToSize(hpTx(`${p.cliente||''}${p.cliente?' - ':''}${e}`),W-2*m-30),m,y);
   doc.setFontSize(8);doc.setTextColor(...(at?[61,110,20]:[150,100,20]));doc.text(at?'CLIENTE ATIVO':'EM IMPLANTAÇÃO',W-m,y,{align:'right'});y+=5.5;
   doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(100);doc.text(hpTx([p.protocolo&&'Protocolo '+p.protocolo,p.topologia,p.cidade,p.pop&&'POP '+p.pop].filter(Boolean).join(' · ')),m,y);y+=6;
-  const dCampo=new Set();A.forEach(a=>{(a.diario||[]).forEach(d=>dCampo.add(d.data));if((a.ts||{}).desloc)dCampo.add(h19d(a.ts.desloc))});
+  const dCampo=h19DiasCampo(A);
   const nMsg=B.reduce((s,b)=>s+b.it.filter(i=>i.k==='m').length,0),nFot=paths.length;
   const K=[[at?'Ativado em':'Atividades',at?dBR(at.data):String(A.filter(a=>a.status!=='cancelada').length)],['Dias de campo',String(dCampo.size)],['Visitas e atividades',String(B.length)],['Mensagens',String(nMsg)],['Fotos',String(nFot)]];
   const kw=(W-2*m-4*3)/5;K.forEach(([l,v],j)=>{const x=m+j*(kw+3);doc.setFillColor(...LAB);doc.setDrawColor(...LINE);doc.setLineWidth(.2);doc.roundedRect(x,y,kw,14,1.5,1.5,'FD');
@@ -24792,7 +24792,7 @@ function ifConf(l){const R=[],add=(st,t,d,x)=>R.push({st,t,d,x:x||''}),a=getAg(l
   if(!l.cf&&typeof vtaDe==='function'){const v=vtaDe(l);if(v){if(vtaBloq(l))add('bad','Vistoria de lançamento','última vistoria com pendência','pendência');else if(v.ult)add('ok','Vistoria de lançamento','vistoria aprovada'+(v.ult.data?' em '+dBR(v.ult.data):''));else add('na','Vistoria de lançamento',v.disp?'vistoria dispensada':'projeto ainda sem vistoria')}}
   if(F){const me=F.rows.filter(x=>x.me),ac=me.filter(x=>x.dif>0);if(me.length)add(ac.length?'bad':'ok',l.cf?'Baixa × ROI':'LPU × ROI',me.map(x=>`fase ${x.n.toLowerCase()}: executado ${brl(x.ex)} · ROI ${brl(x.roi)}`).join(' · '),ac.length?'+ '+brl(ac.reduce((s,x)=>s+x.dif,0)):'');else add('na',l.cf?'Baixa × ROI':'LPU × ROI','as fases desta atividade não estão no ROI')}
   else add('na',l.cf?'Baixa × ROI':'LPU × ROI','projeto sem ROI de mão de obra para comparar');
-  const dp=typeof lpuDups==='function'?(()=>{const o=S.lpus;S.lpus=ifL();try{return lpuDups(l)}finally{S.lpus=o}})():[];add(dp.length?'bad':'ok','Duplicidade',dp.length?`outra ${l.cf?'baixa':'LPU'} da mesma atividade${l.dia?' e do mesmo dia':''} (${dp.map(x=>brl(x.total)+' · '+lpuStN(x.status)).join(', ')})`:`nenhuma outra ${l.cf?'baixa':'LPU'} da mesma atividade`,dp.length?'duplicada':'');
+  const dp=typeof lpuDups==='function'?(()=>{const o=S.lpus;S.lpus=ifL();try{return lpuDups(l)}finally{S.lpus=o}})():[];add(dp.length?'bad':'ok','Duplicidade',dp.length?(dp.every(x=>typeof dupUnRel==='function'&&dupUnRel(l,x))?'':`outra ${l.cf?'baixa':'LPU'} da mesma atividade${l.dia?' e do mesmo dia':''}${dp.some(x=>typeof dupUnRel==='function'&&dupUnRel(l,x))?' ou de atividade unida':''} · `)+dp.map(x=>{const r=typeof dupUnRel==='function'?dupUnRel(l,x):'',g=getAg(x.ag),dd=g&&g.data?dBR(g.data).slice(0,5):'';return (r==='inc'?`a atividade de ${dd}, incluída nesta, já tem ${l.cf?'baixa':'LPU'} `:r==='incl'?`esta atividade já foi incluída na de ${dd}, que tem ${l.cf?'baixa':'LPU'} `:'')+brl(x.total)+' · '+lpuStN(x.status)}).join('; '):`nenhuma outra ${l.cf?'baixa':'LPU'} da mesma atividade`,dp.length?'duplicada':'');
   return{K:R,F}}
 
 /* ---------- Aprovação: detalhe e fila ---------- */
@@ -27915,6 +27915,70 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-fu]');if
   if(v==='spexT'&&R.sel){const D=fuD(R.sel),s=D.spls.find(x=>'s'+x.id===b.dataset.k);if(!s)return;s.exist=!s.exist;fuSalvar();render();toast(s.exist?'Marcado como existente: a entrada não é mais cobrada.':'Marcado como novo: ligue a entrada do splitter.')}});
 document.head.insertAdjacentHTML('beforeend',`<style>.fuex{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}.fuex button{all:unset;cursor:pointer;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;background:var(--card)}
 .fuex button[aria-pressed="true"]{border-color:var(--accent,#7cb342);background:var(--okbg,#eef6e4)}.fuex small{color:var(--muted);font-size:12px;line-height:1.3}.fuexb{color:var(--ok,#4c7a1a)}.fuextg{all:unset;cursor:pointer;font-size:13px;color:var(--link,#2b6cb0);text-decoration:underline;margin-left:auto;padding:4px 6px;white-space:nowrap}</style>`);
+
+/* ===== 21/12: DUPLICIDADE ENTRE ATIVIDADES UNIDAS (LPU e baixa do contrato fixo) =====
+   Quando uma atividade remarcada inclui a pendente (unidas), a LPU/baixa dela traz o total das duas.
+   A conferência de duplicidade passa a olhar também as LPUs/baixas não reprovadas da atividade incluída,
+   e, ao aprovar a da atividade incluída, avisa se ela já entrou na da atividade que a incluiu. */
+const dupUnRel=(l,x)=>{const a=getAg(l.ag),b=getAg(x.ag);if(!a||!b||a.id===b.id)return '';
+  if((a.unidas||[]).some(u=>u.id===b.id))return 'inc';if((b.unidas||[]).some(u=>u.id===a.id))return 'incl';return ''};
+{const _d=lpuDups;lpuDups=function(l){const r=_d.apply(this,arguments);try{if(!l||!l.ag||l.status==='reprovada')return r;const a=getAg(l.ag);if(!a)return r;
+  const ids=new Set((a.unidas||[]).map(u=>u.id));if(a.unidaEm&&a.unidaEm.id)ids.add(a.unidaEm.id);S.lpus.forEach(x=>{const b=x.ag&&getAg(x.ag);if(b&&(b.unidas||[]).some(u=>u.id===a.id))ids.add(b.id)});
+  if(!ids.size)return r;const ex=S.lpus.filter(x=>x!==l&&x.id!==l.id&&x.status!=='reprovada'&&ids.has(x.ag)&&!r.includes(x));return r.concat(ex)}catch(e){return r}}}
+
+/* ===== 22/12: CORREÇÃO DE FASES — histórico do cliente e botão no rodapé (só Implantação) =====
+   1) Histórico de clientes: a correção que DESMARCA fases também aparece ("Fases desmarcadas pela gestão: Interno",
+      com o motivo e quem corrigiu). Antes só aparecia a que marcava.
+   2) No detalhe da atividade, "Corrigir/Marcar fases finalizadas" vai para o rodapé, ao lado de "Abrir projeto". */
+{const _h=h19ItensAg;h19ItensAg=function(a){const I=_h(a);try{(a&&a.correcoes||[]).filter(c=>(c.fases||[]).length&&!/^Registrada como reforço/.test(c.motivo||'')).forEach(c=>I.push({t:c.em,k:'c',ti:'Fases desmarcadas pela gestão: '+c.fases.map(k=>FCURTO[k]||k).join(', '),tx:c.motivo||'',ex:{por:c.por}}))
+  if(a&&a.retirada&&a.retirada.em)I.push({t:a.retirada.em,k:'c',ti:'Retirada do técnico pela gestão',tx:a.retirada.motivo||'',ex:{por:a.retirada.por}})}catch(e){}return I.sort((x,y)=>x.t-y.t)}}
+{const _o=openModal;openModal=function(){const r=_o.apply(this,arguments);try{const sh=$('modal').querySelector('.sheetm');if(!sh)return r;const b=sh.querySelector('[data-act="corrAbrir"]'),vp=sh.querySelector('[data-act="verProj"]');
+  if(b&&vp&&!b.closest('.actions')){const t=b.parentElement;vp.parentNode.insertBefore(b,vp);b.classList.remove('sm');if(t&&t.classList.contains('tools')&&!t.querySelector('button'))t.remove()}}catch(e){}return r}}
+
+/* ===== 22/12 (b): FASE DESMARCADA PELA GESTÃO = NÃO CONCLUÍDA; CANCELAMENTO COM MOTIVO; DIAS DE CAMPO (só Implantação) =====
+   1) Atividade concluída em que a gestão desmarcou TODAS as fases (ex.: erro de agendamento) passa a aparecer como
+      "Não concluída · Interno desmarcada pela gestão · <motivo>" no card da agenda e no detalhe (chip vermelho).
+      Se sobrou alguma fase marcada, continua "Concluída em parte · Feito: … · Falta: …" (como já era).
+      O status gravado não muda (relatórios, LPU e indicadores seguem iguais).
+   2) Cancelar agendamento pede o motivo (lista + detalhe; "Outro" exige o detalhe). Fica em dados.cancelamento
+      {em, por, papel, motivo, obs, statusAnt}, avisa no chat da atividade e aparece no Histórico de clientes com a hora
+      do cancelamento, o motivo e quem cancelou. Cancelamentos automáticos (fases concluídas em outra atividade e
+      cliente que desistiu) também aparecem com o motivo; os antigos aparecem como "motivo não registrado".
+   3) Dias de campo do Histórico de clientes (tela e PDF): atividade cancelada não conta, a não ser os dias que o técnico
+      trabalhou e encerrou antes da continuação ser cancelada. */
+function fcDesm(a){return (a&&a.correcoes||[]).filter(c=>(c.fases||[]).length&&!/^Registrada como reforço/.test(c.motivo||''))}
+function fcNC(a){return !!a&&['concluida','relatorios','lpu'].includes(a.status)&&!agParc(a)&&!(a.fasesFin||[]).length&&fcDesm(a).length>0}
+function fcNCtxt(a){const C=fcDesm(a),fz=[];C.forEach(c=>c.fases.forEach(k=>{if(!fz.includes(k)&&!(a.fasesFin||[]).includes(k))fz.push(k)}));const ult=C[C.length-1]||{};
+  return 'Não concluída · '+fz.map(k=>FCURTO[k]||k).join(' + ')+(fz.length>1?' desmarcadas':' desmarcada')+' pela gestão'+(ult.motivo?' · '+ult.motivo:'')}
+{const _f=agFoot;agFoot=function(a){if(fcNC(a))return[fcNCtxt(a),'bad'];return _f.apply(this,arguments)}}
+{const _s=agStTxt;agStTxt=function(a){if(fcNC(a))return 'Não concluída';return _s.apply(this,arguments)}}
+
+const AG_CANC_MOT=['Cliente pediu para remarcar ou cancelar','Cliente sem acesso ou local fechado','Erro de agendamento (data, técnico ou fase errada)','Pendência de projeto ou de outra fase','Falta de material ou equipamento','Técnico indisponível','Chuva ou clima','Outro'];
+Object.assign(ACT,{
+  cancelar:el=>{if(!pode('a_cancelar')&&semPerm())return;const a=getAg(el.dataset.id);if(!a)return;
+    openModal(`<h3>Cancelar agendamento</h3><p class="muted">${esc(a.etiqueta)}${cliN(a.etiqueta)?' · '+esc(cliN(a.etiqueta)):''} · ${dBR(a.data)} · ${esc(fasesN(a))} · ${esc(tecN(a.tec))}</p>
+     <label class="f"><span>Motivo do cancelamento *</span><select class="inp" id="agCancMot"><option value="">Escolha o motivo</option>${AG_CANC_MOT.map(m=>`<option>${esc(m)}</option>`).join('')}</select></label>
+     <label class="f"><span>Detalhe <small class="muted">(obrigatório em "Outro")</small></span><textarea class="inp" id="agCancObs" rows="2" placeholder="Ex.: cliente pediu para passar para janeiro"></textarea></label>
+     <p class="muted" style="font-size:13px;margin:0">O cancelamento fica no Histórico de clientes com o motivo, a hora e quem cancelou, e o técnico é avisado no chat da atividade.</p>
+     <div class="actions"><button class="btn" data-act="close">Voltar</button><button class="btn primary" data-act="agCancOk" data-id="${a.id}">Cancelar agendamento</button></div>`)},
+  agCancOk:el=>{if(!pode('a_cancelar')&&semPerm())return;const a=getAg(el.dataset.id);if(!a)return;
+    const mot=(($('agCancMot')||{}).value||'').trim(),obs=(($('agCancObs')||{}).value||'').trim();
+    if(!mot){toast('Escolha o motivo do cancelamento.','bad');return}if(mot==='Outro'&&obs.length<5){toast('Escreva o detalhe do motivo.','bad');return}
+    a.cancelamento={em:Date.now(),por:meNome(),papel:(PERFIS[ui.perfil]||{}).n||'',motivo:mot,obs,statusAnt:a.status};a.status='cancelada';save();closeModal();render();
+    try{sb.from('ag_mensagens').insert({agendamento:a.id,texto:'Agendamento cancelado pela gestão: '+mot+(obs?' ('+obs+')':'')+'.'}).then(()=>{},()=>{})}catch(e){}
+    toast('Agendamento cancelado.')}});
+{const _h=h19ItensAg;h19ItensAg=function(a){let I=_h(a);try{if(!a||a.status!=='cancelada'||a.naoIni)return I;
+  const k=I.findIndex(i=>i.ti==='Agendamento cancelado'),t0=k>=0?I[k].t:new Date(a.data+'T07:00:00').getTime(),c=a.cancelamento,x=a.encOutra;let it=null;
+  if(c&&c.em)it={nd:1,canc:1,t:c.em,k:'n',ti:'Agendamento cancelado: '+c.motivo,tx:c.obs||'',ex:{por:c.por}};
+  else if(x&&x.em){const o=x.por&&S.ags.find(y=>y.id===x.por);it={nd:1,canc:1,t:x.em,k:'n',ti:'Encerrada automaticamente',tx:`As fases desta atividade foram concluídas ${o?'na atividade de '+dBR(o.data)+(o.tec?' ('+tecN(o.tec)+')':''):x.data?'na atividade de '+dBR(x.data):'em outra atividade'}.`,ex:{}}}
+  else if(a.cancMotivo)it={canc:1,t:t0,k:'n',ti:'Agendamento cancelado',tx:a.cancMotivo,ex:{}};
+  else it={canc:1,t:t0,k:'n',ti:'Agendamento cancelado',tx:'Motivo não registrado (cancelado antes de 22/12/2026).',ex:{}};
+  if(k>=0)I.splice(k,1);I.push(it)}catch(e){}return I.sort((x,y)=>x.t-y.t)}}
+function h19DiasCampo(A){const D=new Set();A.forEach(a=>{(a.diario||[]).forEach(d=>D.add(d.data));if(a.status!=='cancelada'&&(a.ts||{}).desloc)D.add(h19d(a.ts.desloc))});return D}
+/* bloco que só tem o cancelamento (e conversa) leva "· cancelamento" no título, não "· conversa" */
+{const _b=h19Blocos;h19Blocos=function(){const B=_b.apply(this,arguments);try{B.forEach(b=>{if(!b.gtd&&(b.it||[]).some(i=>i.canc)&&/ · (conversa|registro da gestão)$/.test(b.ti||''))b.ti=b.ti.replace(/ · (conversa|registro da gestão)$/,' · cancelamento')})}catch(e){}return B}}
+/* fase desmarcada pela gestão: não mostra o aviso "o técnico concluiu sem marcar as fases" (não foi o técnico) */
+{const _c=corrBloco;corrBloco=function(a){const h=_c.apply(this,arguments);try{if(fcNC(a))return String(h).replace(/<div class="result warn"[^>]*><b>Nenhuma fase marcada como finalizada\.<\/b>[\s\S]*?<\/div>/,'')}catch(e){}return h}}
 
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
    Tudo o que a ferramenta lê e grava no Supabase passa por aqui (createClient com global.fetch = OFF.fetch).
