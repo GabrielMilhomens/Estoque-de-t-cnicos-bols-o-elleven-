@@ -6550,7 +6550,6 @@ function agEdSalvar(){const E=ui.agEd,a=getAg(E.id),F=ui.agForm,pp=pPor(a.etique
   const tecAnt=a.tec;a.fases=fz;a.fase=fz[0];a.data=dias[0];if(dias.length>1)a.dias=dias.slice();else delete a.dias;a.tec=F.tec;
   if(lista)a.materiais=lista;else delete a.materiais;if(obs)a.obs=obs;else delete a.obs;caboAplica(a,F);if(fr.length)a.fotosReq=fr;else delete a.fotosReq;
   a.edicoes=(a.edicoes||[]).concat([{em:Date.now(),por:meNome(),mud}]);save();
-  sb.from('ag_mensagens').insert({agendamento:a.id,texto:'Atividade alterada pela gestão: '+mud.join('; ')+'.'}).then(()=>{},()=>{});
   ui.agEd=null;ui.agDia=a.data;ui.agSel=null;ui.agForm={};render();toast(`Atividade alterada: ${mud.length} ${mud.length===1?'mudança':'mudanças'}${F.tec!==tecAnt?'. O técnico anterior recebe o aviso de retirada':''}.`)}
 {const _ag=ACT.agendar;ACT.agendar=(...x)=>{const E=ui.agEd,a=E&&getAg(E.id);
   if(!a||a.etiqueta!==ui.agSel){ui.agEd=null;return _ag(...x)}
@@ -27979,6 +27978,13 @@ function h19DiasCampo(A){const D=new Set();A.forEach(a=>{(a.diario||[]).forEach(
 {const _b=h19Blocos;h19Blocos=function(){const B=_b.apply(this,arguments);try{B.forEach(b=>{if(!b.gtd&&(b.it||[]).some(i=>i.canc)&&/ · (conversa|registro da gestão)$/.test(b.ti||''))b.ti=b.ti.replace(/ · (conversa|registro da gestão)$/,' · cancelamento')})}catch(e){}return B}}
 /* fase desmarcada pela gestão: não mostra o aviso "o técnico concluiu sem marcar as fases" (não foi o técnico) */
 {const _c=corrBloco;corrBloco=function(a){const h=_c.apply(this,arguments);try{if(fcNC(a))return String(h).replace(/<div class="result warn"[^>]*><b>Nenhuma fase marcada como finalizada\.<\/b>[\s\S]*?<\/div>/,'')}catch(e){}return h}}
+
+/* ===== 22/12 (c): ALTERAÇÃO DA ATIVIDADE PELA GESTÃO SEM MENSAGEM NO CHAT (só Implantação) =====
+   Editar uma atividade não manda mais "Atividade alterada pela gestão: …" no chat da atividade (poluía a conversa,
+   e cada salvamento repetia a mensagem). O registro continua em dados.edicoes: no detalhe ("Histórico de alterações")
+   e, agora, também no Histórico de clientes, na hora da alteração, com o que mudou e quem alterou. */
+{const _h=h19ItensAg;h19ItensAg=function(a){const I=_h(a);try{(a&&a.edicoes||[]).forEach(e=>{if(!e||!e.em)return;
+  I.push({nd:1,t:e.em,k:'n',ti:'Atividade alterada pela gestão',tx:(e.mud||[]).join('; '),ex:{por:e.por}})})}catch(x){}return I.sort((x,y)=>x.t-y.t)}}
 
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
    Tudo o que a ferramenta lê e grava no Supabase passa por aqui (createClient com global.fetch = OFF.fetch).
