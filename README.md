@@ -305,6 +305,7 @@ A cota de 1 GB é da organização Netturbo no Supabase e soma este projeto (`es
 114. `agenda_ajuste_113_equipe_re_preventiva.sql` — Equipe técnica: coluna `rep` em `ag_equipe` (RE Preventiva), começando com a marcação da Rede Externa.
 115. `agenda_ajuste_114_remover_simulacao_noc.sql` — remove a Simulação NOC e a fila Configurações em campo: apaga pedidos (`ag_cfg_noc`), ativações simuladas (`ag_cfg_sim`) e avisos ligados, e tira a permissão de criar pedido/simulação. Não vai para o GitHub.
 116. `agenda_ajuste_115_area_administracao.sql` — área Administração: funções `ag_adm_usu`, `ag_adm_alvo`, `ag_papel_de`, `ag_eh_adm_de`; políticas de `agenda_papeis`, `perfis` (aprovar cadastros), `ag_config` (acessos por cargo) e `ag_senha_pedidos` passam a aceitar quem tem a permissão; `ag_senha_provisoria` e `ag_set_supervisao` atualizadas. Não vai para o GitHub.
+117. `agenda_ajuste_116_rls_mensagens_rapida.sql` — leitura do chat rápida: funções `ag_conv_ch`, `ag_conv_ag`, `ag_conv_rp` (lista, calculada uma vez por consulta, das conversas que o usuário pode ver, mesma regra da `ag_msg_contagem`) e novas políticas `agmsg_select` e `agmsg_update` de `ag_mensagens`. Quem vê o quê não muda; leitura de 30 dias de um técnico caiu de ~11 s para 0,03 s. Para voltar ao que era: `agenda_desfazer_ajuste_116.sql`. Já rodado em 22/12/2026. Não vai para o GitHub.
 
 Os scripts são idempotentes (`if not exists`, `drop policy if exists`, `create or replace`) e podem ser executados de novo sem perda de dados.
 
@@ -1413,6 +1414,7 @@ Registro das mudanças no código. A cada alteração, este README é atualizado
 
 | Data | Alteração | Arquivos e passos |
 |---|---|---|
+| 22/12/2026 | Lentidão, "Sem internet" e falha no login: banco passou de Nano para Small e a regra de leitura do chat deixou de conferir o acesso mensagem por mensagem | Supabase: compute Small; **`agenda_ajuste_116_rls_mensagens_rapida.sql`** (item 117, já rodado). README.md. Sem mudança no agenda.html. |
 | 22/12/2026 | Implantação: fase desmarcada pela gestão aparece como não concluída; correções e cancelamentos (motivo obrigatório) no Histórico de clientes; botão de corrigir fases no rodapé; dias de campo sem canceladas | agenda.html (`mod/fzcorr2.js` + trocas no `inj2.py`), README.md. Sem SQL. |
 | 21/12/2026 | Duplicidade de LPU/baixa do contrato fixo passa a conferir as atividades unidas (remarcação que inclui a pendente) | agenda.html (`mod/dupun.js` + troca no `inj2.py`), README.md. Sem SQL. |
 | 19/12/2026 | Fusões: splitter existente (sem cobrar a entrada) | agenda.html (`mod/splex.js` + trocas no `inj2.py`), README.md. Sem SQL. |
