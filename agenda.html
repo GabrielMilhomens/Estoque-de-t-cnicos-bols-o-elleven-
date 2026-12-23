@@ -28020,7 +28020,7 @@ function verAplica(row){try{if(!row||!row.id||!row.dados)return;const a=S.ags.fi
    nada esperando para salvar, fila do modo sem internet vazia, nenhuma janela aberta e ninguém digitando.
    Se não for seguro, mostra um aviso e tenta de novo em 30 s. Não entra em laço: para cada versão tenta recarregar
    no máximo uma vez a cada 3 minutos. A cada publicação, APP_VER e versao.json recebem o mesmo número. */
-const APP_VER='2026-12-23.1';
+const APP_VER='2026-12-23.2';
 const AU={t:null,aviso:false};
 function auSeguro(){try{if(typeof SYNC_PEND!=='undefined'&&SYNC_PEND)return false;if(window.OFF&&OFF.pend&&OFF.pend()>0)return false;
   const m=document.getElementById('modal');if(m&&m.classList.contains('open'))return false;const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&String(ae.value||'').length)return false;return true}catch(e){return false}}
@@ -28246,6 +28246,85 @@ function lpuSplitDom(){if(!ui.lpuTela||lpuNoturna())return;let d;try{d=lpuDraft(
     row.dataset.split='1';row.outerHTML=`<label class="lprow" data-split="1"><span>Quantidade crítica${pk?` <small>${esc(pk)}</small>`:''}</span><input class="inp lpq" type="text" inputmode="decimal" autocomplete="off" value="${+v.qtdC>0?String(v.qtdC).replace('.',','):''}" data-in="lpuQC" data-c="${esc(c)}" aria-label="Quantidade crítica de ${esc(c)}"><em>${esc(un)}</em></label>`})}
 {const _r=render;render=function(){const o=_r.apply(this,arguments);try{lpuSplitDom()}catch(e){console.warn('lpu split',e)}return o}}
 document.head.insertAdjacentHTML('beforeend','<style>.lpc2 .lprow span small{font-weight:500;color:var(--muted);margin-left:4px}</style>');
+
+/* ---------- 23/12: técnico que já está no local (Implantação) ----------
+   Quando o técnico tem outra atividade no mesmo endereço e já chegou lá hoje, a atividade seguinte não pede
+   deslocamento nem previsão de chegada: o botão "Segure para iniciar a atividade" registra saída, chegada e
+   início no mesmo minuto (passando pelo fluxo normal, então equipe, PPI, vistoria e relatório único continuam iguais)
+   e marca ts.mesmoLocal = {de, etq, chegada} para a gestão ver que foi no mesmo local.
+   Mesmo local: mesma etiqueta, ou coordenadas do cadastro a até 150 m, ou o mesmo endereço (sem acento, maiúsculas
+   e pontuação). Vale se a outra atividade dele teve chegada hoje, a execução dela terminou há até 8 h e ele não saiu
+   para outra atividade depois. Continua valendo a regra de concluir a execução da atividade em campo antes de iniciar outra.
+   O botão "Vou sair e voltar depois" (segurar) leva ao deslocamento normal, do zero, sem volta. */
+const ML_RAIO=150,ML_JAN=8*3600e3;
+const mlNorm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const mlDist=(a,b)=>{const R=6371e3,r=Math.PI/180,dl=(b[0]-a[0])*r,dg=(b[1]-a[1])*r,x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+function mlMesmo(a,b){if(!a||!b)return false;if(a.etiqueta&&a.etiqueta===b.etiqueta)return true;const ca=S.comp[a.etiqueta]||{},cb=S.comp[b.etiqueta]||{};
+  const ka=typeof coordOf==='function'&&coordOf(ca.coord),kb=typeof coordOf==='function'&&coordOf(cb.coord);if(ka&&kb)return mlDist(ka,kb)<=ML_RAIO;
+  const ea=mlNorm(ca.endereco),eb=mlNorm(cb.endereco);return !!ea&&ea.length>=8&&ea===eb}
+const mlFim=o=>{const t=o.ts||{};return +t.conclusao||+t.encerramento||+t.inicio||+t.chegada||0};
+const mlHojeD=ms=>{const d=new Date(ms);return d.toDateString()===new Date().toDateString()};
+/* a outra atividade em que o técnico está (a última em que chegou hoje), se for no mesmo local */
+function mlDe(a){if(!a||a.status!=='agendada'||a.aguardaPrazo||(a.ts&&a.ts.desloc)||!a.tec)return null;if(emAndamento(a.tec,a.id))return null;
+  const M=S.ags.filter(x=>x.id!==a.id&&x.tec===a.tec&&x.ts&&+x.ts.chegada>0&&mlHojeD(+x.ts.chegada));if(!M.length)return null;
+  const o=M.sort((x,y)=>(+y.ts.chegada)-(+x.ts.chegada))[0],fim=mlFim(o);if(!fim||Date.now()-fim>ML_JAN)return null;
+  if(S.ags.some(x=>x.id!==o.id&&x.id!==a.id&&x.tec===a.tec&&x.ts&&+x.ts.desloc>fim))return null;
+  return mlMesmo(a,o)?o:null}
+{const _b=blocoAcao;blocoAcao=function(a){const r=_b.apply(this,arguments);try{if(!a||!r||typeof r.act!=='string')return r;
+  if(a.status==='agendada'&&r.act.includes('id="eta"')){const o=mlSaiu(a.id)?null:mlDe(a);if(o){const hm=v=>new Date(v).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+    r.act=`<div class="result ok mlbox" style="margin:0"><b>Você já está no local.</b> Chegou às ${hm(o.ts.chegada)} para ${esc(o.etiqueta)}${o.etiqueta===a.etiqueta?'':', no mesmo endereço'}.</div>
+      <button class="bigbtn" data-act="mlIni" data-id="${a.id}" data-hold="2000">Segure para iniciar a atividade</button>
+      <button class="btn wide mlsai" data-act="mlSai" data-id="${a.id}" data-hold="2000">Vou sair e voltar depois</button>`}}
+  else if(a.ts&&a.ts.mesmoLocal&&['deslocamento','no_local','execucao'].includes(a.status))r.act=`<div class="result info" style="margin:0 0 10px">Iniciada no mesmo local de ${esc(a.ts.mesmoLocal.etq||'outra atividade')}, sem deslocamento.</div>`+r.act;
+  }catch(e){console.warn('mesmo local',e)}return r}}
+ACT.mlIni=async el=>{const a=getAg(el.dataset.id);if(!a)return;const o=mlDe(a);if(!o){toast('Não deu para confirmar que você está no mesmo local. Use o deslocamento normal.','bad');render();return}
+  const id=a.id,b={dataset:{id}},n=new Date(),hh=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
+  let e=$('eta');if(!e){e=document.createElement('input');e.id='eta';e.type='time';e.hidden=true;document.body.appendChild(e)}e.value=hh;
+  const sinc=async()=>{try{if(typeof syncAgora==='function')await syncAgora()}catch(x){}};
+  const passo=async st=>{const g=getAg(id);if(!g||g.status!==st)return false;await ACT.go(b);const g2=getAg(id);return !!g2&&g2.status!==st};
+  if(!await passo('agendada'))return;const g=getAg(id);g.ts=g.ts||{};g.ts.mesmoLocal={de:o.id,etq:o.etiqueta,chegada:+o.ts.chegada};save();await sinc();
+  if(!await passo('deslocamento'))return;await sinc();
+  await passo('no_local');toast('Atividade iniciada no mesmo local, sem deslocamento.')};
+document.head.insertAdjacentHTML('beforeend','<style>.mlsai{margin-top:8px;min-height:56px;font-weight:600;letter-spacing:.02em}.mlsai[data-hold]{color:inherit;border-color:var(--line);background-color:var(--surface);background-image:linear-gradient(rgba(0,0,0,.14),rgba(0,0,0,.14))}</style>');
+
+/* ---------- mesmo local nos chamados do GTD e da Transmissão ----------
+   Chamado aceito e ainda não saiu: se o técnico chegou hoje em outro chamado dele no mesmo local (mesma etiqueta,
+   coordenada no endereço a até 150 m ou o mesmo endereço), esse outro chamado ainda está com ele no local (chegada,
+   atendimento ou aguardando validação) ou terminou há até 8 h, e ele não saiu para outro chamado depois, aparece
+   "Segure para iniciar atendimento". Saída, chegada e início do atendimento ficam no mesmo minuto,
+   sem previsão de chegada, com registro no histórico. RE Corretiva fica de fora (pedido: GTD e Transmissão). */
+const mlChOk=c=>!!c&&!(typeof reDe==='function'&&reDe(c))&&!(typeof refChDe==='function'&&refChDe(c));
+const mlChLL=c=>{if(c.lat!=null&&c.lng!=null&&isFinite(+c.lat)&&isFinite(+c.lng)&&+c.lat)return [+c.lat,+c.lng];const m=String(c.endereco||'').match(/(-\d{1,2}[.,]\d{3,})\s*[,;\s+]\s*(-\d{1,3}[.,]\d{3,})/);return m?[+m[1].replace(',','.'),+m[2].replace(',','.')]:null};
+const mlChEnd=c=>mlNorm(String(c.endereco||'').replace(/https?:\/\/\S+/g,'').replace(/\b\d{5}-?\d{3}\b/g,''));
+function mlChMesmo(a,b){if(a.etiqueta&&a.etiqueta===b.etiqueta)return true;if(a.pop&&a.pop===b.pop)return true;const ka=mlChLL(a),kb=mlChLL(b);if(ka&&kb)return mlDist(ka,kb)<=ML_RAIO;
+  const ea=mlChEnd(a),eb=mlChEnd(b);return !!ea&&ea.length>=8&&ea===eb&&mlNorm(a.cidade)===mlNorm(b.cidade)}
+const mlChFim=o=>['local','atend','valid'].includes(o.status)&&!o.validadoEm?Date.now():(+((o.ts||{}).pedido)||+o.validadoEm||+((o.ts||{}).inicio)||+((o.ts||{}).chegada)||0);
+function mlChDe(c){if(!mlChOk(c)||c.status!=='aberto'||!gAceito(c)||(c.ts&&c.ts.desloc))return null;const L=(G.__full||G.ch||[]);
+  const M=L.filter(x=>x.id!==c.id&&x.tec===c.tec&&x.ts&&+x.ts.chegada>0&&mlHojeD(+x.ts.chegada)&&x.status!=='cancelado');if(!M.length)return null;
+  const o=M.sort((x,y)=>(+y.ts.chegada)-(+x.ts.chegada))[0],fim=mlChFim(o);if(!fim||Date.now()-fim>ML_JAN)return null;
+  if(L.some(x=>x.id!==o.id&&x.id!==c.id&&x.tec===c.tec&&x.ts&&+x.ts.desloc>+o.ts.chegada))return null;
+  return mlChMesmo(c,o)?o:null}
+{const _v=gTecView;gTecView=function(c){let h=_v.apply(this,arguments);try{const o=mlSaiu(c.id)?null:mlChDe(c);if(!o)return h;
+  const re=/<label class="tveta">[\s\S]*?data-p="desloc"[^>]*>[^<]*<\/button>/;if(!re.test(h))return h;const hm=v=>new Date(v).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  const oNome=o.pom?'O&M '+o.pom:(o.cliente||'outro chamado'),aqui=['local','atend','valid'].includes(o.status)&&!o.validadoEm;
+  h=h.replace(re,m=>`<div class="result ok mlbox" style="margin:0 0 10px"><b>Você já está no local.</b> Chegou às ${hm(o.ts.chegada)} para ${esc(oNome)}${o.etiqueta&&o.etiqueta===c.etiqueta?'':', no mesmo endereço'}${aqui?' (ainda em andamento)':''}.</div>
+    <button class="bigbtn" data-act="mlChIni" data-id="${c.id}" data-hold="2000">Segure para iniciar atendimento</button><button class="btn wide mlsai" data-act="mlSai" data-id="${c.id}" data-hold="2000">Vou sair e voltar depois</button>`);
+  return h}catch(e){console.warn('mesmo local chamado',e);return h}}}
+ACT.mlChIni=async el=>{const id=el.dataset.id,c0=(G.__full||G.ch).find(x=>x.id===id),o=mlChDe(c0);if(!o){toast('Não deu para confirmar que você está no mesmo local. Use o deslocamento normal.','bad');render();return}
+  const oNome=o.pom?'O&M '+o.pom:(o.cliente||'outro chamado');
+  await gAcao(id,c=>{if(c.status!=='aberto'||(c.ts&&c.ts.desloc)){toast('O chamado já mudou de etapa. Tela atualizada.','bad');return false}if(!gAceito(c)){toast('Aceite o chamado antes de iniciar.','bad');return false}
+    const T=Date.now();c.ts=c.ts||{};c.ts.desloc=T;c.ts.eta=T;c.ts.chegada=T;c.ts.inicio=c.ts.inicio||T;c.ts.mesmoLocal={de:o.id,nome:oNome,chegada:+o.ts.chegada};c.status='atend';
+    gHist(c,`Já estava no local (${oNome}): sem deslocamento, chegada e início do atendimento no mesmo minuto`)},'Atendimento iniciado no mesmo local, sem deslocamento.');window.scrollTo(0,0)};
+
+/* "Vou sair e voltar depois" (segurar): a partir daí é o fluxo normal, do zero, e a opção de já estar no local não volta
+   para esta atividade/chamado (fica guardado no aparelho, então não volta nem ao recarregar o app) */
+const ML_SK='sigo_mlSai';
+const mlSaiLe=()=>{try{const o=JSON.parse(localStorage.getItem(ML_SK)||'{}'),T=Date.now();Object.keys(o).forEach(k=>{if(T-o[k]>3*864e5)delete o[k]});return o}catch(e){return {}}};
+const mlSaiu=id=>!!((ui.mlSai&&ui.mlSai[id])||mlSaiLe()[id]);
+ACT.mlSai=el=>{const id=el.dataset.id;ui.mlSai=Object.assign({},ui.mlSai,{[id]:1});try{const o=mlSaiLe();o[id]=Date.now();localStorage.setItem(ML_SK,JSON.stringify(o))}catch(e){}render()};
+/* mesma fonte do botão verde ao lado (o tamanho muda conforme a tela) */
+const mlFonte=()=>document.querySelectorAll('.mlsai').forEach(b=>{const g=b.parentNode&&b.parentNode.querySelector('.bigbtn');if(g){const cs=getComputedStyle(g);b.style.fontFamily=cs.fontFamily;b.style.fontSize=cs.fontSize}});
+{const _r=render;render=function(){const o=_r.apply(this,arguments);try{mlFonte()}catch(e){}return o}}
 
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
    Tudo o que a ferramenta lê e grava no Supabase passa por aqui (createClient com global.fetch = OFF.fetch).
