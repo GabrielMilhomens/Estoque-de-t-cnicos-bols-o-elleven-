@@ -4838,12 +4838,12 @@ async function gCarregar(){
     if(!ms.error){G.nMsg={};G.nNova={};(ms.data||[]).forEach(m=>{const k=m.chamado?'g:'+m.chamado:m.re_prog?'r:'+m.re_prog:'a:'+m.agendamento;G.nMsg[k]=(G.nMsg[k]||0)+(m.total!=null?m.total:1);if(m.novas!=null){if(G.vista&&m.novas)G.nNova[k]=(G.nNova[k]||0)+m.novas}else if(G.vista&&m.papel==='Técnico'&&!m.vista_em)G.nNova[k]=(G.nNova[k]||0)+1})}if(!av.error)G.avisos=(av.data||[]).filter(a=>ui.perfil!=='func'||!/^LPU/i.test(a.titulo||''))}catch(e){}
   if(gVeGtd())await gSalaContar();
   G.ok=true}
-async function gAcao(id,fn,msg){let c;
-  try{const r=await sb.from('ag_chamados').select('*').eq('id',id).maybeSingle();if(r.error)throw r.error;if(!r.data){toast('Chamado não encontrado.','bad');return false}c=gDeRow(r.data)}
+async function gAcao(id,fn,msg){let c,_r0=null;
+  try{const r=await sb.from('ag_chamados').select('*').eq('id',id).maybeSingle();if(r.error)throw r.error;if(!r.data){toast('Chamado não encontrado.','bad');return false}_r0=JSON.parse(JSON.stringify(r.data));c=gDeRow(r.data)}
   catch(e){toast('Sem conexão com o banco: '+(e.message||e),'bad');return false}
   c.ts=c.ts||{};c.hist=c.hist||[];c.naoVal=c.naoVal||[];
   if(fn(c)===false){gTroca(c);render();return false}
-  const r=await sb.from('ag_chamados').update(gParaRow(c)).eq('id',id).select().maybeSingle();
+  const r=await sb.from('ag_chamados').update(typeof chVerPayload==='function'?chVerPayload(_r0,gParaRow(c)):gParaRow(c)).eq('id',id).select().maybeSingle();
   if(r.error){toast('Não foi possível salvar: '+r.error.message,'bad');await gCarregar();render();return false}
   const nv=r.data?gDeRow(r.data):c;gTroca(nv);render();if(msg)toast(msg);return nv}
 function gTroca(c){const i=G.ch.findIndex(x=>x.id===c.id);if(i>=0)G.ch[i]=c;else G.ch.unshift(c)}
@@ -28014,13 +28014,28 @@ function verPayload(x){try{const b0=SNAP.a.get(x.id);if(!b0)return x;const b=JSO
 function verAplica(row){try{if(!row||!row.id||!row.dados)return;const a=S.ags.find(y=>y.id===row.id);if(!a)return;const n=ioAgDe(row);
   Object.keys(a).forEach(k=>{if(!(k in n))delete a[k]});Object.assign(a,n);SNAP.a.set(a.id,JSON.stringify(rowA(a)))}catch(e){}}
 
+/* ===== 23/12: VERSÃO E MESCLA NA GRAVAÇÃO DOS CHAMADOS (GTD, RE Corretiva, Transmissão · ajuste 125 no banco) =====
+   Igual ao das atividades (22/12, ajuste 119): a gravação do chamado leva a versão em que o aparelho se baseou (__base),
+   os campos que mudou (__chg) e os horários de ts que mudou (__chgTs), comparando com a linha que o gAcao leu antes de
+   alterar (a mesma conversão do app nos dois lados, para não marcar campo que não mudou). Se o banco estiver numa versão mais nova (gravação guardada sem internet, duas pessoas ao mesmo tempo), ele
+   aplica só esses campos por cima da versão atual; o histórico é somado. A resposta (linha final) volta para a tela. */
+const CHV_COLS=['pom','pnoc','etiqueta','cliente','cidade','categoria','prioridade','status','tecnico','agenda_em','validado_em'],CHV_X=new Set(['__rev','__base','__chg','__chgTs','__mesc']);
+function chVerPayload(r0,P){try{if(!r0||!P||!P.dados)return P;const rev=(r0.dados||{}).__rev;r0=gParaRow(gDeRow(JSON.parse(JSON.stringify(r0))));const vazio=v=>v==null||(Array.isArray(v)&&!v.length)||(typeof v==='object'&&!Array.isArray(v)&&!Object.keys(v).length);
+  const J=v=>vazio(v)?'∅':JSON.stringify(v),T=(k,v)=>/_em$/.test(k)&&v?String(Date.parse(v)):J(v);
+  const chg=CHV_COLS.filter(c=>c in P&&T(c,r0[c])!==T(c,P[c])),bd=r0.dados||{},xd=P.dados||{};
+  new Set([...Object.keys(bd),...Object.keys(xd)]).forEach(k=>{if(!CHV_X.has(k)&&J(bd[k])!==J(xd[k]))chg.push(k)});
+  const bt=(bd.ts&&typeof bd.ts==='object')?bd.ts:{},xt=(xd.ts&&typeof xd.ts==='object')?xd.ts:{};
+  const cts=[...new Set([...Object.keys(bt),...Object.keys(xt)])].filter(k=>J(bt[k])!==J(xt[k]));
+  const d=Object.assign({},xd,{__base:rev==null?null:rev,__chg:chg,__chgTs:cts});delete d.__rev;delete d.__mesc;
+  return Object.assign({},P,{dados:d})}catch(e){return P}}
+
 /* ===== 22/12 (f): ATUALIZAÇÃO AUTOMÁTICA PARA A VERSÃO MAIS NOVA (todas as áreas, computador e celular) =====
    A ferramenta confere o arquivo versao.json do site (sem cache) ao abrir, ao voltar para o app e a cada 5 minutos.
    Se a versão publicada for outra, ela recarrega sozinha para a mais nova, mas só quando é seguro:
    nada esperando para salvar, fila do modo sem internet vazia, nenhuma janela aberta e ninguém digitando.
    Se não for seguro, mostra um aviso e tenta de novo em 30 s. Não entra em laço: para cada versão tenta recarregar
    no máximo uma vez a cada 3 minutos. A cada publicação, APP_VER e versao.json recebem o mesmo número. */
-const APP_VER='2026-12-23.4';
+const APP_VER='2026-12-23.5';
 const AU={t:null,aviso:false};
 function auSeguro(){try{if(typeof SYNC_PEND!=='undefined'&&SYNC_PEND)return false;if(window.OFF&&OFF.pend&&OFF.pend()>0)return false;
   const m=document.getElementById('modal');if(m&&m.classList.contains('open'))return false;const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&String(ae.value||'').length)return false;return true}catch(e){return false}}
