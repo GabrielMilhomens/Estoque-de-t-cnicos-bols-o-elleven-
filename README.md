@@ -1353,6 +1353,7 @@ Terceira área de manutenção, sobre o mesmo motor do GTD (`ag_chamados` com `d
 - **Alteração da atividade sem mensagem no chat** (22/12/2026, `mod/edsil.js` + 1 troca no `inj2.py`, só Implantação). Editar a atividade não manda mais "Atividade alterada pela gestão: …" no chat. O registro continua em `dados.edicoes`: no detalhe ("Histórico de alterações") e, agora, no Histórico de clientes ("Atividade alterada pela gestão", com o que mudou, hora e quem alterou). As 97 mensagens antigas desse tipo foram apagadas dos chats em 22/12/2026.
 - **PDF do Histórico do cliente sem "Visitas e atividades"** (22/12/2026, 1 troca no `inj2.py`). O quadro contava os blocos de dia do histórico (inclusive agendamento cancelado sem ida a campo) e confundia com os dias de campo; o PDF fica com Atividades, Dias de campo, Mensagens e Fotos.
 - **Cancelamento automático de não iniciadas só no banco** (22/12/2026, 1 troca no `inj2.py`, só Implantação). O "plano B" que refazia o cancelamento no aparelho da gestão ao abrir a ferramenta foi desligado: com o banco lento ele usou a cópia guardada no aparelho (modo sem internet) e cancelou 9 atividades de 21/12 já executadas, apagando os registros dos técnicos. Quem cancela agora é só `ag_cancelar_nao_iniciadas()` (pg_cron `agenda-nao-iniciadas`, todo dia às 00:05), que sempre lê os dados atuais.
+- **"Dispensar" nas canceladas com sinal de execução** (22/12/2026, `mod/rcpdisp.js`, só Implantação). No quadro "atividades canceladas como não iniciada, com sinal de execução", ao lado de "Recuperar", o botão "Dispensar" tira a atividade do quadro quando o sinal não é execução (ex.: mensagens só de quem agendou). A atividade continua cancelada; fica em `dados.naoIni.rcpDisp {em, por}`.
 
 ## 8. Publicação
 
@@ -1418,6 +1419,7 @@ Registro das mudanças no código. A cada alteração, este README é atualizado
 
 | Data | Alteração | Arquivos e passos |
 |---|---|---|
+| 22/12/2026 | Implantação: botão "Dispensar" no quadro de canceladas com sinal de execução | agenda.html (`mod/rcpdisp.js`), README.md. Sem SQL. |
 | 22/12/2026 | Implantação: cancelamento automático de não iniciadas deixa de rodar no aparelho (só o banco cancela, às 00:05) | agenda.html (troca no `inj2.py`), README.md. Sem SQL. |
 | 22/12/2026 | PDF do Histórico do cliente: sai o quadro "Visitas e atividades" (valem os Dias de campo) | agenda.html (troca no `inj2.py`), README.md. Sem SQL. |
 | 22/12/2026 | Implantação: alteração da atividade pela gestão sai do chat e vai para o Histórico de clientes | agenda.html (`mod/edsil.js` + troca no `inj2.py`), README.md. Sem SQL (mensagens antigas apagadas direto no banco). |

@@ -27987,6 +27987,15 @@ function h19DiasCampo(A){const D=new Set();A.forEach(a=>{(a.diario||[]).forEach(
 {const _h=h19ItensAg;h19ItensAg=function(a){const I=_h(a);try{(a&&a.edicoes||[]).forEach(e=>{if(!e||!e.em)return;
   I.push({nd:1,t:e.em,k:'n',ti:'Atividade alterada pela gestão',tx:(e.mud||[]).join('; '),ex:{por:e.por}})})}catch(x){}return I.sort((x,y)=>x.t-y.t)}}
 
+/* ===== 22/12 (d): DISPENSAR NO QUADRO "CANCELADAS COMO NÃO INICIADA, COM SINAL DE EXECUÇÃO" (só Implantação) =====
+   Quando o "sinal" não é execução (ex.: mensagens do chat são só de quem agendou), a gestão clica em "Dispensar":
+   a atividade continua cancelada e sai do quadro. Fica em dados.naoIni.rcpDisp {em, por}. */
+{const _l=rcpLista;rcpLista=function(){return _l.apply(this,arguments).filter(a=>!(a.naoIni&&a.naoIni.rcpDisp))}}
+{const _b=rcpBox;rcpBox=function(){const h=_b.apply(this,arguments);if(!h)return h;
+  return h.replace(/<button class="btn sm primary" data-act="rcpAbre" data-id="([^"]+)">Recuperar<\/button>/g,(m,id)=>m+`<button class="btn sm" data-act="rcpDisp" data-id="${id}">Dispensar</button>`)}}
+Object.assign(ACT,{rcpDisp:el=>{if(!rcpPode())return semPerm();const a=getAg(el.dataset.id);if(!a||!a.naoIni)return;
+  a.naoIni.rcpDisp={em:Date.now(),por:meNome()};save();render();toast('Dispensada. A atividade continua cancelada.')}});
+
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
    Tudo o que a ferramenta lê e grava no Supabase passa por aqui (createClient com global.fetch = OFF.fetch).
    - Leitura com internet: vai ao banco e guarda uma cópia no aparelho (IndexedDB "impl_offline": linhas por tabela e a
