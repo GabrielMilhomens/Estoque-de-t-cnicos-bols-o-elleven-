@@ -28020,7 +28020,7 @@ function verAplica(row){try{if(!row||!row.id||!row.dados)return;const a=S.ags.fi
    nada esperando para salvar, fila do modo sem internet vazia, nenhuma janela aberta e ninguém digitando.
    Se não for seguro, mostra um aviso e tenta de novo em 30 s. Não entra em laço: para cada versão tenta recarregar
    no máximo uma vez a cada 3 minutos. A cada publicação, APP_VER e versao.json recebem o mesmo número. */
-const APP_VER='2026-12-23.2';
+const APP_VER='2026-12-23.4';
 const AU={t:null,aviso:false};
 function auSeguro(){try{if(typeof SYNC_PEND!=='undefined'&&SYNC_PEND)return false;if(window.OFF&&OFF.pend&&OFF.pend()>0)return false;
   const m=document.getElementById('modal');if(m&&m.classList.contains('open'))return false;const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&String(ae.value||'').length)return false;return true}catch(e){return false}}
@@ -28326,6 +28326,65 @@ ACT.mlSai=el=>{const id=el.dataset.id;ui.mlSai=Object.assign({},ui.mlSai,{[id]:1
 const mlFonte=()=>document.querySelectorAll('.mlsai').forEach(b=>{const g=b.parentNode&&b.parentNode.querySelector('.bigbtn');if(g){const cs=getComputedStyle(g);b.style.fontFamily=cs.fontFamily;b.style.fontSize=cs.fontSize}});
 {const _r=render;render=function(){const o=_r.apply(this,arguments);try{mlFonte()}catch(e){}return o}}
 
+/* ---------- 23/12: registros "não aceitos pelo banco" antigos ----------
+   Os que falharam nas quedas do banco (17/12 e 22/12) ficaram presos no aparelho de alguns usuários. Reenviar um
+   registro antigo pode gravar por cima do que já foi refeito depois (LPU aprovada, atividade atualizada).
+   - Mais de 6 h: sem "Tentar de novo", com o aviso de que já foi refeito ou deve ser refeito pela tela.
+   - "Descartar todos" (toque duas vezes para confirmar).
+   - Mais de 3 dias: descartado sozinho ao abrir a ferramenta.
+   - Toda gravação leva no cabeçalho Prefer o momento em que foi feita no aparelho (sigo-em); o banco (ajuste 123)
+     recusa a que tem mais de 3 h se o registro foi alterado depois. Essa recusa nunca tem "Tentar de novo". */
+/* roda depois que a camada sem internet (OFF), definida mais abaixo no arquivo, já existe */
+setTimeout(()=>{
+const offMot2=m=>{const t=offMotivo(m);if(!/SIGO_GRAVACAO_ANTIGA/.test(t))return t;const d=String(m||'').match(/alterado no banco depois \(([^)]+)\)/);return 'Recusada por ser antiga: o registro foi alterado no banco depois'+(d?' ('+d[1]+')':'')+'. Ficou guardada para a coordenação conferir; nada se perdeu.'};
+const OFF_VELHO=6*3600e3,OFF_EXPIRA=3*864e5;
+const offVelho=x=>Date.now()-(+x.em||+x.erroEm||0)>OFF_VELHO||/SIGO_GRAVACAO_ANTIGA/.test(String(x.msg||''));
+ACT.offVer=()=>{const Q=OFF.st.q,E=OFF.st.err,on=OFF.on(),nv=E.filter(offVelho).length;
+  openModal(`<h3 style="margin-top:0">Registros guardados no aparelho</h3><p class="muted" style="margin:0 0 10px">${on?'Com internet: a lista sobe sozinha, na ordem.':'Sem internet: a lista sobe sozinha quando a internet voltar. Não saia da ferramenta nem limpe os dados do navegador até subir.'}</p>
+   ${nv?`<div class="result info" style="margin:0 0 10px">${nv===1?'1 registro é antigo':nv+' registros são antigos'} (mais de 6 horas). Não dá para reenviar: a tela já foi atualizada depois e reenviar gravaria a versão velha por cima. Pode descartar; se ainda faltar alguma coisa, refaça pela tela.</div>`:''}
+   <div class="offlst">${E.length?`<h4>Não aceitos pelo banco (${E.length})</h4>${E.map(x=>`<div class="offit bad"><div><b>${esc(x.desc||'Registro')}</b><small>${offQuando(x.em)} · ${esc(offMot2(x.msg))}</small></div><div class="offac">${offVelho(x)?'':`<button class="btn sm" data-act="offDeNovo" data-k="${x.k}">Tentar de novo</button>`}<button class="btn sm danger" data-act="offDescarta" data-k="${x.k}">Descartar</button></div></div>`).join('')}`:''}
+    <h4>Para enviar (${Q.length})</h4>${Q.map(x=>`<div class="offit"><div><b>${esc(x.desc||'Registro')}</b><small>${offQuando(x.em)}</small></div></div>`).join('')||'<p class="muted">Nada para enviar.</p>'}</div>
+   <div class="actions"><button class="btn" data-act="close">Fechar</button>${E.length>1?`<button class="btn danger" data-act="offDescTodos">${ui.offDescT?'Confirmar: descartar todos':'Descartar todos'}</button>`:''}${Q.length?`<button class="btn primary" data-act="offAgora">Enviar agora</button>`:''}</div>`)};
+ACT.offDescTodos=async()=>{if(!ui.offDescT){ui.offDescT=1;toast('Toque de novo para confirmar: os registros não aceitos não vão para o banco.','bad');ACT.offVer();setTimeout(()=>{ui.offDescT=0},8000);return}
+  ui.offDescT=0;const K=OFF.st.err.map(x=>x.k);for(const k of K)await OFF.descarta(k);toast(K.length+' registros descartados.');closeModal()};
+{const _n=ACT.offDeNovo;ACT.offDeNovo=el=>{const x=OFF.st.err.find(y=>y.k===+el.dataset.k);if(x&&offVelho(x)){toast('Registro antigo: não dá para reenviar. Descarte e, se faltar algo, refaça pela tela.','bad');return}return _n(el)}}
+setTimeout(async()=>{try{if(OFF.ready)await OFF.ready;const V=OFF.st.err.filter(x=>Date.now()-(+x.erroEm||+x.em||0)>OFF_EXPIRA);for(const x of V)await OFF.descarta(x.k);if(V.length)console.info('SigoNet: '+V.length+' registros não aceitos com mais de 3 dias descartados')}catch(e){}},6000);
+},0);
+
+/* ---------- 23/12: gravações recusadas (quarentena) ----------
+   O banco (ajustes 123 e 124) não grava por cima uma alteração que ficou presa no aparelho mais de 12 h quando o
+   registro já mudou depois: guarda o conteúdo inteiro em ag_gravacoes_recusadas. Coordenação e supervisão veem um aviso
+   no topo ("N gravações recusadas para conferir") e a lista com quem fez, quando e o que estava diferente do banco.
+   Nada é aplicado sozinho: quem confere refaz pela tela o que ainda fizer sentido e marca "Conferida" ou "Descartar". */
+const RECUS={L:[],em:0,carregando:false,err:''};
+const grcPode=()=>!!ME&&['coordenador','supervisor'].includes(ME.papel);
+const RECUS_TAB={ag_agendamentos:'Atividade',ag_lpus:'LPU',ag_chamados:'Chamado',ag_projetos:'Projeto',ag_re_prog:'Programada',ag_re_reg:'Registro RE',ag_complementos:'Complemento',ag_pops:'POP',ag_plantao:'Plantão',ag_contrato_fixo:'Contrato fixo',ag_budget:'Budget',ag_equipe:'Equipe técnica',ag_tx_mel:'Melhoria TX',ag_mel_hist:'Melhoria'};
+async function grcCarregar(){if(!grcPode()||RECUS.carregando)return;RECUS.carregando=true;try{const r=await sb.from('ag_gravacoes_recusadas').select('*').eq('status','pendente').order('recusada_em',{ascending:false}).limit(100);
+  if(r.error){RECUS.err=r.error.message;RECUS.L=[]}else{RECUS.err='';RECUS.L=r.data||[]}RECUS.em=Date.now()}catch(e){}finally{RECUS.carregando=false}try{grcBarra()}catch(e){}}
+const grcRef=x=>{const b=x.dados_banco||{},d=b.dados||{};return b.etiqueta||b.pom||d.etiqueta||d.pom||b.cliente||d.cliente||b.sigla||b.nome||String(x.registro_id||'').slice(0,8)};
+const grcQuem=x=>x.usuario_nome||(x.usuario&&typeof tecN==='function'&&tecN(x.usuario)!=='—'?tecN(x.usuario):'')||'usuário';
+const grcV=v=>{if(v==null||v==='')return '—';if(typeof v==='object'){const E=Array.isArray(v)?v.map(x=>grcV(x)):Object.entries(v).map(([k,x])=>k+': '+grcV(x));const t=E.join(' · ');return !t?'—':(t.length>90?t.slice(0,90)+'…':t)}const t=String(v);return /^\d{13}$/.test(t)?offQuando(+t):(t.length>80?t.slice(0,80)+'…':t)};
+function grcDif(x){const a=x.dados_enviados||{},b=x.dados_banco||{},o=[],ign=new Set(['atualizado_em','__rev','__base','__chg','__chgTs','__mesc']);
+  if(x.op==='DELETE')return [['(exclusão)','excluir o registro','registro existe']];
+  Object.keys(Object.assign({},a,b)).forEach(k=>{if(ign.has(k))return;const va=a[k],vb=b[k];
+    if(va&&vb&&typeof va==='object'&&typeof vb==='object'&&!Array.isArray(va)){Object.keys(Object.assign({},va,vb)).forEach(j=>{if(ign.has(j))return;const x1=JSON.stringify(va[j]),x2=JSON.stringify(vb[j]);if(x1!==x2)o.push([k+'.'+j,grcV(va[j]),grcV(vb[j])])});return}
+    if(JSON.stringify(va)!==JSON.stringify(vb))o.push([k,grcV(va),grcV(vb)])});return o}
+function grcBarra(){let b=document.getElementById('grcBar');const n=grcPode()?RECUS.L.length:0,m=document.querySelector('main');
+  if(!n||!m){if(b)b.remove();return}const h=`<div class="offbar bad" role="status"><span><b>${n} ${n===1?'gravação recusada':'gravações recusadas'} para conferir.</b> Alterações antigas que chegaram depois do registro mudar; nada foi gravado por cima.</span><button class="btn sm" data-act="grcVer">Ver</button></div>`;
+  if(!b){b=document.createElement('div');b.id='grcBar';m.prepend(b)}if(b.innerHTML!==h)b.innerHTML=h}
+{const _r=render;render=function(){const o=_r.apply(this,arguments);try{grcBarra()}catch(e){}return o}}
+Object.assign(ACT,{
+  grcVer:()=>{const L=RECUS.L;openModal(`<h3 style="margin-top:0">Gravações recusadas</h3><p class="muted" style="margin:0 0 10px">Alterações feitas num aparelho que só chegaram ao banco mais de 12 h depois, quando o registro já tinha mudado. O banco não gravou por cima e guardou aqui. Confira: se ainda fizer sentido, refaça pela tela; depois marque como conferida.</p>
+   <div class="offlst grclst">${L.length?L.map(x=>{const D=grcDif(x);return `<div class="offit bad grcit"><div style="min-width:0;flex:1"><b>${esc(RECUS_TAB[x.tabela]||x.tabela)} · ${esc(grcRef(x))}</b><small>${esc(grcQuem(x))} · feita no aparelho ${offQuando(x.feita_em)} · registro alterado ${offQuando(x.alterado_em)} · chegou ${offQuando(x.recusada_em)}</small>
+     ${D.length?`<div class="tablewrap"><table class="grctab"><thead><tr><th>Campo</th><th>No aparelho (recusado)</th><th>No banco</th></tr></thead><tbody>${D.slice(0,15).map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table></div>${D.length>15?`<small>+${D.length-15} campos</small>`:''}`:'<small>Sem diferença em relação ao banco.</small>'}</div>
+     <div class="offac"><button class="btn sm" data-act="grcOk" data-id="${x.id}" data-s="conferida">Conferida</button><button class="btn sm danger" data-act="grcOk" data-id="${x.id}" data-s="descartada">Descartar</button></div></div>`}).join(''):'<p class="muted">Nada para conferir.</p>'}</div>
+   <div class="actions"><button class="btn" data-act="close">Fechar</button></div>`)},
+  grcOk:async el=>{const id=+el.dataset.id,s=el.dataset.s;const r=await sb.from('ag_gravacoes_recusadas').update({status:s,resolvido_por:ME.nome||'',resolvido_em:new Date().toISOString()}).eq('id',id);
+    if(r.error){toast('Não foi possível marcar: '+r.error.message,'bad');return}RECUS.L=RECUS.L.filter(x=>x.id!==id);toast(s==='conferida'?'Marcada como conferida.':'Descartada.');grcBarra();if(RECUS.L.length)ACT.grcVer();else closeModal()}});
+document.head.insertAdjacentHTML('beforeend','<style>.grcit{align-items:flex-start}.grctab{font-size:12.5px;margin-top:6px;width:100%}.grctab td,.grctab th{padding:4px 6px;text-align:left;vertical-align:top;word-break:break-word}.grctab td:nth-child(2){color:var(--bad)}#grcBar .offbar{margin-bottom:10px}</style>');
+setTimeout(()=>grcCarregar(),5000);setInterval(()=>{if(document.visibilityState==='visible')grcCarregar()},5*60e3);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-RECUS.em>60e3)grcCarregar()});
+
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
    Tudo o que a ferramenta lê e grava no Supabase passa por aqui (createClient com global.fetch = OFF.fetch).
    - Leitura com internet: vai ao banco e guarda uma cópia no aparelho (IndexedDB "impl_offline": linhas por tabela e a
@@ -28437,7 +28496,7 @@ const OFF=(()=>{
   async function tiraFila(it){st.q=st.q.filter(x=>x.k!==it.k);try{await tx('q','readwrite',s=>s.delete(it.k))}catch(e){}avisa()}
   let GS=null;const lidoLogin=()=>{try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^sb-.*-auth-token$/.test(k)){const v=JSON.parse(localStorage.getItem(k));const s=v&&(v.currentSession||v);if(s&&s.access_token)return s}}}catch(e){}return null};
   async function token(){try{const r=GS?await GS():null;if(r&&r.data&&r.data.session)return r.data.session.access_token}catch(e){}const s=lidoLogin();return s&&s.access_token}
-  async function envia(it){const h=Object.assign({},it.h),t=await token();if(t)h.authorization='Bearer '+t;let body=null;
+  async function envia(it){const h=Object.assign({},it.h),t=await token();if(it.tipo==='rest'&&it.em&&it.m!=='GET'&&it.m!=='HEAD')h.prefer=(h.prefer?h.prefer+', ':'')+'sigo-em='+Math.round(+it.em);if(t)h.authorization='Bearer '+t;let body=null;
     if(it.fd){body=new FormData();it.fd.forEach(([k,v,nm])=>v instanceof Blob?body.append(k,v,nm||undefined):body.append(k,v));delete h['content-type']}else if(it.blob)body=it.blob;else if(it.txt!=null)body=it.txt;
     const r=await net(it.url,{method:it.m,headers:h,body},T_GRAVAR);const txt=await r.text().catch(()=>'');return{ok:r.ok,status:r.status,txt}}
   const repetido=(it,r)=>it.m==='POST'&&(r.status===409||/23505|duplicate key|already exists|Duplicate/i.test(r.txt||''));
@@ -28445,7 +28504,8 @@ const OFF=(()=>{
     st.flushing=(async()=>{let feitos=0;try{while(st.q.length){const it=st.q[0];let r;try{r=await envia(it)}catch(e){marcaOff();break}marcaOn();
         if(r.ok||repetido(it,r)){feitos++;if(r.ok&&it.tipo==='rest'&&!it.rpc&&r.txt){try{const j=JSON.parse(r.txt);ingere(it.tab,j,null,false)}catch(e){}}await tiraFila(it);continue}
         if(r.status===401||/jwt|JWT|token/i.test(r.txt||'')&&r.status===400){if(!it._re){it._re=1;try{await sb.auth.refreshSession()}catch(e){}continue}st.login=true;avisa();break}
-        it._re=0;const e=Object.assign({},it,{status:r.status,msg:String(r.txt||'').slice(0,400),erroEm:Date.now()});st.err.push(e);try{await tx('e','readwrite',s=>s.put(e))}catch(x){}await tiraFila(it)}}
+        if((r.status>=500||r.status===0||/schema cache|timed out|PGRST002|upstream/i.test(r.txt||''))&&r.status!==412&&Date.now()-(+it.em||0)<6*3600e3&&(it._t5=(it._t5||0)+1)<=30){marcaOn();break}
+        it._re=0;const e=Object.assign({},it,{status:r.status,msg:r.status===412?'SIGO_GRAVACAO_ANTIGA':String(r.txt||'').slice(0,400),erroEm:Date.now()});st.err.push(e);try{await tx('e','readwrite',s=>s.put(e))}catch(x){}await tiraFila(it);if(r.status===412){try{if(typeof carregarAuto==='function')setTimeout(()=>carregarAuto(),400)}catch(x){}}}}
       finally{st.flushing=null}
       if(feitos){st.feitos+=feitos;st.login=false;avisa();try{if(typeof carregarAuto==='function')setTimeout(()=>carregarAuto(),400)}catch(e){}}return feitos})();
     return st.flushing}
