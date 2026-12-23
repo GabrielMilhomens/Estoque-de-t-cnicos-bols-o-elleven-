@@ -28035,7 +28035,7 @@ function chVerPayload(r0,P){try{if(!r0||!P||!P.dados)return P;const rev=(r0.dado
    nada esperando para salvar, fila do modo sem internet vazia, nenhuma janela aberta e ninguém digitando.
    Se não for seguro, mostra um aviso e tenta de novo em 30 s. Não entra em laço: para cada versão tenta recarregar
    no máximo uma vez a cada 3 minutos. A cada publicação, APP_VER e versao.json recebem o mesmo número. */
-const APP_VER='2026-12-23.7';
+const APP_VER='2026-12-23.8';
 const AU={t:null,aviso:false};
 function auSeguro(){try{if(typeof SYNC_PEND!=='undefined'&&SYNC_PEND)return false;if(window.OFF&&OFF.pend&&OFF.pend()>0)return false;
   const m=document.getElementById('modal');if(m&&m.classList.contains('open'))return false;const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&String(ae.value||'').length)return false;return true}catch(e){return false}}
@@ -28364,6 +28364,23 @@ ACT.offDescTodos=async()=>{if(!ui.offDescT){ui.offDescT=1;toast('Toque de novo p
   ui.offDescT=0;const K=OFF.st.err.map(x=>x.k);for(const k of K)await OFF.descarta(k);toast(K.length+' registros descartados.');closeModal()};
 {const _n=ACT.offDeNovo;ACT.offDeNovo=el=>{const x=OFF.st.err.find(y=>y.k===+el.dataset.k);if(x&&offVelho(x)){toast('Registro antigo: não dá para reenviar. Descarte e, se faltar algo, refaça pela tela.','bad');return}return _n(el)}}
 setTimeout(async()=>{try{if(OFF.ready)await OFF.ready;const V=OFF.st.err.filter(x=>Date.now()-(+x.erroEm||+x.em||0)>OFF_EXPIRA);for(const x of V)await OFF.descarta(x.k);if(V.length)console.info('SigoNet: '+V.length+' registros não aceitos com mais de 3 dias descartados')}catch(e){}},6000);
+
+/* 23/12 (tarde): recusas de proteção não aparecem para ninguém no aparelho.
+   - 412 (gravação antiga): já fica na quarentena pelo próprio banco → só descarta.
+   - "Gravação recusada … (cópia antiga)" (trava do técnico): registra na quarentena (ag_registrar_recusa) e descarta.
+   Depois recarrega a tela, que passa a mostrar o que está no banco. Outros erros continuam aparecendo. */
+const offProt=x=>!!x&&(x.status===412||/SIGO_GRAVACAO_ANTIGA|Gravação recusada|cópia antiga/i.test(String(x.msg||'')));
+let offSil=0;
+async function offSilencia(){if(offSil||!OFF.st.err.some(offProt))return;offSil=1;let n=0;
+  try{for(const x of OFF.st.err.filter(offProt)){
+      if(!(x.status===412||/SIGO_GRAVACAO_ANTIGA/.test(String(x.msg||'')))){let id=null;try{const v=new URL(x.url).searchParams.get('id');if(v&&/^eq\./.test(v))id=v.slice(3)}catch(e){}
+        try{const r=await sb.rpc('ag_registrar_recusa',{p:{tabela:x.tab,registro_id:id,op:x.m==='POST'?'INSERT':x.m==='DELETE'?'DELETE':'UPDATE',feita_em:Math.round(+x.em||+x.erroEm||Date.now()),dados:x.json||null,motivo:x.msg||''}});if(r&&r.error&&!/function|schema cache|not find/i.test(r.error.message||''))continue}catch(e){continue}}
+      await OFF.descarta(x.k);n++}}
+  finally{offSil=0}
+  if(n){console.info('SigoNet: '+n+' gravações de cópia antiga recusadas e guardadas para a coordenação');try{if(typeof carregarAuto==='function')setTimeout(()=>carregarAuto(),400)}catch(e){}}}
+try{OFF.ouve(()=>setTimeout(offSilencia,50))}catch(e){}
+setTimeout(async()=>{try{if(OFF.ready)await OFF.ready}catch(e){}offSilencia()},3000);
+setInterval(()=>{if(OFF.on())offSilencia()},60000);
 },0);
 
 /* ---------- 23/12: gravações recusadas (quarentena) ----------
@@ -28420,13 +28437,13 @@ async function mexCarregar(){if(MEX.carregando||!ME||gTecPerfil())return;MEX.car
   if(!r.error){const m={};(r.data||[]).forEach(x=>m[x.chamado]=x);MEX.M=m;MEX.ok=true;MEX.em=Date.now()}}catch(e){}finally{MEX.carregando=false}try{render();if(typeof kdRender==='function'&&KD.f)kdRender()}catch(e){}}
 setTimeout(()=>mexCarregar(),3500);setInterval(()=>{if(document.visibilityState==='visible')mexCarregar()},5*60e3);
 const mexQuando=v=>v?new Date(v).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
-const mexChip=c=>mexDe(c)?`<span class="chip warn" title="${esc(MEX.M[c.id].motivo||'')}">MTTR expurgado</span>`:'';
+let mexChip=c=>mexDe(c)?`<span class="chip warn" title="${esc(MEX.M[c.id].motivo||'')}">MTTR expurgado</span>`:'';
 const mexCel=c=>mexDe(c)?`<small>real ${kdF(mexReal(c))}</small>`:'';
 const mexBtn=c=>{if(!c||!c.validadoEm)return '';const x=MEX.M[c.id];
   if(mexDe(c))return (mexPode()?`<button class="btn sm" data-act="mexDesf" data-id="${c.id}">Desfazer expurgo</button>`:'')+`<small class="muted mexinfo">MTTR expurgado por ${esc(x.por_nome||'—')} em ${mexQuando(x.em)}: conta ${kdF(mexAlvo(c))} (real ${kdF(mexReal(c))}). Motivo: ${esc(x.motivo||'')}</small>`;
   if(!mexPode())return '';if(mexReal(c)<=mexAlvo(c))return '';
   return `<button class="btn sm" data-act="mexAbrir" data-id="${c.id}">Expurgar MTTR</button>`};
-const mexCols=c=>{const x=mexDe(c)?MEX.M[c.id]:null;return{'MTTR real (min)':c.validadoEm?Math.round(mexReal(c)/60000):'','MTTR expurgado':x?'Sim (conta '+kdF(mexAlvo(c))+')':'','Motivo do expurgo':x?x.motivo||'':'','Expurgado por':x?x.por_nome||'':'','Expurgado em':x?mexQuando(x.em):''}};
+let mexCols=c=>{const x=mexDe(c)?MEX.M[c.id]:null;return{'MTTR real (min)':c.validadoEm?Math.round(mexReal(c)/60000):'','MTTR expurgado':x?'Sim (conta '+kdF(mexAlvo(c))+')':'','Motivo do expurgo':x?x.motivo||'':'','Expurgado por':x?x.por_nome||'':'','Expurgado em':x?mexQuando(x.em):''}};
 function mexPainel(L){const E=L.filter(mexDe);if(!E.length)return '<p class="muted" style="margin:8px 0">Nenhum chamado expurgado nesta lista.</p>';
   const ganho=E.reduce((s,c)=>s+(mexReal(c)-mexAlvo(c)),0);
   return `<div class="mexp"><p><b>${E.length} ${E.length===1?'chamado expurgado':'chamados expurgados'}</b> nesta lista: cada um conta o prazo menos 1 minuto no MTTR (somados, ${kdF(ganho)} a menos que o real). Motivos:</p>
@@ -28508,6 +28525,126 @@ function txkHtml(){const[L0,t,s]=txkLista(KD.f);let L=L0.slice();const ab=c=>!c.
 {const _g=txvGeral;txvGeral=function(){let h=_g.apply(this,arguments);return h.replace(/data-act="txvGo" data-g="corr"><span class="l">(Corretivas|MTTR médio)<\/span>/g,(m,l)=>`data-act="txkA" data-f="${l==='Corretivas'?'all':'mttr'}"><span class="l">${l}</span>`)}}
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.matches&&e.target.matches('tr.ifrow[data-act="txkA"]'))ACT.txkA(e.target)});
 try{TXV_V.corr=txvCorr;TXV_V.geral=txvGeral}catch(e){}
+
+/* 23/12: chamado registrado manualmente (ficou fora do SIGO). GTD, RE Corretiva e Transmissão (corretiva).
+   Coordenação e supervisão preenchem o chamado com todos os horários a partir do registro externo (ex.: grupo do
+   WhatsApp). O chamado entra já validado, com o MTTR pelos horários informados, e fica marcado como registro manual. */
+try{DN.manev=DN.manev||{}}catch(e){}
+const MAN_ORIG=['Grupo do WhatsApp','Ligação','E-mail','Outro'];
+const MAN_T=[['noc','NOC desceu o chamado',1,'abertura do chamado'],['ini','Início do MTTR',1,'igual ao de cima; mude só se foi agendado'],['desp','Despacho para o técnico',0,''],['desloc','Técnico saiu (deslocamento)',0,''],
+  ['cheg','Chegada no local',1,''],['inicio','Início do atendimento',0,''],['pedido','Pedido de validação ao NOC',0,''],['valid','Validação do NOC',1,'fim do MTTR']];
+const manPode=()=>!!ME&&['coordenador','supervisor'].includes(ME.papel);
+const manDe=c=>!!c&&!!c.manual;
+const manArea=()=>areaAt()||'gtd';
+function manF(){const a=manArea();if(!ui.manF||ui.manF.area!==a)ui.manF={area:a,t:{},origem:'Grupo do WhatsApp',prioridade:'Normal'};return ui.manF}
+const manTs=v=>v?new Date(v).getTime():null;
+function manFake(F){const T=F.t||{},g=k=>manTs(T[k]),ini=g('ini')||g('noc');
+  const c={id:'_man',area:F.area==='gtd'?undefined:F.area,txTipo:F.area==='tx'?'corr':undefined,categoria:F.categoria||'',prioridade:F.prioridade||'Normal',criadoEm:ini,nocEm:g('noc'),agendaEm:g('ini')&&g('noc')&&g('ini')>g('noc')?g('ini'):null,validadoEm:g('valid'),
+    ts:{despacho:g('desp'),desloc:g('desloc'),chegada:g('cheg'),inicio:g('inicio'),pedido:g('pedido')},desfecho:F.desfecho||''};
+  Object.keys(c.ts).forEach(k=>{if(!c.ts[k])delete c.ts[k]});return c}
+function manErros(F){const T=F.t||{},E=[];MAN_T.filter(x=>x[2]&&!T[x[0]]).forEach(x=>E.push(x[1]));
+  let ult=null;MAN_T.forEach(([k,n])=>{if(k==='ini')return;const v=manTs(T[k]);if(!v)return;if(ult&&v<ult[1])E.push(`${n} está antes de ${ult[0].toLowerCase()}`);ult=[n,v]});
+  const now=Date.now();MAN_T.forEach(([k,n])=>{const v=manTs(T[k]);if(v&&v>now)E.push(n+' está no futuro')});return E}
+function manPrev(F){const c=manFake(F),E=manErros(F);if(!c.criadoEm||!c.validadoEm||E.length)return `<div class="manprev vazio"><b>Prévia do MTTR</b><span class="muted">${E.length?'Confira: '+E.map(esc).join('; ')+'.':'Preencha os horários para ver o MTTR.'}</span></div>`;
+  const semM=F.area==='tx'&&F.categoria&&F.categoria!=='Indisponibilidade',Et=kdEt(c),T=gMttrMs(c),lim=g4Lim(c),d=lim-T,mx=Math.max(T,lim);
+  return `<div class="manprev"><div class="manpv"><div><span>MTTR</span><b>${semM?'fora do MTTR':kdF(T)}</b></div><div><span>Prazo</span><b>${semM?'—':kdF(lim)}</b></div><div><span>Situação</span><b class="${semM?'':d>=0?'kdok':'kdno'}">${semM?'só indisponibilidade entra':d>=0?'+'+kdF(d)+' de folga':kdF(-d)+' acima'}</b></div><div><span>Dia do chamado</span><b>${dBR(isoD(new Date(gIni(c))))}</b></div></div>
+   <div class="kdtl" style="height:12px">${Et.map((v,i)=>`<i style="width:${v/mx*100}%;background:${KD_ET[i][1]}" title="${KD_ET[i][0]}: ${kdF(v)}"></i>`).join('')}${semM?'':`<span class="kdlim" style="left:${lim/mx*100}%"></span>`}</div>
+   <div class="kdet">${Et.map((v,i)=>`<div><span style="color:${KD_ET[i][1]}">●</span> ${KD_ET[i][0]}<b>${kdF(v)}</b></div>`).join('')}</div></div>`}
+function viewMan(){const F=manF(),a=F.area,re=a==='re',tx=a==='tx',T=F.t||{};
+  const inp=(k,lb,ph)=>`<label class="f"><span>${lb}</span><input class="inp" data-in="manF" data-k="${k}" value="${esc(F[k]||'')}" placeholder="${esc(ph||'')}"></label>`;
+  const ta=(k,lb,ph,r)=>`<label class="f"><span>${lb}</span><textarea class="inp" rows="${r||2}" data-in="manF" data-k="${k}" placeholder="${esc(ph||'')}">${esc(F[k]||'')}</textarea></label>`;
+  const sel=(k,lb,L,ph)=>`<label class="f"><span>${lb}</span><select class="inp" data-ch="manSel" data-k="${k}">${ph!=null?`<option value="">${ph}</option>`:''}${L.map(v=>Array.isArray(v)?v:[v,v]).map(([v,n])=>`<option value="${esc(v)}" ${F[k]===v?'selected':''}>${esc(n)}</option>`).join('')}</select></label>`;
+  const nome=tx?'Transmissão':re?'Rede Externa · Corretiva':'Manutenção GTD',cats=tx?Object.keys(TX_RES):re?RE_CATS.filter(x=>x!=='Preventiva'):GTD_CATS;
+  const desf=tx?(TX_RES[F.categoria]||[]):['Resolvido','Improdutivo','Encaminhado'];
+  const pops=tx?(TXP.L||[]).filter(p=>p.ativo!==false).map(p=>[p.id,txPopN(p)]):[];
+  const ident=`<section class="gnsec"><h3 class="gnh"><span class="gnn">1</span>Chamado</h3>
+    <div class="grid2 even" style="gap:0 12px">${inp('pom','Protocolo O&M','Ex.: 8317055')}${tx?sel('pop','POP *',pops,'Escolha o POP…'):inp('cliente',re?'Cliente ou local afetado *':'Cliente *',re?'Ex.: CTO 12 · Jd. Primavera':'Nome do cliente')}</div>
+    ${tx?'':`<div class="grid2 even" style="gap:0 12px">${inp('etiqueta','Etiqueta','Ex.: GT1SYTMW')}${inp('cidade','Cidade *','Ex.: Valinhos')}</div>${inp('endereco','Endereço','Rua, número, bairro')}`}
+    <div class="grid2 even" style="gap:0 12px">${sel('categoria','Categoria *',cats,'Escolha…')}${tx&&F.categoria?sel('sub','Categoria 2',TX_SUB[F.categoria]||[],'Escolha…'):sel('prioridade','Prioridade',prioOps(re?{area:'re'}:null))}</div>
+    ${ta('motivo','Problema *','O que o NOC informou')}</section>`;
+  const hrs=`<section class="gnsec"><h3 class="gnh"><span class="gnn">2</span>Técnico e horários</h3>
+    <label class="f"><span>Técnico que atendeu *</span><select class="inp" data-ch="manSel" data-k="tec"><option value="">Escolha o técnico…</option>${gTecOpts(F.tec||'')}</select></label>
+    <p class="muted" style="margin:2px 0 10px">Copie os horários do registro (ex.: mensagens do grupo). Os marcados com * são obrigatórios; os outros, se tiver.</p>
+    <div class="manhr">${MAN_T.map(([k,n,o,dica])=>`<label class="f"><span>${n}${o?' *':''}${dica?` <small class="muted">· ${dica}</small>`:''}</span><input type="datetime-local" class="inp" data-ch="manT" data-k="${k}" value="${esc(T[k]||'')}"></label>`).join('')}</div>
+    ${manPrev(F)}</section>`;
+  const res=`<section class="gnsec"><h3 class="gnh"><span class="gnn">3</span>Resultado</h3>
+    <div class="grid2 even" style="gap:0 12px">${sel(tx?'txRes':'desfecho',tx?'Resultado *':'Desfecho *',desf,tx&&!F.categoria?'Escolha a categoria antes…':'Escolha…')}<div class="f"><span>Situação final</span><div class="manfix">Concluído · sem RFO e sem LPU</div></div></div>
+    ${ta('solucao','Causa e solução *','O que foi encontrado e o que foi feito',3)}</section>`;
+  const orig=`<section class="gnsec"><h3 class="gnh"><span class="gnn">4</span>Por que é manual</h3>
+    <div class="f"><span>Onde estava o registro *</span><div class="tvops" role="group">${MAN_ORIG.map(o=>`<button data-act="manOrig" data-v="${o}" aria-pressed="${F.origem===o}">${o}</button>`).join('')}</div></div>
+    ${ta('porque','Por que não entrou no SIGO *','Ex.: técnico atendeu direto pelo grupo e ninguém abriu o chamado',2)}
+    <div class="f"><span>Prints da conversa (opcional) <small class="muted">· comprovante dos horários</small></span>${dnCampos('manev','novo','Cole aqui os prints do grupo (Ctrl+V) ou um trecho da conversa.')}</div>
+    <div class="manaviso">${TVI.alert}<span>O chamado entra já validado, com o MTTR pelos horários acima, e fica marcado como <b>registro manual</b> em todas as telas e planilhas, com quem registrou, quando, a origem e o motivo. Entra concluído, sem RFO e sem LPU. Nenhum aviso é enviado ao técnico, ao NOC ou à gestão.</span></div></section>`;
+  return `<div class="toolbar"><div><h2>Registrar chamado manual · ${nome}</h2><p class="muted">Para chamados que foram atendidos mas não foram abertos no SIGO. Só coordenação e supervisão.</p></div><div class="tools"><button class="btn" data-act="manSai">Voltar para Criar chamado</button></div></div>
+   <section class="panel gnovo manf">${ident}${hrs}${res}${orig}
+   <div class="tools" style="justify-content:flex-end;margin-top:6px"><button class="btn" data-act="manSai">Cancelar</button><button class="btn primary" data-act="manOk">Registrar chamado manual</button></div></section>`}
+Object.assign(IN,{manF:el=>{const F=manF();F[el.dataset.k]=el.value}});
+Object.assign(CH,{manSel:el=>{const F=manF(),k=el.dataset.k;F[k]=el.value;if(k==='categoria'){F.sub='';F.txRes=''}render()},
+  manT:el=>{const F=manF(),k=el.dataset.k;F.t[k]=el.value;if(k==='noc'&&(!F.t.ini||F.t.ini===F._iniAuto)){F.t.ini=el.value;F._iniAuto=el.value}const y=window.scrollY;render();window.scrollTo(0,y)}});
+Object.assign(ACT,{manIr:()=>{if(!manPode()){semPerm();return}ui.manOn=true;manF();render();window.scrollTo(0,0)},manSai:()=>{ui.manOn=false;render();window.scrollTo(0,0)},
+  manOrig:el=>{manF().origem=el.dataset.v;render()}});
+/* entrada: tela Criar chamado */
+{const _v=viewGNovo;viewGNovo=function(){if(ui.manOn&&manPode()&&['gtd','re','tx'].includes(manArea())&&!(manArea()==='re'&&typeof reLado==='function'&&reLado()==='prev'))return viewMan();const h=_v.apply(this,arguments);
+  if(!manPode()||G.erro)return h;const b=`<div class="manent">${TVI.alert}<span><b>Chamado atendido que ficou fora do SIGO?</b> Registre com os horários do grupo ou da ligação. Entra marcado como registro manual.</span><button class="btn sm" data-act="manIr">Registrar chamado manual</button></div>`;
+  return h.replace(/(<\/div>\s*<\/div>)/,'$1'+b)}}
+/* marca nas telas */
+const manChip=c=>manDe(c)?'<span class="chip man">registro manual</span>':'';
+{const _c=gCard;gCard=function(c){const h=_c.apply(this,arguments);return manDe(c)?h.replace(/(<b>[^<]*<\/b>)/,'$1 '+manChip(c)):h}}
+{const _d=gDetalhe;gDetalhe=function(c){const h=_d.apply(this,arguments);if(!manDe(c))return h;const m=c.manual;
+  return `<div class="manban">${TVI.alert}<div><b>Chamado registrado manualmente</b> por ${esc(m.por||'—')} em ${new Date(m.em).toLocaleString('pt-BR').slice(0,17)}. Origem: <b>${esc(m.origem||'—')}</b>. ${esc(m.porque||'')}${m.trecho?`<br><span class="mantr">“${esc(m.trecho)}”</span>`:''}<br><small class="muted">Os horários foram copiados do registro externo; não vieram do aplicativo do técnico.</small>${(m.anexos||[]).length&&typeof dnThumbs==='function'?dnThumbs(m.anexos):''}</div></div>`+h}}
+{const _m=mexChip;mexChip=function(c){return manChip(c)+_m.apply(this,arguments)}}
+{const _m=mexCols;mexCols=function(c){const m=c&&c.manual;return Object.assign({'Registro manual':m?'Sim':'','Registrado por':m?m.por||'':'','Registrado em':m?new Date(m.em).toLocaleString('pt-BR'):'','Origem do registro':m?m.origem||'':'','Por que foi manual':m?m.porque||'':''},_m.apply(this,arguments))}}
+(()=>{const st=document.createElement('style');st.textContent=`
+.manent{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px dashed var(--line,#cfd6cc);border-radius:12px;padding:10px 14px;margin:0 0 14px;background:var(--panel,#fff)}
+.manent svg,.manaviso svg,.manban svg{width:18px;height:18px;flex:none;color:var(--warn,#b7791f)}.manent span{flex:1;min-width:220px}
+.mantr{font-style:italic;white-space:pre-wrap}
+.manfix{border:1px solid var(--line,#dfe5dc);border-radius:10px;padding:10px 12px;background:var(--soft,#f6f8f4);font-weight:600}
+.manhr{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 12px}
+.manprev{border:1px solid var(--line,#dfe5dc);border-radius:12px;padding:12px 14px;margin:6px 0 4px;display:grid;gap:10px;background:var(--soft,#f6f8f4)}
+.manprev.vazio{display:flex;gap:10px;flex-wrap:wrap;align-items:baseline}
+.manpv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.manpv span{display:block;font-size:12px;color:var(--mut,#6b7468);text-transform:uppercase;letter-spacing:.04em}.manpv b{font-size:20px}
+.manaviso{display:flex;gap:10px;align-items:flex-start;background:#fff7e6;border:1px solid #f0d9a8;border-radius:10px;padding:10px 12px;margin-top:8px;color:#5b4a1f}
+.manban{display:flex;gap:10px;align-items:flex-start;background:#fff7e6;border:1px solid #f0d9a8;border-radius:12px;padding:10px 14px;margin:0 0 12px;color:#5b4a1f}
+.chip.man{background:#efe7fb;color:#5b3d8f;border-color:#d9c9f2}
+:root[data-theme="dark"] .manaviso,:root[data-theme="dark"] .manban{background:#3a3220;border-color:#5c4b25;color:#f1e3c0}`;document.head.appendChild(st)})();
+
+/* gravar */
+ACT.manOk=async el=>{if(!manPode()){semPerm();return}const F=manF(),a=F.area,tx=a==='tx',re=a==='re',T=F.t||{},g=k=>manTs(T[k]),p=tx?txPop(F.pop):null;
+  const falta=[tx&&!p&&'POP',!tx&&!String(F.cliente||'').trim()&&'cliente',!tx&&!String(F.cidade||'').trim()&&'cidade',!F.categoria&&'categoria',!String(F.motivo||'').trim()&&'problema',!F.tec&&'técnico',
+    !(tx?F.txRes:F.desfecho)&&(tx?'resultado':'desfecho'),!String(F.solucao||'').trim()&&'causa e solução',!F.origem&&'onde estava o registro',String(F.porque||'').trim().length<5&&'por que não entrou no SIGO'].filter(Boolean);
+  if(falta.length){toast('Preencha: '+falta.join(', ')+'.','bad');return}
+  const E=manErros(F);if(E.length){toast('Confira os horários: '+E.join('; ')+'.','bad');return}
+  const ev=dnTxt('manev','novo'),L=(DN.manev||{}).novo||[];
+  const noc=g('noc'),ini=g('ini')||noc,val=g('valid'),desf=tx?F.txRes:F.desfecho,sol=String(F.solucao).trim(),quem=meNome(),agora=Date.now(),hm2=v=>new Date(v).toLocaleString('pt-BR').slice(0,17);
+  const c={pom:String(F.pom||'').trim(),categoria:F.categoria,prioridade:tx?'Normal':(F.prioridade||'Normal'),motivo:String(F.motivo).trim(),status:'concl',tec:F.tec,agendaEm:ini>noc?ini:null,quando:ini>noc?'agendado':'hoje',nocEm:noc,
+    ts:{},naoVal:[],desfecho:desf,criadoPorNome:quem,criadoPapel:'O&M',manual:{origem:F.origem,porque:String(F.porque).trim(),por:quem,trecho:ev||''}};
+  [['despacho','desp'],['desloc','desloc'],['chegada','cheg'],['inicio','inicio'],['pedido','pedido']].forEach(([k,f])=>{const v=g(f);if(v)c.ts[k]=v});
+  if(tx){Object.assign(c,{area:'tx',txTipo:'corr',pop:p.id,cliente:txPopN(p),etiqueta:'',popSigla:p.sigla||'',cidade:p.cidade||'',endereco:[p.endereco,p.cidade&&p.uf?p.cidade+' - '+p.uf:p.cidade].filter(Boolean).join(', '),lat:p.lat,lng:p.lng,txSub:F.sub||'',txRes:desf,rfo:{v:'tx',desfecho:desf,acaoD:sol,manual:true}})}
+  else{Object.assign(c,{cliente:String(F.cliente).trim(),etiqueta:String(F.etiqueta||'').trim(),cidade:String(F.cidade).trim(),endereco:String(F.endereco||'').trim(),rfo:{desfecho:desf,solucao:sol,manual:true}});if(re)c.area='re'}
+  const H=[['Chamado registrado manualmente ('+F.origem+'): '+c.manual.porque,agora],['NOC desceu o chamado',noc],ini>noc?['Início do MTTR (agendado)',ini]:null,c.ts.despacho?['Despachado para '+gTecN(F.tec),c.ts.despacho]:null,c.ts.desloc?['Deslocamento iniciado',c.ts.desloc]:null,
+    c.ts.chegada?['Chegada no local',c.ts.chegada]:null,c.ts.inicio?['Atendimento iniciado',c.ts.inicio]:null,c.ts.pedido?['Validação pedida ao NOC',c.ts.pedido]:null,['Validado pelo NOC',val],['Concluído no registro manual · '+desf,agora]].filter(Boolean);
+  c.hist=H.map(([acao,em])=>({acao,por:quem,em,manual:true}));try{c.rfoTxt=tx?'':gRfoTexto(Object.assign({},c,{validadoEm:val,criadoEm:ini}))}catch(e){}
+  el.disabled=true;let r;try{r=await sb.rpc('ag_chamado_manual',{p_row:gParaRow(c),p_inicio:new Date(ini).toISOString(),p_validado:new Date(val).toISOString()})}catch(e){r={error:e}}el.disabled=false;
+  if(r.error){toast('Não foi possível registrar: '+(r.error.message||r.error),'bad');return}
+  const row=Array.isArray(r.data)?r.data[0]:r.data,nv=row?gDeRow(row):null;if(nv)gTroca(nv);
+  if(nv&&L.length){try{toast('Enviando os prints…');const ax=await dnSobe(nv.id,'manual',L);await gAcao(nv.id,x=>{x.manual=Object.assign({},x.manual,{anexos:ax})})}catch(e){toast('Chamado registrado, mas os prints não foram enviados: '+(e.message||e),'bad')}}
+  try{DN.manev.novo=[];if(ui.dnT)delete ui.dnT.manevnovo}catch(e){}
+  ui.manF=null;ui.manOn=false;ui.tab='gCham';ui.gSel=nv?nv.id:null;render();window.scrollTo(0,0);toast('Chamado manual registrado e concluído. Ele já conta no MTTR do dia '+dBR(isoD(new Date(ini)))+'.')};
+
+/* 23/12: chamado corretivo criado como agendado por engano. A gestão pode retirar o agendamento e fazer o MTTR
+   contar do horário em que o NOC desceu o chamado (GTD, RE Corretiva e Transmissão corretiva). */
+const nocAgOk=c=>!!c&&nocAgendado(c)&&c.status!=='cancelado'&&nocPodeEd()&&(c.area!=='tx'||typeof txT!=='function'||txT(c)==='corr');
+{const _b=nocBloco;nocBloco=function(c){if(!nocAgOk(c))return _b.apply(this,arguments);
+  return `<section class="panel gdh gdhA nocdet"><div class="car">${icA('hr')}<span><small>Início do MTTR</small><b>Agendado para ${nocFmt(c.agendaEm)}</b><span>O MTTR conta do agendamento${c.ts&&c.ts.desloc&&c.ts.desloc<c.agendaEm?' (ou da saída do técnico, se foi antes)':''}.${c.nocEm?' O NOC desceu '+nocFmt(c.nocEm)+'.':''}</span></span></div><div class="gdhac"><button class="btn sm" data-act="nocAgTira" data-id="${c.id}">Não era agendamento? Usar o horário do NOC</button></div></section>`}}
+Object.assign(ACT,{
+  nocAgTira:el=>{const c=G.ch.find(x=>x.id===el.dataset.id);if(!c)return;const t=c.nocEm&&c.nocEm<=c.criadoEm+60e3?c.nocEm:c.criadoEm,d=new Date(t);
+    openModal(`<h3>Retirar o agendamento e contar do NOC</h3><p class="muted" style="margin:6px 0 12px">${esc(c.pom?'O&M '+c.pom:c.pnoc?'NOC '+c.pnoc:'')} · ${esc(c.cliente||'')}. Hoje o chamado está agendado para ${nocFmt(c.agendaEm)} e o MTTR conta desse horário. Ao salvar, o agendamento sai e o MTTR passa a contar do horário em que o NOC desceu o chamado.</p>
+     <div class="grid2 even" style="gap:0 12px"><label class="f"><span>Dia em que o NOC desceu *</span><input class="inp" type="date" id="nocAD" value="${isoD(d)}" max="${isoD(new Date(c.criadoEm))}"></label><label class="f"><span>Horário *</span><input class="inp" type="time" id="nocAH" value="${hm(t)}"></label></div>
+     <p class="muted" style="margin:4px 0 0">Fica registrado no histórico do chamado, com o seu nome.</p>
+     <div class="actions"><button class="btn" data-act="close">Cancelar</button><button class="btn primary" data-act="nocAgOk" data-id="${c.id}">Retirar agendamento e salvar</button></div>`)},
+  nocAgOk:async el=>{const id=el.dataset.id,c=G.ch.find(x=>x.id===id),t=nocTs(($('nocAD')||{}).value,($('nocAH')||{}).value);if(!c)return;
+    if(!nocOk(t)){toast(nocErro(t)+'.','bad');return}if(t>c.criadoEm+60e3){toast('O horário do NOC não pode ser depois da criação do chamado na ferramenta ('+nocFmt(c.criadoEm)+').','bad');return}
+    el.disabled=true;const nv=await gAcao(id,x=>{const ag=x.agendaEm;x.agendaEm=null;x.quando='hoje';x.nocEm=t;gHist(x,`Agendamento de ${nocFmt(ag)} retirado: o MTTR passa a contar do horário em que o NOC desceu (${nocFmt(t)})`)},'Agendamento retirado. O MTTR conta do horário do NOC.');el.disabled=false;if(nv)closeModal()}});
 
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
    Tudo o que a ferramenta lê e grava no Supabase passa por aqui (createClient com global.fetch = OFF.fetch).
@@ -28622,7 +28759,8 @@ const OFF=(()=>{
   async function token(){try{const r=GS?await GS():null;if(r&&r.data&&r.data.session)return r.data.session.access_token}catch(e){}const s=lidoLogin();return s&&s.access_token}
   async function envia(it){const h=Object.assign({},it.h),t=await token();if(it.tipo==='rest'&&it.em&&it.m!=='GET'&&it.m!=='HEAD')h.prefer=(h.prefer?h.prefer+', ':'')+'sigo-em='+Math.round(+it.em);if(t)h.authorization='Bearer '+t;let body=null;
     if(it.fd){body=new FormData();it.fd.forEach(([k,v,nm])=>v instanceof Blob?body.append(k,v,nm||undefined):body.append(k,v));delete h['content-type']}else if(it.blob)body=it.blob;else if(it.txt!=null)body=it.txt;
-    const r=await net(it.url,{method:it.m,headers:h,body},T_GRAVAR);const txt=await r.text().catch(()=>'');return{ok:r.ok,status:r.status,txt}}
+    let tam=0;try{if(it.blob)tam=it.blob.size||0;if(it.fd)it.fd.forEach(([k,v])=>{if(v&&v.size)tam+=v.size})}catch(e){}
+    const r=await net(it.url,{method:it.m,headers:h,body},Math.min(300000,T_GRAVAR+Math.round(tam/20)));const txt=await r.text().catch(()=>'');return{ok:r.ok,status:r.status,txt}}
   const repetido=(it,r)=>it.m==='POST'&&(r.status===409||/23505|duplicate key|already exists|Duplicate/i.test(r.txt||''));
   async function flush(){if(st.flushing)return st.flushing;if(!st.q.length)return 0;
     st.flushing=(async()=>{let feitos=0;try{while(st.q.length){const it=st.q[0];let r;try{r=await envia(it)}catch(e){marcaOff();break}marcaOn();
@@ -28637,8 +28775,9 @@ const OFF=(()=>{
   const chaveUrl=(m,url,init,corpo)=>{const h=hdrs(init);return m+' '+url+' '+(h.get('accept')||'')+' '+(h.get('prefer')||'')+(corpo?' '+corpo:'')};
   async function ler(url,init,path,m){const T0=path.split('?')[0],sp=new URL(url).searchParams,k=chaveUrl(m,url,init);
     if(st.on&&navigator.onLine!==false){if(st.q.length)await flush().catch(()=>{});
-      if(st.on&&!st.q.length){try{const r=await net(url,init,T_LER);marcaOn();if(r.ok){try{const txt=m==='HEAD'?'':await r.clone().text();const h={};['content-range','content-type'].forEach(x=>{const v=r.headers.get(x);if(v)h[x]=v});guardaUrl(k,{s:r.status,h,b:txt,at:Date.now()});
-            if(txt){const j=JSON.parse(txt);let comp=false;try{filtros(sp);comp=!sp.has('limit')&&!sp.has('offset')&&!/vnd\.pgrst\.object/.test(hdrs(init).get('accept')||'')}catch(e){}ingere(T0,j,sp,comp,/(^|,)\*($|,)/.test(sp.get('select')||'*'))}}catch(e){}}return r}
+      if(st.on){const pend=st.q.length>0;try{const r=await net(url,init,T_LER);marcaOn();if(r.ok){try{const txt=m==='HEAD'?'':await r.clone().text();const h={};['content-range','content-type'].forEach(x=>{const v=r.headers.get(x);if(v)h[x]=v});guardaUrl(k,{s:r.status,h,b:txt,at:Date.now()});
+            if(txt){const j=JSON.parse(txt);let comp=false;try{filtros(sp);const lim=sp.has('limit')?+sp.get('limit'):null,off=+sp.get('offset')||0;comp=(lim==null?!sp.has('offset'):(off===0&&Array.isArray(j)&&j.length<lim))&&!/vnd\.pgrst\.object/.test(hdrs(init).get('accept')||'')}catch(e){}ingere(T0,j,sp,comp,/(^|,)\*($|,)/.test(sp.get('select')||'*'));
+            if(pend&&st.q.length){st.q.forEach(it=>{if(it.tab===T0)try{aplica(it)}catch(e){}});return lerLocal(url,init,T0,sp,m,k)}}}catch(e){}}return r}
         catch(e){if(init&&init.signal&&init.signal.aborted)throw e;marcaOff()}}}
     return lerLocal(url,init,T0,sp,m,k)}
   function lerLocal(url,init,T0,sp,m,k){const h=hdrs(init),acc=h.get('accept')||'',T=st.tabs.get(T0);let R=null;
