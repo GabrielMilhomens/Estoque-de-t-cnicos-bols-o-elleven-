@@ -28035,7 +28035,7 @@ function chVerPayload(r0,P){try{if(!r0||!P||!P.dados)return P;const rev=(r0.dado
    nada esperando para salvar, fila do modo sem internet vazia, nenhuma janela aberta e ninguém digitando.
    Se não for seguro, mostra um aviso e tenta de novo em 30 s. Não entra em laço: para cada versão tenta recarregar
    no máximo uma vez a cada 3 minutos. A cada publicação, APP_VER e versao.json recebem o mesmo número. */
-const APP_VER='2026-12-23.6';
+const APP_VER='2026-12-23.7';
 const AU={t:null,aviso:false};
 function auSeguro(){try{if(typeof SYNC_PEND!=='undefined'&&SYNC_PEND)return false;if(window.OFF&&OFF.pend&&OFF.pend()>0)return false;
   const m=document.getElementById('modal');if(m&&m.classList.contains('open'))return false;const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&String(ae.value||'').length)return false;return true}catch(e){return false}}
@@ -28456,6 +28456,58 @@ Object.assign(ACT,{
   const bar=`<div class="kdfil" style="margin:0 0 10px"><button data-act="txvMex" aria-pressed="${!f}">Todas (${(L0||[]).length})</button><button data-act="txvMex" aria-pressed="${f}" ${n?'':'disabled'}>Expurgadas (${n})</button></div>${f?mexPainel(L0):''}`;
   return h.replace(/(<section class="panel gfp"><div class="secth">[\s\S]*?<\/div>)/,'$1'+bar)}}
 document.head.insertAdjacentHTML('beforeend','<style>body:has(#kdDr) .modal.open{z-index:240}.mexp{background:var(--warn-soft,#fff6e0);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0 12px}.mexp p{margin:0 0 8px}.mext td,.mext th{font-size:13px}.mexinfo{display:block;margin-top:6px;flex-basis:100%}.kdt td small{display:block}</style>');
+
+/* 23/12: Corretiva da Transmissão igual ao GTD. Os números da aba Corretiva (e Corretivas / MTTR da Visão geral)
+   abrem a mesma lista lateral do GTD: MTTR por etapa, prazo, folga ou estouro, filtros (no prazo, fora do prazo,
+   expurgados), ordenação, abrir o chamado, expurgar MTTR, corrigir horário, histórico e planilha. */
+const TXK_LAB={all:['Corretivas no período','Corretivas do período, pelo dia agendado ou de abertura.'],mttr:['MTTR médio: corretivas validadas','Só indisponibilidade, do início à validação do NOC.'],
+  ok:['Dentro de 4h: corretivas que ganharam','Validadas no período dentro do prazo. A folga é quanto sobrou do prazo.'],no:['Acima de 4h: corretivas que perderam','Validadas no período fora do prazo.'],
+  ab:['Corretivas em aberto agora','Ainda sem validação do NOC: o MTTR está contando.'],troca:['Com troca de material','Corretivas do período com troca de material no RFO.']};
+const txkM=c=>!(typeof txSemMttr==='function'&&txSemMttr(c));
+function txkLista(f){const P=KD.P,V=P.filter(c=>c.validadoEm&&txkM(c));
+  if(f==='ok')return[V.filter(c=>kdD(c)>=0),...TXK_LAB.ok];if(f==='no')return[V.filter(c=>kdD(c)<0),...TXK_LAB.no];if(f==='mttr')return[V,...TXK_LAB.mttr];
+  if(f==='ab')return[tkAll().filter(x=>txT(x)==='corr'&&tkAb(x)),...TXK_LAB.ab];
+  if(f==='troca')return[P.filter(c=>txRfoTroca(tkR(c))),...TXK_LAB.troca];
+  if(f.startsWith('pop:')){const k=f.slice(4);return[P.filter(c=>(tkPop(c)||'—')===k),'POP · '+k,'Corretivas do período.']}
+  if(f.startsWith('cau:')){const k=f.slice(4);return[P.filter(c=>(tkCausa(c)||'Sem causa registrada')===k),'Causa raiz · '+k,'Corretivas do período.']}
+  return[P,...TXK_LAB.all]}
+function txkHtml(){const[L0,t,s]=txkLista(KD.f);let L=L0.slice();const ab=c=>!c.validadoEm,fm=c=>!txkM(c),hr=G.hora||{};
+  if(KD.sub==='ok')L=L.filter(c=>!ab(c)&&!fm(c)&&kdD(c)>=0);if(KD.sub==='no')L=L.filter(c=>!ab(c)&&!fm(c)&&kdD(c)<0);if(KD.sub==='exp')L=L.filter(mexDe);
+  const sk=c=>fm(c)?-1e15:0;L.sort(KD.ord==='desp'?(a,b)=>kdEt(b)[0]-kdEt(a)[0]:KD.ord==='mttr'?(a,b)=>(kdT(b)+sk(b))-(kdT(a)+sk(a)):(a,b)=>(kdD(a)-sk(a))-(kdD(b)-sk(b)));
+  const V=L.filter(c=>!ab(c)&&!fm(c)),med=V.length?V.reduce((q,c)=>q+kdT(c),0)/V.length:null,em=V.length?KD_ET.map((e,i)=>[e[0],V.reduce((q,c)=>q+kdEt(c)[i],0)/V.length]).sort((a,b)=>b[1]-a[1])[0]:null;
+  const mx=Math.max(1,...L.map(c=>Math.max(kdT(c),g4Lim(c))));
+  return `<div class="kdh"><div><h2>${esc(t)}</h2><p class="muted">${esc(s)} ${dBR(ui.gpIni)} a ${dBR(ui.gpFim)}.</p></div><div class="kdac"><button class="btn sm" data-act="kdXlsx">Baixar planilha</button><button class="btn sm" data-act="kdX">Fechar ✕</button></div></div>
+   <div class="kdb"><div class="kdsum"><div><b>${L.length}</b><span>corretivas</span></div><div><b>${med==null?'—':kdF(med)}</b><span>MTTR médio da lista</span></div><div><b>${V.filter(c=>kdD(c)>=0).length} / ${V.filter(c=>kdD(c)<0).length}</b><span>no prazo / fora do prazo</span></div><div><b>${em?esc(em[0]):'—'}</b><span>etapa que mais pesa${em?' ('+kdF(em[1])+' em média)':''}</span></div></div>
+   <div class="kdfil">${[['todos','Todos'],['ok','Só no prazo'],['no','Só fora do prazo'],['exp','Expurgados ('+L0.filter(mexDe).length+')']].map(([k,n])=>`<button data-act="kdSub" data-v="${k}" aria-pressed="${KD.sub===k}">${n}</button>`).join('')}<span style="flex:1"></span>${[['est','Ordenar por estouro'],['mttr','por MTTR'],['desp','por despacho']].map(([k,n])=>`<button data-act="kdOrd" data-v="${k}" aria-pressed="${KD.ord===k}">${n}</button>`).join('')+''}</div>${KD.sub==='exp'?mexPainel(L0):''}
+   <div class="kdleg">${KD_ET.map(e=>`<span><i style="background:${e[1]}"></i>${e[0]}</span>`).join('')}<span><i style="background:var(--ink);width:2px"></i>prazo de 4h</span><span>· só indisponibilidade entra no MTTR</span></div>
+   <div class="tablewrap"><table class="kdt"><thead><tr><th>Chamado</th><th>Problema</th><th>Técnico</th><th style="min-width:200px">MTTR por etapa</th><th class="r">MTTR</th><th class="r">Prazo</th><th class="r">Folga / estouro</th></tr></thead><tbody>
+   ${L.map(c=>{const E=kdEt(c),T=kdT(c),d=kdD(c),o=KD.open===c.id,hc=hr[c.id],f=fm(c);return `<tr class="kdr" data-act="kdOpen" data-id="${c.id}"><td><b>${esc(tkCod(c)||'—')}</b><small>${esc(tkPop(c))} · ${dBR(txvDia(c)).slice(0,5)}</small>${hc?'<span class="chip info">horário corrigido</span>':''}${mexChip(c)}</td><td>${esc(txCatTxt(c)||'—')}</td><td>${esc(tkTec(c))}</td>
+    <td><div class="kdtl">${E.map((v,i)=>`<i style="width:${v/mx*100}%;background:${KD_ET[i][1]}" title="${KD_ET[i][0]}: ${kdF(v)}"></i>`).join('')}${f?'':`<span class="kdlim" style="left:${g4Lim(c)/mx*100}%"></span>`}</div></td>
+    <td class="r"><b class="${f?'mu':''}">${kdF(T)}</b>${mexCel(c)}${f?'<small>fora do MTTR</small>':ab(c)?'<small>contando</small>':''}</td><td class="r">${f?'<span class="mu">—</span>':kdF(g4Lim(c))}</td><td class="r">${ab(c)?'<span class="chip">em aberto</span>':f?'<span class="mu">—</span>':`<b class="${d>=0?'kdok':'kdno'}">${d>=0?'+'+kdF(d)+' de folga':kdF(-d)+' acima'}</b>`}</td></tr>
+    ${o?`<tr class="kddet"><td colspan="7"><div class="kdet">${E.map((v,i)=>`<div><span style="color:${KD_ET[i][1]}">●</span> ${KD_ET[i][0]}<b>${kdF(v)}</b></div>`).join('')}</div><div class="kdac" style="margin-top:8px"><button class="btn sm primary" data-id="${c.id}" data-act="kdAbrir">Abrir o chamado</button>${mexBtn(c)}${c.validadoEm&&typeof ghPode==='function'&&ghPode()?`<button class="btn sm" data-act="txkGh" data-id="${c.id}">${hc?'Ver ou desfazer a correção':'Corrigir horário'}</button>`:''}${typeof rcHistAbre==='function'&&rcEhGestao()?`<button class="btn sm" data-act="txkHist" data-id="${c.id}">Histórico do chamado</button>`:''}
+     ${hc?`<small class="muted">Horário corrigido por ${esc(hc.por_nome||'—')}: terminou ${new Date(hc.fim).toLocaleString('pt-BR').slice(0,17)} (${esc(hc.motivo||'')}). O registro original continua no chamado.</small>`:''}</div></td></tr>`:''}`}).join('')||'<tr><td colspan="7" class="muted">Nenhuma corretiva.</td></tr>'}</tbody></table></div></div>`}
+{const _h=kdHtml;kdHtml=function(){return KD.tx?txkHtml():_h.apply(this,arguments)}}
+{const _a=ACT.kdA,_x=ACT.kdXlsx;
+ Object.assign(ACT,{kdA:el=>{KD.tx=false;return _a(el)},
+  txkA:el=>{try{KD.P=txvDados().cor}catch(e){KD.P=[]}KD.tx=true;KD.f=el.dataset.f;KD.sub='todos';KD.open=null;KD.ord=KD.f==='desp'?'desp':KD.f==='mttr'||KD.f==='all'?'mttr':'est';kdRender()},
+  txkGh:el=>{const id=el.dataset.id;KD.f=null;kdRender();ACT.ghAbrir({dataset:{id}})},
+  txkHist:el=>{const id=el.dataset.id;KD.f=null;kdRender();ACT.rcHist({dataset:{id}})},
+  kdXlsx:()=>{if(!KD.tx)return _x();const[L]=txkLista(KD.f),dt=v=>v?new Date(v).toLocaleString('pt-BR'):'',m=v=>Math.round(v/60000);
+   xlsxBaixar(`corretivas_transmissao_${KD.f.replace(/\W+/g,'_')}_${ui.gpIni}_a_${ui.gpFim}`,[['Corretivas',L.map(c=>{const E=kdEt(c),d=kdD(c),f=!txkM(c);return{'Chamado':tkCod(c)||'',POP:tkPop(c)||'',Problema:txCatTxt(c)||'',Técnico:tkTec(c)||'','Causa raiz':tkCausa(c)||'','Início do MTTR':dt(gIni(c)),'Validação do NOC':dt(c.validadoEm),
+    'Até o despacho (min)':m(E[0]),'Deslocamento (min)':m(E[1]),'Espera no local (min)':m(E[2]),'Atendimento (min)':m(E[3]),'Aguardando o NOC (min)':m(E[4]),'MTTR (min)':f?'':m(kdT(c)),'Prazo (min)':f?'':m(g4Lim(c)),'Folga (+) / estouro (-) (min)':c.validadoEm&&!f?m(d):'',
+    'Situação':!c.validadoEm?'Em aberto':f?'Fora do MTTR':(d>=0?'No prazo':'Fora do prazo'),'Horário corrigido':(G.hora||{})[c.id]?'Sim':'',...mexCols(c)}})]])}})}
+/* aba Corretiva: cartões e linhas das tabelas viram cliques */
+{const _c=txvCorr;txvCorr=function(){let h=_c.apply(this,arguments);try{
+  const F={'Corretivas':'all','MTTR médio':'mttr','Dentro de 4h':'ok','Em aberto agora':'ab','Com troca de material':'troca'};
+  h=h.replace(/<div class="gfc"><span class="l">([^<]*)<\/span>([\s\S]*?<span class="d">[\s\S]*?<\/span>)<\/div>/g,(m,l,r)=>F[l]?`<button type="button" class="gfc gkbt" data-act="txkA" data-f="${F[l]}"><span class="l">${l}</span>${r}</button>`:m);
+  const i=h.indexOf('<h3>Por causa raiz');const row=(s,p)=>s.replace(/<tr><td><b>([^<]*)<\/b><\/td>/g,(m,k)=>`<tr class="ifrow" data-act="txkA" data-f="${p}:${k}" tabindex="0"><td><b>${k}</b></td>`);
+  const j=h.indexOf('<section class="panel gfp"><div class="secth"><h3>Corretivas do período');
+  if(i>0&&j>i)h=row(h.slice(0,i),'pop')+row(h.slice(i,j),'cau')+h.slice(j);
+ }catch(e){console.warn('txkd',e)}return h}}
+/* Visão geral: Corretivas e MTTR abrem a lista, como no GTD */
+{const _g=txvGeral;txvGeral=function(){let h=_g.apply(this,arguments);return h.replace(/data-act="txvGo" data-g="corr"><span class="l">(Corretivas|MTTR médio)<\/span>/g,(m,l)=>`data-act="txkA" data-f="${l==='Corretivas'?'all':'mttr'}"><span class="l">${l}</span>`)}}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.matches&&e.target.matches('tr.ifrow[data-act="txkA"]'))ACT.txkA(e.target)});
+try{TXV_V.corr=txvCorr;TXV_V.geral=txvGeral}catch(e){}
 
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
    Tudo o que a ferramenta lê e grava no Supabase passa por aqui (createClient com global.fetch = OFF.fetch).
