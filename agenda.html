@@ -28035,7 +28035,7 @@ function chVerPayload(r0,P){try{if(!r0||!P||!P.dados)return P;const rev=(r0.dado
    nada esperando para salvar, fila do modo sem internet vazia, nenhuma janela aberta e ninguém digitando.
    Se não for seguro, mostra um aviso e tenta de novo em 30 s. Não entra em laço: para cada versão tenta recarregar
    no máximo uma vez a cada 3 minutos. A cada publicação, APP_VER e versao.json recebem o mesmo número. */
-const APP_VER='2026-12-23.8';
+const APP_VER='2026-12-23.9';
 const AU={t:null,aviso:false};
 function auSeguro(){try{if(typeof SYNC_PEND!=='undefined'&&SYNC_PEND)return false;if(window.OFF&&OFF.pend&&OFF.pend()>0)return false;
   const m=document.getElementById('modal');if(m&&m.classList.contains('open'))return false;const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&String(ae.value||'').length)return false;return true}catch(e){return false}}
@@ -28645,6 +28645,41 @@ Object.assign(ACT,{
   nocAgOk:async el=>{const id=el.dataset.id,c=G.ch.find(x=>x.id===id),t=nocTs(($('nocAD')||{}).value,($('nocAH')||{}).value);if(!c)return;
     if(!nocOk(t)){toast(nocErro(t)+'.','bad');return}if(t>c.criadoEm+60e3){toast('O horário do NOC não pode ser depois da criação do chamado na ferramenta ('+nocFmt(c.criadoEm)+').','bad');return}
     el.disabled=true;const nv=await gAcao(id,x=>{const ag=x.agendaEm;x.agendaEm=null;x.quando='hoje';x.nocEm=t;gHist(x,`Agendamento de ${nocFmt(ag)} retirado: o MTTR passa a contar do horário em que o NOC desceu (${nocFmt(t)})`)},'Agendamento retirado. O MTTR conta do horário do NOC.');el.disabled=false;if(nv)closeModal()}});
+
+/* 23/12: aparelhos com registros parados.
+   - O aparelho informa ao banco (ag_disp_fila_reporta) quantos registros tem esperando envio e desde quando.
+   - Coordenação, supervisão e encarregados veem "N aparelhos com registros parados há mais de 30 min", com a lista.
+   - No aparelho, depois de 30 min parado, a faixa "Sem internet" diz o que fazer e tem "Enviar agora". */
+const DF_LIM=30*60e3,DF={L:[],em:0,ult:null,ultEnvio:0};
+const dfPode=()=>!!ME&&['coordenador','supervisor','encarregado'].includes(ME.papel);
+const dfDesde=()=>{try{const q=OFF.st.q;if(!q.length)return null;return Math.min(...q.map(x=>+x.em||Date.now()))}catch(e){return null}};
+const dfDur=ms=>{const m=Math.max(0,Math.round(ms/60e3));return m<60?m+' min':Math.floor(m/60)+'h'+String(m%60).padStart(2,'0')};
+async function dfReporta(forca){try{if(!ME||!window.OFF)return;const n=OFF.pend(),d=dfDesde(),k=n+'|'+d;
+  if(!forca&&k===DF.ult&&Date.now()-DF.ultEnvio<5*60e3)return;if(!n&&(DF.ult==null||DF.ult.startsWith('0|')))return;
+  const it=[...new Set(OFF.st.q.map(x=>x.desc||'Registro'))].slice(0,8).join(' · ');
+  const r=await sb.rpc('ag_disp_fila_reporta',{p_pend:n,p_desde:d,p_itens:it,p_aparelho:String(navigator.userAgent||'').slice(0,200),p_online:OFF.on()});
+  if(!r||!r.error){DF.ult=k;DF.ultEnvio=Date.now()}}catch(e){}}
+async function dfCarregar(){if(!dfPode())return;try{const r=await sb.from('ag_disp_fila').select('*').order('desde',{ascending:true});if(!r.error){DF.L=r.data||[];DF.em=Date.now();dfBarra()}}catch(e){}}
+const dfParados=()=>DF.L.filter(x=>x.pend>0&&x.desde&&Date.now()-new Date(x.desde).getTime()>DF_LIM);
+function dfBarra(){let b=document.getElementById('dfBar');const L=dfPode()?dfParados():[],m=document.querySelector('main');
+  if(!L.length||!m){if(b)b.remove();return}const nm=L.slice(0,2).map(x=>`${esc(x.nome||'—')} (${x.pend}, ${dfDur(Date.now()-new Date(x.desde))})`).join(' · ')+(L.length>2?' · …':'');
+  const h=`<div class="offbar off" role="status"><span><b>${L.length} ${L.length===1?'aparelho com registros parados':'aparelhos com registros parados'} há mais de 30 min.</b> ${nm}. Vale ligar para o técnico.</span><button class="btn sm" data-act="dfVer">Ver</button></div>`;
+  if(!b){b=document.createElement('div');b.id='dfBar';m.prepend(b)}if(b.innerHTML!==h)b.innerHTML=h}
+const dfAparelho=ua=>{ua=String(ua||'');const a=/Android/.test(ua)?'Android':/iPhone|iPad/.test(ua)?'iPhone':/Windows/.test(ua)?'Computador (Windows)':/Mac/.test(ua)?'Mac':'Aparelho';const nv=/SamsungBrowser/.test(ua)?'Samsung Internet':/Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chrome':/Safari/.test(ua)?'Safari':'';return a+(nv?' · '+nv:'')};
+Object.assign(ACT,{dfVer:()=>{const L=DF.L.filter(x=>x.pend>0),agora=Date.now();
+  openModal(`<h3 style="margin-top:0">Aparelhos com registros parados</h3><p class="muted" style="margin:0 0 10px">Registros feitos no aparelho que ainda não chegaram ao banco. Em vermelho, parados há mais de 30 min. Peça para o técnico ir para um lugar com sinal ou Wi-Fi, abrir o SIGO e tocar em "Enviar agora". Não deixe ele limpar os dados do navegador: os registros se perdem.</p>
+   <div class="offlst">${L.map(x=>{const pr=agora-new Date(x.desde).getTime(),vis=agora-new Date(x.visto_em).getTime(),vm=pr>DF_LIM;
+     return `<div class="offit${vm?' bad':''}"><div><b>${esc(x.nome||'—')}</b><small>${x.pend} ${x.pend===1?'registro parado':'registros parados'} há ${dfDur(pr)} · último contato do aparelho ${vis<3*60e3?'agora há pouco':'há '+dfDur(vis)} · ${esc(dfAparelho(x.aparelho))}${x.itens?'<br>'+esc(x.itens):''}</small></div></div>`}).join('')||'<p class="muted">Nenhum aparelho com registros parados.</p>'}</div>
+   <div class="actions"><button class="btn" data-act="dfAtualiza">Atualizar</button><button class="btn primary" data-act="close">Fechar</button></div>`)},
+  dfAtualiza:async()=>{await dfCarregar();ACT.dfVer()}});
+/* aparelho: faixa mais clara depois de 30 min parado */
+{const _o=offBarHtml;offBarHtml=function(){const h=_o.apply(this,arguments);try{const n=OFF.pend(),d=dfDesde();if(!h||!n||!d||Date.now()-d<DF_LIM||OFF.st.login)return h;
+  const t=`<b>Seus registros estão parados há ${dfDur(Date.now()-d)} (${n} ${n===1?'registro':'registros'}).</b> Procure um lugar com sinal ou Wi-Fi e toque em Enviar agora. Se continuar, avise sua supervisão. Não limpe os dados do navegador.`;
+  return h.replace(/<span>[\s\S]*?<\/span>/,`<span>${t}</span>`).replace('<button class="btn sm" data-act="offVer">Ver</button>','<button class="btn sm primary" data-act="offAgora">Enviar agora</button><button class="btn sm" data-act="offVer">Ver</button>')}catch(e){return h}}}
+{const _r=render;render=function(){const o=_r.apply(this,arguments);try{dfBarra()}catch(e){}return o}}
+setTimeout(()=>{try{OFF.ouve(()=>{clearTimeout(DF._t);DF._t=setTimeout(()=>dfReporta(false),5000)})}catch(e){}},0);
+setTimeout(()=>{dfReporta(true);dfCarregar()},8000);setInterval(()=>{dfReporta(false);dfCarregar()},120000);
+setInterval(()=>{try{if(OFF.pend())offAtualiza()}catch(e){}},60000);
 
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
    Tudo o que a ferramenta lê e grava no Supabase passa por aqui (createClient com global.fetch = OFF.fetch).

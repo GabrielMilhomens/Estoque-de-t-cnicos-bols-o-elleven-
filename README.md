@@ -318,6 +318,7 @@ A cota de 1 GB é da organização Netturbo no Supabase e soma este projeto (`es
 127. `agenda_ajuste_126_expurgo_mttr.sql` — tabela `ag_expurgos_mttr` (chamado, motivo, MTTR real, ativo, quem e quando, desfeito por/em, `hist`), leitura para a gestão e gravação só coordenador e supervisor; gatilho `ag_expurgo_mttr_hist` grava cada expurgo e desfazer no histórico. Para voltar: `agenda_desfazer_ajuste_126.sql`. Não vai para o GitHub.
 128. `agenda_ajuste_127_chamado_manual.sql` — função `ag_chamado_manual` (só coordenação e supervisão; chamado concluído com início do MTTR e validação informados, `dados.manual`); `ag_chamado_guard` mantém o `validado_em` nesse INSERT e `ag_chamado_avisos` não avisa. Para voltar: `agenda_desfazer_ajuste_127.sql`. Não vai para o GitHub.
 129. `agenda_ajuste_128_recusa_silenciosa.sql` — função `ag_registrar_recusa`: o aparelho registra na quarentena (`ag_gravacoes_recusadas`) a gravação recusada pela trava de cópia antiga antes de descartá-la. Para voltar: `drop function public.ag_registrar_recusa(jsonb);`. Não vai para o GitHub.
+130. `agenda_ajuste_129_aparelhos_parados.sql` — tabela `ag_disp_fila` (um registro por usuário com fila pendente; leitura só para a gestão) e função `ag_disp_fila_reporta`. Para voltar: `agenda_desfazer_ajuste_129.sql`. Não vai para o GitHub.
 
 Os scripts são idempotentes (`if not exists`, `drop policy if exists`, `create or replace`) e podem ser executados de novo sem perda de dados.
 
@@ -1388,6 +1389,8 @@ Terceira área de manutenção, sobre o mesmo motor do GTD (`ag_chamados` com `d
 - **Recusas de proteção sem aviso na tela** (23/12/2026; `mod/offerr.js`). Gravação recusada por ser antiga (412) ou pela trava de cópia antiga ("Gravação recusada … cópia antiga") é descartada sozinha no aparelho e a tela recarrega; a da trava é registrada na quarentena pela função `ag_registrar_recusa` (ajuste 128), para coordenação e supervisão conferirem. Outros erros continuam aparecendo.
 - **Corretivo agendado por engano** (23/12/2026; `mod/nocag.js`). No bloco "Início do MTTR" de chamado corretivo agendado (GTD, RE Corretiva, Transmissão corretiva), a gestão tem "Não era agendamento? Usar o horário do NOC": retira o agendamento e o MTTR passa a contar do horário em que o NOC desceu, com registro no histórico.
 
+- **Aparelhos com registros parados** (23/12/2026; `mod/dispfila.js`). O aparelho informa a cada 2 min, pela função `ag_disp_fila_reporta` (ajuste 129), quantos registros tem esperando envio, desde quando e quais; quando zera, a linha sai de `ag_disp_fila`. Coordenação, supervisão e encarregados veem a faixa "N aparelhos com registros parados há mais de 30 min" e a lista (registros, há quanto tempo, último contato, aparelho, itens). No aparelho, depois de 30 min parado, a faixa "Sem internet" orienta o técnico e ganha "Enviar agora".
+
 ## 8. Publicação
 
 **Atual (piloto):** GitHub Pages, servindo os arquivos estáticos da raiz do repositório. Uma alteração publicada chega aos usuários em alguns minutos, sem reinstalar o app.
@@ -1452,6 +1455,7 @@ Registro das mudanças no código. A cada alteração, este README é atualizado
 
 | Data | Alteração | Arquivos e passos |
 |---|---|---|
+| 23/12/2026 | Aparelhos com registros parados: aviso para a gestão e orientação ao técnico depois de 30 min | `agenda.html` (novo `mod/dispfila.js`), `versao.json`. Banco (não vai para o GitHub): `agenda_ajuste_129_aparelhos_parados.sql`; desfazer: `agenda_desfazer_ajuste_129.sql` |
 | 23/12/2026 | Registro manual de chamado; cópia do aparelho sem chamados de outro técnico; recusas de proteção sem aviso na tela (vão para a quarentena); corretivo agendado por engano passa a contar do NOC | `agenda.html` (novos `mod/manual.js`, `mod/nocag.js`; `mod/offerr.js`, `inj2.py`), `versao.json`. Banco (não vai para o GitHub): `agenda_ajuste_127_chamado_manual.sql` (desfazer: `agenda_desfazer_ajuste_127.sql`), `agenda_ajuste_128_recusa_silenciosa.sql` |
 | 23/12/2026 | Corretiva da Transmissão: números e linhas das tabelas abrem a lista lateral igual à do GTD (filtros, expurgo, corrigir horário, histórico, planilha) | `agenda.html` (novo `mod/txkd.js`), `versao.json`. Sem SQL |
 | 23/12/2026 | Expurgo do MTTR por chamado (GTD, RE Corretiva, Transmissão): conta o prazo menos 1 minuto, mantém a quantidade, motivo obrigatório, filtro de expurgados e colunas na planilha; supervisão e coordenação | `agenda.html` (novo `mod/mttrexp.js`, trocas no `inj2.py`), `versao.json`. Banco (não vai para o GitHub): `agenda_ajuste_126_expurgo_mttr.sql`; desfazer: `agenda_desfazer_ajuste_126.sql` |
