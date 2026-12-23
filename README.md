@@ -307,6 +307,7 @@ A cota de 1 GB é da organização Netturbo no Supabase e soma este projeto (`es
 116. `agenda_ajuste_115_area_administracao.sql` — área Administração: funções `ag_adm_usu`, `ag_adm_alvo`, `ag_papel_de`, `ag_eh_adm_de`; políticas de `agenda_papeis`, `perfis` (aprovar cadastros), `ag_config` (acessos por cargo) e `ag_senha_pedidos` passam a aceitar quem tem a permissão; `ag_senha_provisoria` e `ag_set_supervisao` atualizadas. Não vai para o GitHub.
 117. `agenda_ajuste_116_rls_mensagens_rapida.sql` — leitura do chat rápida: funções `ag_conv_ch`, `ag_conv_ag`, `ag_conv_rp` (lista, calculada uma vez por consulta, das conversas que o usuário pode ver, mesma regra da `ag_msg_contagem`) e novas políticas `agmsg_select` e `agmsg_update` de `ag_mensagens`. Quem vê o quê não muda; leitura de 30 dias de um técnico caiu de ~11 s para 0,03 s. Para voltar ao que era: `agenda_desfazer_ajuste_116.sql`. Já rodado em 22/12/2026. Não vai para o GitHub.
 118. `agenda_ajuste_117_rls_storage_rapida.sql` — leitura de arquivos (storage) mais rápida: 9 políticas de leitura de `storage.objects` passam a calcular as funções de papel (`ag_gestao()`, `ag_gtd()`, `ag_sou_coordenador()`, `auth.uid()` …) uma vez por consulta, entre `(select …)`. Quem vê o quê não muda; listar a pasta de uma atividade caiu de ~6,3 s para ~1,2 s para a coordenação. Para voltar: `agenda_desfazer_ajuste_117.sql`. Já rodado em 22/12/2026. Não vai para o GitHub.
+119. `agenda_ajuste_118_trava_copia_antiga.sql` — trava geral contra gravação de cópia antiga em `ag_agendamentos` (trigger `ag_trava_copia_antiga`, vale para qualquer aparelho, usuário ou versão do app): recusa (1) cancelar como não iniciada (`naoIni.auto`) atividade que no banco já saiu de "agendada" e (2) apagar os horários do técnico em `dados.ts` (desloc, chegada, inicio, conclusao, encerramento, relatorios), exceto em transferência de técnico e em atividade cancelada (recuperação). Já rodado em 22/12/2026. Não vai para o GitHub.
 
 Os scripts são idempotentes (`if not exists`, `drop policy if exists`, `create or replace`) e podem ser executados de novo sem perda de dados.
 
@@ -1419,6 +1420,7 @@ Registro das mudanças no código. A cada alteração, este README é atualizado
 
 | Data | Alteração | Arquivos e passos |
 |---|---|---|
+| 22/12/2026 | Trava no banco contra gravação de cópia antiga (celular que ficou sem conexão e mandou depois o que guardou cancelou de novo as atividades recuperadas) | Supabase: **`agenda_ajuste_118_trava_copia_antiga.sql`** (item 119, já rodado). README.md. Sem mudança no agenda.html. |
 | 22/12/2026 | Implantação: botão "Dispensar" no quadro de canceladas com sinal de execução | agenda.html (`mod/rcpdisp.js`), README.md. Sem SQL. |
 | 22/12/2026 | Implantação: cancelamento automático de não iniciadas deixa de rodar no aparelho (só o banco cancela, às 00:05) | agenda.html (troca no `inj2.py`), README.md. Sem SQL. |
 | 22/12/2026 | PDF do Histórico do cliente: sai o quadro "Visitas e atividades" (valem os Dias de campo) | agenda.html (troca no `inj2.py`), README.md. Sem SQL. |
