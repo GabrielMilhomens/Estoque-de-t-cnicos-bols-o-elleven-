@@ -4604,7 +4604,7 @@ Object.assign(CH,{eqTec:el=>{ui.eqTec=el.value;render()}});
 const relBt=(path,nome,rot)=>path?`<span class="relbt"><span>${esc(rot)}</span><button class="btn sm" data-act="relVer" data-p="${esc(path)}">Abrir</button><button class="btn sm" data-act="relBaixar" data-p="${esc(path)}" data-n="${esc(nome)}">Baixar</button></span>`:'';
 function eqChamado(c){const t=c.ts||{},l=gLpuDe(c),dd=(k,v)=>v?`<div><dt>${k}</dt><dd>${v}</dd></div>`:'';
   openModal(`<div class="ah"><h3>O&amp;M ${esc(c.pom||'—')}</h3>${gChip(c)}</div><p>${esc(c.cliente||'')}</p>
-   <dl class="dl" style="margin-top:10px">${dd('Categoria',esc(c.categoria||''))}${dd('Prioridade',esc(c.prioridade||''))}${dd('Técnico',esc(gTecN(c.tec)))}${dd('Cidade',esc(c.cidade||''))}${dd('Etiqueta',esc(c.etiqueta||''))}${dd('Desfecho',esc(c.desfecho?c.desfecho+(c.encEquipe?' para '+c.encEquipe:''):''))}${dd('MTTR',c.validadoEm?gDur(c.validadoEm-gIni(c)):'')}</dl>
+   <dl class="dl" style="margin-top:10px">${dd('Categoria',esc(c.categoria||''))}${dd('Prioridade',esc(c.prioridade||''))}${dd('Técnico',esc(gTecN(c.tec)))}${dd('Cidade',esc(c.cidade||''))}${dd('Etiqueta',esc(c.etiqueta||''))}${dd('Desfecho',esc(c.desfecho?c.desfecho+(c.encEquipe?' para '+c.encEquipe:''):''))}${dd('MTTR',c.validadoEm?gDur(gMttrMs(c)):'')}</dl>
    ${c.endereco?`<p style="margin-top:8px"><span class="muted">Endereço:</span> ${esc(c.endereco)}</p>`:''}${c.motivo?`<p><span class="muted">Motivo:</span> ${esc(c.motivo)}</p>`:''}
    ${notaAdmVer(c.notaAdm)}<h3 class="lsub">Linha do tempo</h3>${gTimeline(c)}
    ${c.rfoPdf||(c.rfoFotos||[]).length||l?`<h3 class="lsub">Relatórios</h3><div class="relbts">${relBt(c.rfoPdf,'relatorio_atendimento_OM'+(c.pom||'')+'.pdf','Relatório do atendimento (RFO e fotos)')}${l&&l.pdf_path?relBt(l.pdf_path,'LPU_OM'+(c.pom||'')+'.pdf','LPU do chamado'):''}${(c.rfoFotos||[]).map((f,i)=>relBt(f.path,'foto_'+(i+1)+'_OM'+(c.pom||'')+'.jpg','Foto '+(i+1)+(f.leg?': '+f.leg:''))).join('')}</div>`:''}
@@ -4970,11 +4970,11 @@ function viewGPainel(){if(G.erro)return `<h2>Painel de KPIs · GTD Manutenção<
 function gPainelGeral(){
   const ini=ui.gpIni||hoje().slice(0,8)+'01',fim=ui.gpFim||hoje();ui.gpIni=ini;ui.gpFim=fim;
   const P=G.ch.filter(c=>c.status!=='cancelado'&&gDiaDe(c)>=ini&&gDiaDe(c)<=fim),V=P.filter(c=>c.validadoEm),med=L=>L.length?L.reduce((s,x)=>s+x,0)/L.length:null;
-  const mttr=med(V.map(c=>c.validadoEm-gIni(c))),desp=med(P.filter(c=>c.ts&&c.ts.despacho).map(c=>c.ts.despacho-gIni(c)).filter(x=>x>=0)),ind=V.filter(c=>c.categoria==='Indisponibilidade'),indOk=ind.filter(c=>gSla(c)&&gSla(c).ok).length;
+  const mttr=med(V.map(c=>gMttrMs(c))),desp=med(P.filter(c=>c.ts&&c.ts.despacho).map(c=>c.ts.despacho-gIni(c)).filter(x=>x>=0)),ind=V.filter(c=>c.categoria==='Indisponibilidade'),indOk=ind.filter(c=>gSla(c)&&gSla(c).ok).length;
   const reinc=P.filter(c=>gReinc(c).length).length,cnt=f=>P.filter(f).length;
   const cards=[[String(P.length),'Chamados no período',''],[String(cnt(c=>GTD_ABERTOS.includes(c.status))),'Em aberto','warn'],[mttr==null?'—':gDur(mttr),'MTTR médio (validados)',''],[desp==null?'—':gDur(desp),'Tempo médio até o despacho',''],[ind.length?pct(indOk,ind.length)+'%':'—',`SLA indisponibilidade (${indOk} de ${ind.length} em até 4h)`,ind.length&&indOk<ind.length?'bad':'ok'],[String(reinc),'Reincidências (30 dias)',reinc?'bad':''],[String(cnt(c=>c.desfecho==='Improdutivo')),'Improdutivos',''],[String(cnt(c=>c.desfecho==='Encaminhado')),'Encaminhados para outra equipe','']];
   const grp=(fn)=>{const m={};P.forEach(c=>{const k=fn(c)||'—';(m[k]=m[k]||[]).push(c)});return Object.entries(m).sort((a,b)=>b[1].length-a[1].length)};
-  const porCat=grp(c=>c.categoria).map(([k,L])=>{const v=L.filter(c=>c.validadoEm),m=med(v.map(c=>c.validadoEm-gIni(c)));return[k,L.length,m==null?'—':gDur(m)]});
+  const porCat=grp(c=>c.categoria).map(([k,L])=>{const v=L.filter(c=>c.validadoEm),m=med(v.map(c=>gMttrMs(c)));return[k,L.length,m==null?'—':gDur(m)]});
   const porTec=grp(c=>c.tec||'').filter(([k])=>k!=='—');
   const ab=G.ch.filter(c=>c.categoria==='Indisponibilidade'&&GTD_ABERTOS.includes(c.status));
   return `<div class="toolbar"><div><h2>Painel de KPIs · GTD Manutenção</h2><p class="muted">Chamados pelo dia de início (criação ou horário agendado). MTTR: do início até a validação do NOC.</p></div>
@@ -4987,7 +4987,7 @@ function gPainelGeral(){
      <section class="panel"><div class="secth"><h3>Por categoria</h3><span class="muted">chamados · MTTR médio</span></div>${gBarras(porCat)}</section>
      <section class="panel"><div class="secth"><h3>Por desfecho</h3><span class="muted">dos chamados com RFO</span></div>${gBarras(des.map(([k,L])=>[k,L.length,Math.round(L.length/nDes*100)+'%']))}</section>${r2Painel(P)}
      <section class="panel"><div class="secth"><h3>Por cidade</h3><span class="muted">10 com mais chamados</span></div>${gBarras(grp(c=>c.cidade).slice(0,10).map(([k,L])=>[k,L.length,pc(L.length)]))}</section>
-     <section class="panel gkwide"><div class="secth"><h3>Por técnico</h3><span class="muted">chamados despachados no período</span></div><div class="tablewrap"><table class="gktec"><thead><tr><th>Técnico</th><th>Vínculo</th><th style="width:34%">Chamados</th><th class="r">Em aberto</th><th class="r">Resolvidos</th><th class="r">Improdutivos</th><th class="r">MTTR médio</th></tr></thead><tbody>${porTec.map(([id,L])=>{const v=L.filter(c=>c.validadoEm),m=med(v.map(c=>c.validadoEm-gIni(c)));return `<tr><td><b>${esc(gTecN(id))}</b></td><td>${gTecV(id)}</td><td><div class="gkbar"><i style="width:${Math.round(L.length/mxT*100)}%"></i><b>${L.length}</b></div></td><td class="r">${L.filter(c=>GTD_ABERTOS.includes(c.status)).length}</td><td class="r">${L.filter(c=>c.desfecho==='Resolvido').length}</td><td class="r">${L.filter(c=>c.desfecho==='Improdutivo').length}</td><td class="r">${m==null?'—':gDur(m)}</td></tr>`}).join('')||'<tr><td colspan="7" class="muted">Nenhum chamado despachado no período.</td></tr>'}</tbody></table></div></section></div>`})()}`}
+     <section class="panel gkwide"><div class="secth"><h3>Por técnico</h3><span class="muted">chamados despachados no período</span></div><div class="tablewrap"><table class="gktec"><thead><tr><th>Técnico</th><th>Vínculo</th><th style="width:34%">Chamados</th><th class="r">Em aberto</th><th class="r">Resolvidos</th><th class="r">Improdutivos</th><th class="r">MTTR médio</th></tr></thead><tbody>${porTec.map(([id,L])=>{const v=L.filter(c=>c.validadoEm),m=med(v.map(c=>gMttrMs(c)));return `<tr><td><b>${esc(gTecN(id))}</b></td><td>${gTecV(id)}</td><td><div class="gkbar"><i style="width:${Math.round(L.length/mxT*100)}%"></i><b>${L.length}</b></div></td><td class="r">${L.filter(c=>GTD_ABERTOS.includes(c.status)).length}</td><td class="r">${L.filter(c=>c.desfecho==='Resolvido').length}</td><td class="r">${L.filter(c=>c.desfecho==='Improdutivo').length}</td><td class="r">${m==null?'—':gDur(m)}</td></tr>`}).join('')||'<tr><td colspan="7" class="muted">Nenhum chamado despachado no período.</td></tr>'}</tbody></table></div></section></div>`})()}`}
 
 /* ---------- FINANCEIRO DO GTD: budget e detalhamento ---------- */
 const gSoma=L=>L.reduce((s,l)=>s+(+l.total||0),0);
@@ -5046,7 +5046,7 @@ function viewGRel(){if(G.erro)return `<h2>Histórico · GTD Manutenção</h2>${g
     ${sit&&!LF.length?'<p class="muted">Nenhum chamado nesta situação no período.</p>':''}`})()}
   ${cls.map(Lc=>{const c0=Lc[0],k=c0.etiqueta||normK(c0.cliente||''),o=ui.grOpen[k]!==undefined?ui.grOpen[k]:cls.length===1||!!sit,re=Lc.filter(c=>c.status!=='cancelado'&&gReinc(c).length).length,nCan=Lc.filter(c=>c.status==='cancelado').length;
     return `<section class="lcard"><button class="lhead" data-act="grOpen" data-k="${esc(k)}" aria-expanded="${o}"><div><b style="font:700 20px 'Barlow Condensed',sans-serif">${esc(c0.cliente||'Cliente')}</b><small>${esc(c0.etiqueta||'sem etiqueta')}${c0.cidade?', '+esc(c0.cidade):''}</small></div><span style="display:flex;gap:8px;align-items:center">${re?`<span class="chip bad">${re} ${re>1?'reincidências':'reincidência'}</span>`:''}${nCan?`<span class="chip">${nCan} ${nCan>1?'cancelados':'cancelado'}</span>`:''}<span class="chip">${Lc.length} ${Lc.length>1?'chamados':'chamado'}</span><span class="muted">${o?'▴':'▾'}</span></span></button>
-     ${o?`<div class="tablewrap" style="border:0;border-top:1px solid var(--line);border-radius:0"><table class="grtab"><thead><tr><th>Data</th><th>Chamado</th><th>Categoria e motivo</th><th>Técnico</th><th>Desfecho</th><th>MTTR</th><th>LPU</th><th></th></tr></thead><tbody>${Lc.map(c=>{const l=gLpuDe(c);return `<tr><td>${dBR(gDiaDe(c))}</td><td><b>O&amp;M ${esc(c.pom||'—')}</b><br><small class="muted">NOC ${esc(c.pnoc||'—')}</small>${c.status!=='cancelado'&&gReinc(c).length?'<br><span class="chip bad">Reincidente</span>':''}</td><td>${esc(c.categoria)}<br><small class="muted">${esc(String(c.motivo||'').slice(0,90))}</small></td><td>${esc(gTecN(c.tec))}</td><td>${c.status==='cancelado'?`<span class="chip">Cancelado</span>${c.motivoCancel?`<br><small class="muted">${esc(c.motivoCancel)}</small>`:''}`:c.desfecho?esc(c.desfecho+(c.encEquipe?' para '+c.encEquipe:'')):GST[gStK(c)][0]}</td><td>${c.validadoEm?gDur(c.validadoEm-gIni(c)):c.status==='cancelado'?'—':'em aberto'}</td><td>${l?(GLST[l.status]||[l.status])[0].replace(/^LPU /,'')+(verValor()&&l.status!=='registrada'?'<br><small class="muted">'+brl(l.total)+'</small>':''):'—'}</td><td class="r" style="white-space:nowrap">${c.rfoTxt?`<button class="btn sm" data-act="gRfoVer" data-id="${c.id}">Ver RFO</button> `:''}${r2Ex1Btn(c)}${c.rfoPdf?`<button class="btn sm" data-act="relVer" data-p="${esc(c.rfoPdf)}">PDF</button> `:''}<button class="btn sm" data-act="gAbrirRel" data-id="${c.id}">Abrir chamado</button></td></tr>`}).join('')}</tbody></table></div>`:''}</section>`}).join('')||'<p class="muted pad">Nenhum chamado com esses filtros.</p>'}`}
+     ${o?`<div class="tablewrap" style="border:0;border-top:1px solid var(--line);border-radius:0"><table class="grtab"><thead><tr><th>Data</th><th>Chamado</th><th>Categoria e motivo</th><th>Técnico</th><th>Desfecho</th><th>MTTR</th><th>LPU</th><th></th></tr></thead><tbody>${Lc.map(c=>{const l=gLpuDe(c);return `<tr><td>${dBR(gDiaDe(c))}</td><td><b>O&amp;M ${esc(c.pom||'—')}</b><br><small class="muted">NOC ${esc(c.pnoc||'—')}</small>${c.status!=='cancelado'&&gReinc(c).length?'<br><span class="chip bad">Reincidente</span>':''}</td><td>${esc(c.categoria)}<br><small class="muted">${esc(String(c.motivo||'').slice(0,90))}</small></td><td>${esc(gTecN(c.tec))}</td><td>${c.status==='cancelado'?`<span class="chip">Cancelado</span>${c.motivoCancel?`<br><small class="muted">${esc(c.motivoCancel)}</small>`:''}`:c.desfecho?esc(c.desfecho+(c.encEquipe?' para '+c.encEquipe:'')):GST[gStK(c)][0]}</td><td>${c.validadoEm?gDur(gMttrMs(c)):c.status==='cancelado'?'—':'em aberto'}</td><td>${l?(GLST[l.status]||[l.status])[0].replace(/^LPU /,'')+(verValor()&&l.status!=='registrada'?'<br><small class="muted">'+brl(l.total)+'</small>':''):'—'}</td><td class="r" style="white-space:nowrap">${c.rfoTxt?`<button class="btn sm" data-act="gRfoVer" data-id="${c.id}">Ver RFO</button> `:''}${r2Ex1Btn(c)}${c.rfoPdf?`<button class="btn sm" data-act="relVer" data-p="${esc(c.rfoPdf)}">PDF</button> `:''}<button class="btn sm" data-act="gAbrirRel" data-id="${c.id}">Abrir chamado</button></td></tr>`}).join('')}</tbody></table></div>`:''}</section>`}).join('')||'<p class="muted pad">Nenhum chamado com esses filtros.</p>'}`}
 
 /* ---------- APROVAÇÃO DE LPU DO GTD (mesmo layout da Implantação) ---------- */
 function viewGAprov(emb){if(G.erro)return `<h2>Aprovação de LPU · GTD</h2>${gErroBox()}`;
@@ -5058,7 +5058,7 @@ function viewGAprov(emb){if(G.erro)return `<h2>Aprovação de LPU · GTD</h2>${g
     ${op?`<div class="lbody">${(()=>{const h=(l.hist||[]).slice().reverse().find(x=>/pelo prestador/.test(x.acao));return h?`<div class="note" style="margin-top:12px"><b>Conferida pelo prestador:</b> ${esc(h.por)} em ${dtBR(h.em)}. Executada por ${esc(l.tecNome||gTecN(l.tec))}.</div>`:''})()}${l.obs?`<div class="note" style="margin-top:12px"><b>Observação do técnico:</b> ${esc(l.obs)}</div>`:''}
      ${typeof refAprBox==='function'?refAprBox(l,c):''}<p class="note" style="margin-top:12px"><b>Conta contábil (fixa no GTD):</b> ${esc(GTD_CONTA)}</p>
      <div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>Código</th><th>Serviço</th><th>Fator</th><th class="r">Qtd</th><th class="r">Unitário</th><th class="r">Subtotal</th></tr></thead><tbody>${(l.itens||[]).map(i=>`<tr><td>${i.cod}</td><td>${esc(i.desc)}</td><td>${esc(i.fator||'Comum')}</td><td class="r">${i.qtd}</td><td class="r">${brl(i.unit)}</td><td class="r">${brl(i.unit*i.qtd)}</td></tr>`).join('')}</tbody></table></div>
-     <dl class="dl" style="margin-top:12px"><div><dt>Categoria</dt><dd>${esc(c.categoria||'—')}</dd></div><div><dt>Desfecho</dt><dd>${esc(c.desfecho?c.desfecho+(c.encEquipe?' para '+c.encEquipe:''):'—')}</dd></div><div><dt>MTTR</dt><dd>${c.validadoEm?gDur(c.validadoEm-gIni(c)):'—'}</dd></div><div><dt>Deslocamento</dt><dd>${fdur(dur(t.desloc,t.chegada))}</dd></div><div><dt>Atendimento</dt><dd>${fdur(dur(t.inicio,c.validadoEm))}</dd></div><div><dt>Situação</dt><dd>${lchip(l.status)}</dd></div></dl>
+     <dl class="dl" style="margin-top:12px"><div><dt>Categoria</dt><dd>${esc(c.categoria||'—')}</dd></div><div><dt>Desfecho</dt><dd>${esc(c.desfecho?c.desfecho+(c.encEquipe?' para '+c.encEquipe:''):'—')}</dd></div><div><dt>MTTR</dt><dd>${c.validadoEm?gDur(gMttrMs(c)):'—'}</dd></div><div><dt>Deslocamento</dt><dd>${fdur(dur(t.desloc,t.chegada))}</dd></div><div><dt>Atendimento</dt><dd>${fdur(dur(t.inicio,c.validadoEm))}</dd></div><div><dt>Situação</dt><dd>${lchip(l.status)}</dd></div></dl>
      ${c.rfoTxt?`<details style="margin-top:10px"><summary>Ver RFO</summary><pre class="rfo">${esc(c.rfoTxt)}</pre></details>`:''}${c.rfoPdf?`<div class="tools" style="margin-top:8px"><button class="btn sm" data-act="relVer" data-p="${esc(c.rfoPdf)}">Relatório do atendimento (PDF${(c.rfoFotos||[]).length?', '+c.rfoFotos.length+' foto(s)':''})</button></div>`:''}
      <div class="hist">${(l.hist||[]).map(h=>`<div>${esc(h.acao)} por ${esc(h.por)}${h.login&&normK(h.login)!==normK(h.por||'')?` <span class="muted">(enviada pelo acesso de ${esc(h.login)})</span>`:''} em ${dtBR(h.em)}${h.motivo?`: ${esc(h.motivo)}`:''}</div>`).join('')}</div>
      <div class="actions">${c.id?`<button class="btn" data-act="gAbrirRel" data-id="${c.id}">Abrir chamado</button>`:''}<button class="btn" data-act="pdfArq" data-id="${l.id}">Ver PDF</button>${l.status==='aguardando'&&pode('a_gAprovar')?`<button class="btn" data-act="gDecidir" data-t="reprovada" data-id="${l.id}">Reprovar</button><button class="btn" data-act="gDecidir" data-t="ajuste" data-id="${l.id}">Devolver para ajuste</button><button class="btn primary" data-act="gAprovar" data-id="${l.id}">Aprovar</button>`:''}</div></div>`:''}</div>`};
@@ -5255,7 +5255,7 @@ Object.assign(ACT,{
         'Técnico':c.tec?gTecN(c.tec):'Não despachado','Vínculo':c.tec?gTecV(c.tec):'','Situação':(GST[gStK(c)]||[c.status])[0],'Desfecho':c.status==='cancelado'?'Cancelado':c.desfecho||'','Encaminhado para':c.encEquipe||'','Motivo do cancelamento':c.status==='cancelado'?c.motivoCancel||'':'',
         'Reincidente':re.length?'Sim':'Não','Chamado anterior':re.length?re.map(x=>'O&M '+(x.pom||'')).join(', '):'',
         'Aberto em':hr(c.criadoEm),'Agendado para':hr(c.agendaEm),'Despacho':hr(t.despacho),'Saída':hr(t.desloc),'Chegada':hr(t.chegada),'Início do atendimento':hr(t.inicio),'Validação pedida':hr(t.pedido),'Validado em':hr(c.validadoEm),'RFO em':hr(t.rfo),
-        'MTTR (h)':c.validadoEm&&!(typeof txSemMttr==='function'&&txSemMttr(c))?+((c.validadoEm-gIni(c))/36e5).toFixed(2):'','MTTR':c.validadoEm&&!(typeof txSemMttr==='function'&&txSemMttr(c))?gDur(c.validadoEm-gIni(c)):(c.validadoEm?'fora do MTTR':''),
+        'MTTR (h)':c.validadoEm&&!(typeof txSemMttr==='function'&&txSemMttr(c))?+((gMttrMs(c))/36e5).toFixed(2):'','MTTR':c.validadoEm&&!(typeof txSemMttr==='function'&&txSemMttr(c))?gDur(gMttrMs(c)):(c.validadoEm?'fora do MTTR':''),
         'Local da falha':r.local||'','Causa':r.causa||'','Detalhes':r.detalhes||'','Solução':r.solucao||'','Materiais':r.materiais||'','Serial retirado':r.serialRet||'','Serial instalado':r.serialInst||'','Patrimônio':r.patrimonio||'','Melhoria de rede':r.melhoria||'','Responsabilidade':r.v===2?(r.resp==='Sem falha'?'Sem falha identificada':r.resp||''):'','Sinal na chegada (dBm)':r.sa||'','Sinal no fim (dBm)':r.sd||'','Download (Mbps)':r.vel||'','Upload (Mbps)':r.up||'','Latência (ms)':r.lat||'','Perda (%)':r.perda||'','Resultado do teste':r.resul||'','Gerência com o NOC':r.v===2&&r.desfecho==='Resolvido'?(r.ger?'Sim':'Não'):'','Cliente confirmou':r.v===2&&r.desfecho==='Resolvido'?(r.conf?'Sim':'Não'):'','Quem acompanhou':r.quem||'','Recomendação':(r.rec||[]).join('; '),
         'LPU':l?(GLST[l.status]||[l.status])[0].replace(/^LPU /,''):''};
       if(vv)o['Valor da LPU (R$)']=l&&l.status!=='registrada'?+(+l.total||0).toFixed(2):'';return o});
@@ -5519,7 +5519,7 @@ Object.assign(ACT,{
     const R=L.map(l=>{const c=G.ch.find(x=>x.id===l.chamado)||{ts:{}},t=c.ts||{},d=lpuDecisao(l);
       return {'Data':dBR(l.data),'O&M':l.pom||c.pom||'','Protocolo NOC':c.pnoc||'','Cliente':l.cliente||c.cliente||'','Etiqueta':c.etiqueta||'','Cidade':l.cidade||c.cidade||'','Categoria':l.categoria||c.categoria||'','Desfecho':c.desfecho||l.desfecho||'',
         'Prestador':gTecN(l.tec),'Vínculo':gTecV(l.tec)||'Terceiro','Executada por':l.tecNome||gTecN(l.tec),'Conta contábil':l.conta||GTD_CONTA,'Situação':(GLST[l.status]||LST[l.status]||[l.status])[0],'Valor (R$)':xR(l.total),'Serviços':(l.itens||[]).length,
-        'MTTR (h)':c.validadoEm&&!(typeof txSemMttr==='function'&&txSemMttr(c))?+((c.validadoEm-gIni(c))/36e5).toFixed(2):'','Enviada em':xHr(((l.hist||[])[0]||{}).em),'Decisão':d?d.acao:'','Decidida por':d?d.por||'':'','Decidida em':d?xHr(d.em):'','Motivo':d&&d.motivo?d.motivo:'','Observação do técnico':l.obs||'','Histórico':xHist(l)}});
+        'MTTR (h)':c.validadoEm&&!(typeof txSemMttr==='function'&&txSemMttr(c))?+((gMttrMs(c))/36e5).toFixed(2):'','Enviada em':xHr(((l.hist||[])[0]||{}).em),'Decisão':d?d.acao:'','Decidida por':d?d.por||'':'','Decidida em':d?xHr(d.em):'','Motivo':d&&d.motivo?d.motivo:'','Observação do técnico':l.obs||'','Histórico':xHist(l)}});
     xlsxBaixar(`aprovacao_lpu_gtd_${tab}_${(ui.gaIni||'inicio')}_a_${(ui.gaFim||'hoje')}`,[['LPUs',R],['Itens',xLpuItens(L,ref)],['Filtros',xFiltros({'Tela':'Aprovação de LPU · GTD Manutenção','Situação':xTabN[tab]||tab,'Período':xPerTxt('ga'),'LPUs exportadas':R.length,'Valor total (R$)':xR(L.reduce((s,l)=>s+(+l.total||0),0))})]],R.length+(R.length===1?' LPU exportada.':' LPUs exportadas.'))},
   /* Painel de KPIs · Visão geral (Implantação) */
   pgXlsx:()=>{const b=pBase(),vv=verValor()&&!S.semValor;
@@ -6026,11 +6026,11 @@ function tvBarras(L,ex){const mx=Math.max(1,...L.map(x=>x[1]));return L.length?`
 function gPainelGeral(){
   const T=hoje(),ini=ui.gpIni||T.slice(0,8)+'01',fim=ui.gpFim||T;ui.gpIni=ini;ui.gpFim=fim;
   const P=G.ch.filter(c=>c.status!=='cancelado'&&gDiaDe(c)>=ini&&gDiaDe(c)<=fim),V=P.filter(c=>c.validadoEm),med=L=>L.length?L.reduce((s,x)=>s+x,0)/L.length:null;
-  const mttr=med(V.map(c=>c.validadoEm-gIni(c))),desp=med(P.filter(c=>c.ts&&c.ts.despacho).map(c=>c.ts.despacho-gIni(c)).filter(x=>x>=0)),ind=V.filter(c=>c.categoria==='Indisponibilidade'),indOk=ind.filter(c=>gSla(c)&&gSla(c).ok).length;
+  const mttr=med(V.map(c=>gMttrMs(c))),desp=med(P.filter(c=>c.ts&&c.ts.despacho).map(c=>c.ts.despacho-gIni(c)).filter(x=>x>=0)),ind=V.filter(c=>c.categoria==='Indisponibilidade'),indOk=ind.filter(c=>gSla(c)&&gSla(c).ok).length;
   const reinc=P.filter(c=>gReinc(c).length).length,cnt=f=>P.filter(f).length,abertos=cnt(c=>GTD_ABERTOS.includes(c.status));
   const grp=fn=>{const m={};P.forEach(c=>{const k=fn(c)||'—';(m[k]=m[k]||[]).push(c)});return Object.entries(m).sort((a,b)=>b[1].length-a[1].length)};
-  const porCat=grp(c=>c.categoria).map(([k,L])=>{const v=L.filter(c=>c.validadoEm),m=med(v.map(c=>c.validadoEm-gIni(c)));return[k,L.length,m==null?'—':gDur(m)]});
-  const porTec=grp(c=>c.tec||'').filter(([k])=>k!=='—').map(([id,L])=>{const v=L.filter(c=>c.validadoEm),m=med(v.map(c=>c.validadoEm-gIni(c)));return{id,n:L.length,ab:L.filter(c=>GTD_ABERTOS.includes(c.status)).length,res:L.filter(c=>c.desfecho==='Resolvido').length,imp:L.filter(c=>c.desfecho==='Improdutivo').length,m}});
+  const porCat=grp(c=>c.categoria).map(([k,L])=>{const v=L.filter(c=>c.validadoEm),m=med(v.map(c=>gMttrMs(c)));return[k,L.length,m==null?'—':gDur(m)]});
+  const porTec=grp(c=>c.tec||'').filter(([k])=>k!=='—').map(([id,L])=>{const v=L.filter(c=>c.validadoEm),m=med(v.map(c=>gMttrMs(c)));return{id,n:L.length,ab:L.filter(c=>GTD_ABERTOS.includes(c.status)).length,res:L.filter(c=>c.desfecho==='Resolvido').length,imp:L.filter(c=>c.desfecho==='Improdutivo').length,m}});
   const ab=G.ch.filter(c=>c.categoria==='Indisponibilidade'&&GTD_ABERTOS.includes(c.status)),tot=P.length||1,pc=n=>Math.round(n/tot*100)+'%';
   const des=grp(c=>c.desfecho).filter(([k])=>k!=='—'),nDes=des.reduce((s,[,L])=>s+L.length,0)||1,mxT=Math.max(1,...porTec.map(x=>x.n));
   const PER=[['hoje','Hoje',T,T],['7','7 dias',addD(T,-6),T],['30','30 dias',addD(T,-29),T],['mes','Este mês',T.slice(0,8)+'01',T]],perAt=(PER.find(x=>x[2]===ini&&x[3]===fim)||[''])[0];
@@ -7277,7 +7277,7 @@ function r2Linhas(c,r){const L=[['Motivo do chamado',c.motivo||'—']];
 /* painel do GTD: responsabilidade e causas */
 function r2Painel(P){const L=P.filter(c=>c.rfo&&c.rfo.v===2&&c.desfecho!=='Improdutivo');if(!L.length)return '';const n=L.length,pc=q=>Math.round(q/n*100)+'%';
   const g=f=>{const M={};L.forEach(c=>{const k=f(c)||'—';(M[k]=M[k]||[]).push(c)});return Object.entries(M).sort((a,b)=>b[1].length-a[1].length)};
-  const mt=X=>{const v=X.filter(c=>c.validadoEm).map(c=>c.validadoEm-gIni(c));return v.length?gDur(v.reduce((s,x)=>s+x,0)/v.length):'—'};
+  const mt=X=>{const v=X.filter(c=>c.validadoEm).map(c=>gMttrMs(c));return v.length?gDur(v.reduce((s,x)=>s+x,0)/v.length):'—'};
   return `<section class="panel"><div class="secth"><h3>Por responsabilidade</h3><span class="muted">RFO novo · chamados · MTTR médio</span></div>${gBarras(g(c=>c.rfo.resp===R2_SF?'Sem falha identificada':c.rfo.resp).map(([k,X])=>[k,X.length,pc(X.length)+' · '+mt(X)]))}</section>
    <section class="panel"><div class="secth"><h3>Causas mais frequentes</h3><span class="muted">10 maiores</span></div>${gBarras(g(c=>c.rfo.causa).slice(0,10).map(([k,X])=>[k,X.length,pc(X.length)]))}</section>`}
 
@@ -8470,14 +8470,14 @@ Object.assign(IN,{vQ:el=>{ui.vQ=el.value;clearTimeout(window._v19t);window._v19t
 let G4_LIM=4*GTD_H,G4_META=80;
 /* limite e agrupamento por chamado (a Rede Externa troca: prazo pela prioridade) */
 var g4Lim=c=>G4_LIM,g4Grp=c=>c.categoria||'—';
-function g4Dados(P){const V=P.filter(c=>c.validadoEm),d=c=>c.validadoEm-gIni(c),med=L=>L.length?L.reduce((s,x)=>s+x,0)/L.length:null;
+function g4Dados(P){const V=P.filter(c=>c.validadoEm),d=c=>gMttrMs(c),med=L=>L.length?L.reduce((s,x)=>s+x,0)/L.length:null;
   const ok=V.filter(c=>d(c)<=g4Lim(c)),fora=V.filter(c=>d(c)>g4Lim(c)),ab=P.filter(c=>!c.validadoEm&&GTD_ABERTOS.includes(c.status)),abFora=ab.filter(c=>gIni(c)<=Date.now()&&(typeof gFimAb==='function'?gFimAb(c):Date.now())-gIni(c)>g4Lim(c));
   return{V,ok,fora,ab,abFora,mOk:med(ok.map(d)),mFora:med(fora.map(d)),ef:V.length?Math.round(ok.length/V.length*1000)/10:null}}
 const g4Pct=v=>v==null?'—':String(v).replace('.',',')+'%';
 function g4Secao(P){const D=g4Dados(P);if(!P.length)return '';
   const tot=D.V.length,ef=D.ef,cls=ef==null?'':ef>=G4_META?'ok':'bad',r=42,cir=2*Math.PI*r,fill=ef==null?0:cir*ef/100;
   const grp={};D.V.forEach(c=>{const k=g4Grp(c);(grp[k]=grp[k]||[]).push(c)});
-  const lin=Object.entries(grp).sort((a,b)=>b[1].length-a[1].length).map(([k,L])=>{const o=L.filter(c=>c.validadoEm-gIni(c)<=g4Lim(c)).length,e=Math.round(o/L.length*1000)/10;
+  const lin=Object.entries(grp).sort((a,b)=>b[1].length-a[1].length).map(([k,L])=>{const o=L.filter(c=>gMttrMs(c)<=g4Lim(c)).length,e=Math.round(o/L.length*1000)/10;
     return `<div class="g4r"><span class="g4rn">${esc(k)}</span><div class="g4bar sm"><i class="ok" style="width:${o/L.length*100}%"></i><i class="bad" style="width:${(L.length-o)/L.length*100}%"></i></div><span class="g4rq">${o} de ${L.length}</span><b class="g4t ${e>=G4_META?'ok':'bad'}">${g4Pct(e)}</b></div>`}).join('');
   return `<section class="panel g4" style="margin-bottom:14px"><div class="secth"><h3>SLA de 4 horas</h3><span class="muted">chamados validados no período · do início até a validação do NOC</span></div>
    ${tot?`<div class="g4g">
@@ -8529,16 +8529,16 @@ Object.assign(ACT,{g4Xlsx:()=>{if(typeof XLSX==='undefined'){toast('A biblioteca
   const ini=ui.gpIni,fim=ui.gpFim,P=G.ch.filter(c=>c.status!=='cancelado'&&gDiaDe(c)>=ini&&gDiaDe(c)<=fim);if(!P.length){toast('Nenhum chamado no período.','bad');return}
   const min=ms=>ms==null?null:Math.round(ms/60000),h=ms=>ms==null?'':gDur(ms),med=L=>L.length?L.reduce((s,x)=>s+x,0)/L.length:null,dt=v=>v?new Date(v).toLocaleString('pt-BR'):'';
   const V=P.filter(c=>c.validadoEm),D=g4Dados(P),ind=V.filter(c=>c.categoria==='Indisponibilidade'),indOk=ind.filter(c=>gSla(c)&&gSla(c).ok).length;
-  const mttr=med(V.map(c=>c.validadoEm-gIni(c))),desp=med(P.filter(c=>c.ts&&c.ts.despacho).map(c=>c.ts.despacho-gIni(c)).filter(x=>x>=0));
+  const mttr=med(V.map(c=>gMttrMs(c))),desp=med(P.filter(c=>c.ts&&c.ts.despacho).map(c=>c.ts.despacho-gIni(c)).filter(x=>x>=0));
   const resumo=[['Período',`${dBR(ini)} a ${dBR(fim)}`],['Chamados no período',P.length],['Em aberto',P.filter(c=>GTD_ABERTOS.includes(c.status)).length],['Validados pelo NOC',V.length],
     ['Reincidências (30 dias)',P.filter(c=>gReinc(c).length).length],['MTTR médio (validados)',h(mttr)],['MTTR médio (min)',min(mttr)],['Tempo médio até o despacho',h(desp)],
     ['SLA indisponibilidade',ind.length?Math.round(indOk/ind.length*1000)/10+'%':'—'],['Indisponibilidades em até 4h',`${indOk} de ${ind.length}`],
     ['Improdutivos',P.filter(c=>c.desfecho==='Improdutivo').length],['Encaminhados para outra equipe',P.filter(c=>c.desfecho==='Encaminhado').length],
     ['SLA 4h · eficiência',D.ef==null?'—':D.ef+'%'],['SLA 4h · meta',G4_META+'%'],['SLA 4h · até 4 horas',D.ok.length],['SLA 4h · média até 4 horas',h(D.mOk)],['SLA 4h · acima de 4 horas',D.fora.length],['SLA 4h · média acima de 4 horas',h(D.mFora)]].map(([a,b])=>({Indicador:a,Valor:b}));
   const grp=fn=>{const m={};P.forEach(c=>{const k=fn(c)||'—';(m[k]=m[k]||[]).push(c)});return Object.entries(m).sort((a,b)=>b[1].length-a[1].length)};
-  const lin=(L,rot,k)=>{const v=L.filter(c=>c.validadoEm),ok=v.filter(c=>c.validadoEm-gIni(c)<=G4_LIM).length,m=med(v.map(c=>c.validadoEm-gIni(c)));
+  const lin=(L,rot,k)=>{const v=L.filter(c=>c.validadoEm),ok=v.filter(c=>gMttrMs(c)<=G4_LIM).length,m=med(v.map(c=>gMttrMs(c)));
     return{[rot]:k,Chamados:L.length,'Em aberto':L.filter(c=>GTD_ABERTOS.includes(c.status)).length,Validados:v.length,'Até 4h':ok,'Acima de 4h':v.length-ok,'Eficiência SLA 4h (%)':v.length?Math.round(ok/v.length*1000)/10:null,'MTTR médio':h(m),'MTTR médio (min)':min(m),Resolvidos:L.filter(c=>c.desfecho==='Resolvido').length,Improdutivos:L.filter(c=>c.desfecho==='Improdutivo').length}};
-  const cham=P.slice().sort((a,b)=>gIni(a)-gIni(b)).map(c=>{const ms=c.validadoEm?c.validadoEm-gIni(c):null,t=c.ts||{};
+  const cham=P.slice().sort((a,b)=>gIni(a)-gIni(b)).map(c=>{const ms=c.validadoEm?gMttrMs(c):null,t=c.ts||{};
     return{'O&M':c.pom||'','Protocolo NOC':c.pnoc||'',Cliente:c.cliente||'',Etiqueta:c.etiqueta||'',Cidade:c.cidade||'',Categoria:c.categoria||'',Prioridade:c.prioridade||'',
       'Técnico':c.tec?gTecN(c.tec):'','Vínculo':c.tec?String(gTecV(c.tec)).replace(/<[^>]*>/g,''):'',Situação:(GST[gStK(c)]||[c.status])[0],'Início do MTTR':dt(gIni(c)),Despacho:dt(t.despacho),'Saída':dt(t.desloc),Chegada:dt(t.chegada),'Validação NOC':dt(c.validadoEm),
       'MTTR':h(ms),'MTTR (min)':min(ms),'SLA 4h':ms==null?'em aberto':ms<=G4_LIM?'Até 4h':'Acima de 4h',Desfecho:c.desfecho||'',Reincidente:gReinc(c).length?'Sim':'Não'}});
@@ -11659,7 +11659,7 @@ function txLinhas(c,r){const t=r.tipo,L=[[t==='corr'?'Problema':'O que fazer',([
     else{if(r.raiz)L.push(['Causa raiz',r.raiz+(r.raizD?': '+r.raizD:'')]);L.push(['Ação realizada',r.acao||'—'],['Descrição da ação',r.acaoD||'—']);if(txRfoTroca(r))L.push(['Material retirado',r.mRet||'—'],['Material instalado',r.mIns||'—'])}
     L.push(['Nova visita',r.pend==='sim'?'Sim: '+(r.pendD||''):txSim(r.pend)]);if(r.detalhes)L.push(['Observações',r.detalhes]);
     L.push(['Abertura do chamado',txDtlBR(c.criadoEm)],['Chegada ao POP',txDtlBR(t1.chegada)],['Início do atendimento',txDtlBR(t1.inicio)],['Solicitação da validação',txDtlBR(t1.pedido)],['Normalização (validação do NOC)',txRfoNorm(c,r)]);
-    if(c.validadoEm)L.push(['Duração (abertura até a validação)',gDur(c.validadoEm-gIni(c))]);return L}
+    if(c.validadoEm)L.push(['Duração (abertura até a validação)',gDur(gMttrMs(c))]);return L}
   L.push(['Desfecho',r.desfecho||'—']);if(txImp(r)){L.push(['Motivo',r.improd||'—']);return L}
   if(t==='prev'){TX_PS.forEach(s=>{const P=TX_PREV[s],sc=txPrevScore(r,s);L.push([P.t,`${sc==null?'—':sc+'% conforme'} · intervenção: ${txSim(r['int_'+s])}${r['int_'+s]==='sim'?' ('+(r['intd_'+s]||'')+')':''} · agendar: ${txSim(r['ag_'+s])}${r['ag_'+s]==='sim'?' ('+(r['agd_'+s]||'')+')':''}`])});
     L.push(['Observações gerais',r.detalhes||'—'],['Agendar para a próxima visita',r.agG==='sim'?'Sim: '+(r.agGd||''):txSim(r.agG)])}
@@ -11710,7 +11710,7 @@ function txPrevPop(p,L){const fe=L.filter(c=>txT(c)==='prev'&&c.pop===p.id&&txCo
   if(!fe)return{ult:null,prox:null,d:null,st:'sem',ag};const ult=txDiaFim(fe),prox=addD(ult,TX_CICLO),d=Math.round((new Date(prox+'T12:00:00')-new Date(hoje()+'T12:00:00'))/864e5);
   return{ult,prox,d,st:d<0?'venc':d<=10?'breve':'ok',ag,c:fe}}
 function viewTxPainel(){const K=TXK_N[ui.txK]?ui.txK:'geral',ini=ui.txIni||addD(hoje(),-30),fim=ui.txFim||hoje(),L=G.ch.filter(txDe),inP=c=>{const d=isoD(new Date(c.agendaEm||gIni(c)));return d>=ini&&d<=fim};
-  const P=L.filter(inP),cor=P.filter(c=>txT(c)==='corr'&&c.status!=='cancelado'),val=cor.filter(c=>c.validadoEm),vM=val.filter(c=>!txSemMttr(c)),mt=vM.length?vM.reduce((s,c)=>s+(c.validadoEm-gIni(c)),0)/vM.length:null;
+  const P=L.filter(inP),cor=P.filter(c=>txT(c)==='corr'&&c.status!=='cancelado'),val=cor.filter(c=>c.validadoEm),vM=val.filter(c=>!txSemMttr(c)),mt=vM.length?vM.reduce((s,c)=>s+(gMttrMs(c)),0)/vM.length:null;
   const conc=t=>P.filter(c=>txT(c)===t&&txConcl(c)).length,pops=TXP.L.filter(p=>p.ativo!==false),PV=pops.map(p=>({p,x:txPrevPop(p,L)}));
   const nOk=PV.filter(z=>z.x.st==='ok'||z.x.st==='breve').length,nV=PV.filter(z=>z.x.st==='venc').length,nS=PV.filter(z=>z.x.st==='sem').length;
   const chip={ok:['Em dia','ok'],breve:['Vence em breve','warn'],venc:['Vencida','bad'],sem:['Sem registro','']};
@@ -11724,7 +11724,7 @@ function viewTxPainel(){const K=TXK_N[ui.txK]?ui.txK:'geral',ini=ui.txIni||addD(
   const pvOk={'':()=>true,real:z=>realPop.has(z.p.id),ok:z=>z.x.st==='ok'||z.x.st==='breve',venc:z=>z.x.st==='venc',sem:z=>z.x.st==='sem'}[K==='prev'?F:'']||(()=>true);
   const prevRows=PV.filter(pvOk).sort((a,b)=>({venc:0,sem:1,breve:2,ok:3}[a.x.st]-{venc:0,sem:1,breve:2,ok:3}[b.x.st])||((a.x.d??-1e9)-(b.x.d??-1e9))).map(({p,x})=>`<tr><td><b>${esc(txPopN(p))}</b><br><small class="muted">${esc(p.cidade||'')}</small></td><td>${x.ult?dBR(x.ult):'—'}</td><td>${x.prox?dBR(x.prox):'—'}</td><td><span class="chip ${chip[x.st][1]}">${chip[x.st][0]}${x.d!=null?x.d<0?` há ${-x.d} d`:` · ${x.d} d`:''}</span></td><td>${x.ag?`<span class="chip info">Agendada ${gQuando(x.ag.agendaEm)}</span>`:txPodeAg()?`<button class="btn sm" data-act="txAgPrev" data-id="${p.id}">Agendar</button>`:'—'}</td></tr>`).join('');
   const corSet=K==='corr'&&F==='aberto'?corAb:K==='corr'&&F==='val'?val:cor,porPop={};corSet.forEach(c=>{const k=c.cliente||'—';(porPop[k]=porPop[k]||[]).push(c)});
-  const corRows=Object.entries(porPop).sort((a,b)=>b[1].length-a[1].length).map(([k,X])=>{const cs={};X.forEach(c=>{cs[c.categoria]=(cs[c.categoria]||0)+1});return `<tr><td><b>${esc(k)}</b></td><td class="r">${X.length}</td><td>${Object.entries(cs).sort((a,b)=>b[1]-a[1]).map(([n,q])=>esc(n)+(q>1?' ('+q+')':'')).join(', ')}</td><td class="r">${(()=>{const v=X.filter(c=>c.validadoEm&&!txSemMttr(c));return v.length?gDur(v.reduce((s,c)=>s+(c.validadoEm-gIni(c)),0)/v.length):'—'})()}</td></tr>`}).join('');
+  const corRows=Object.entries(porPop).sort((a,b)=>b[1].length-a[1].length).map(([k,X])=>{const cs={};X.forEach(c=>{cs[c.categoria]=(cs[c.categoria]||0)+1});return `<tr><td><b>${esc(k)}</b></td><td class="r">${X.length}</td><td>${Object.entries(cs).sort((a,b)=>b[1]-a[1]).map(([n,q])=>esc(n)+(q>1?' ('+q+')':'')).join(', ')}</td><td class="r">${(()=>{const v=X.filter(c=>c.validadoEm&&!txSemMttr(c));return v.length?gDur(v.reduce((s,c)=>s+(gMttrMs(c)),0)/v.length):'—'})()}</td></tr>`}).join('');
   const trc=P.filter(c=>txT(c)==='expT'&&txConcl(c)&&c.rfo),inf=P.filter(c=>txT(c)==='expI'&&txConcl(c)&&c.rfo),out=P.filter(c=>txT(c)==='outra'&&c.status!=='cancelado'),crs=P.filter(c=>txT(c)==='cross'&&txConcl(c)&&c.rfo),gm=P.filter(c=>txT(c)==='gmud'&&c.status!=='cancelado');
   const mostra=t=>F!=='aberto'?true:false,mostraAb=t=>F!=='real'&&(F==='aberto'||ab(t).length);
   const gmF=F==='concl'?gm.filter(c=>c.status==='concl'):F==='aberto'?gm.filter(c=>GTD_ABERTOS.includes(c.status)):gm;
@@ -19300,7 +19300,7 @@ const kdOn=()=>!gTecPerfil()&&ui.cat==='gtd'&&['gtd','re'].includes(ui.gArea||'g
 function kdEt(c){const t=c.ts||{},i=gIni(c),f=c.validadoEm||Date.now(),cl=v=>Math.min(f,Math.max(i,v||0));
   const b=[i,cl(t.despacho),cl(t.chegada),cl(t.inicio),cl(t.pedido),f];for(let k=1;k<b.length;k++)if(b[k]<b[k-1])b[k]=b[k-1];
   return [1,2,3,4,5].map(k=>b[k]-b[k-1])}
-const kdT=c=>(c.validadoEm||(typeof gFimAb==='function'?gFimAb(c):Date.now()))-gIni(c),kdD=c=>g4Lim(c)-kdT(c);
+const kdT=c=>c.validadoEm&&typeof mexDe==='function'&&mexDe(c)?mexAlvo(c):(c.validadoEm||(typeof gFimAb==='function'?gFimAb(c):Date.now()))-gIni(c),kdD=c=>g4Lim(c)-kdT(c);
 const kdLAB={all:'Chamados no período',ab:'Em aberto agora',rei:'Reincidências (30 dias)',mttr:'MTTR médio: chamados validados',desp:'Tempo até o despacho',sla:'SLA: chamados validados',imp:'Improdutivos',enc:'Encaminhados para outra equipe'};
 function kdLista(f){const P=KD.P,V=P.filter(c=>c.validadoEm),re=(ui.gArea||'gtd')==='re';
   if(f==='ok')return[V.filter(c=>kdD(c)>=0),re?'Dentro do prazo: chamados que ganharam':'Até 4 horas: chamados que ganharam','Validados no período dentro do prazo. A folga é quanto sobrou do prazo.'];
@@ -19312,19 +19312,19 @@ function kdLista(f){const P=KD.P,V=P.filter(c=>c.validadoEm),re=(ui.gArea||'gtd'
   return[P.filter(F),kdLAB[f]||'Chamados',f==='desp'?'Do maior tempo até o despacho para o menor.':f==='ab'?'Ainda sem validação do NOC: o MTTR está contando.':'Chamados do período, pelo dia de início.']}
 const kdF=v=>{const m=Math.round(Math.abs(v)/60000);return(v<0?'-':'')+(m>=60?Math.floor(m/60)+'h'+String(m%60).padStart(2,'0'):m+' min')};
 function kdHtml(){const[L0,t,s]=kdLista(KD.f);let L=L0.slice();const ab=c=>!c.validadoEm;
-  if(KD.sub==='ok')L=L.filter(c=>!ab(c)&&kdD(c)>=0);if(KD.sub==='no')L=L.filter(c=>!ab(c)&&kdD(c)<0);
+  if(KD.sub==='ok')L=L.filter(c=>!ab(c)&&kdD(c)>=0);if(KD.sub==='no')L=L.filter(c=>!ab(c)&&kdD(c)<0);if(KD.sub==='exp')L=L.filter(mexDe);
   L.sort(KD.ord==='desp'?(a,b)=>kdEt(b)[0]-kdEt(a)[0]:KD.ord==='mttr'?(a,b)=>kdT(b)-kdT(a):(a,b)=>kdD(a)-kdD(b));
   const V=L.filter(c=>!ab(c)),med=V.length?V.reduce((q,c)=>q+kdT(c),0)/V.length:null,em=V.length?KD_ET.map((e,i)=>[e[0],V.reduce((q,c)=>q+kdEt(c)[i],0)/V.length]).sort((a,b)=>b[1]-a[1])[0]:null;
   const mx=Math.max(1,...L.map(c=>Math.max(kdT(c),g4Lim(c)))),ex=c=>((S.expurgosG||{})[c.id]);
   return `<div class="kdh"><div><h2>${esc(t)}</h2><p class="muted">${esc(s)} ${dBR(ui.gpIni)} a ${dBR(ui.gpFim)}.</p></div><div class="kdac"><button class="btn sm" data-act="kdXlsx">Baixar planilha</button><button class="btn sm" data-act="kdX">Fechar ✕</button></div></div>
    <div class="kdb"><div class="kdsum"><div><b>${L.length}</b><span>chamados</span></div><div><b>${med==null?'—':kdF(med)}</b><span>MTTR médio da lista</span></div><div><b>${V.filter(c=>kdD(c)>=0).length} / ${V.filter(c=>kdD(c)<0).length}</b><span>no prazo / fora do prazo</span></div><div><b>${em?esc(em[0]):'—'}</b><span>etapa que mais pesa${em?' ('+kdF(em[1])+' em média)':''}</span></div></div>
-   <div class="kdfil">${[['todos','Todos'],['ok','Só no prazo'],['no','Só fora do prazo']].map(([k,n])=>`<button data-act="kdSub" data-v="${k}" aria-pressed="${KD.sub===k}">${n}</button>`).join('')}<span style="flex:1"></span>${[['est','Ordenar por estouro'],['mttr','por MTTR'],['desp','por despacho']].map(([k,n])=>`<button data-act="kdOrd" data-v="${k}" aria-pressed="${KD.ord===k}">${n}</button>`).join('')}</div>
+   <div class="kdfil">${[['todos','Todos'],['ok','Só no prazo'],['no','Só fora do prazo'],['exp','Expurgados ('+L0.filter(mexDe).length+')']].map(([k,n])=>`<button data-act="kdSub" data-v="${k}" aria-pressed="${KD.sub===k}">${n}</button>`).join('')}<span style="flex:1"></span>${[['est','Ordenar por estouro'],['mttr','por MTTR'],['desp','por despacho']].map(([k,n])=>`<button data-act="kdOrd" data-v="${k}" aria-pressed="${KD.ord===k}">${n}</button>`).join('')}</div>${KD.sub==='exp'?mexPainel(L0):''}
    <div class="kdleg">${KD_ET.map(e=>`<span><i style="background:${e[1]}"></i>${e[0]}</span>`).join('')}<span><i style="background:var(--ink);width:2px"></i>prazo</span><span>· o tempo do relatório (RFO) não entra</span></div>
    <div class="tablewrap"><table class="kdt"><thead><tr><th>Chamado</th><th>Categoria · prioridade</th><th>Técnico</th><th style="min-width:200px">MTTR por etapa</th><th class="r">MTTR</th><th class="r">Prazo</th><th class="r">Folga / estouro</th></tr></thead><tbody>
-   ${L.map(c=>{const E=kdEt(c),T=kdT(c),d=kdD(c),o=KD.open===c.id;return `<tr class="kdr" data-act="kdOpen" data-id="${c.id}"><td><b>O&amp;M ${esc(c.pom||'')}</b><small>${esc(c.cliente||'')} · ${esc(c.cidade||'')} · ${dBR(isoD(new Date(gIni(c)))).slice(0,5)}</small>${ex(c)?'<span class="chip">expurgado</span>':''}</td><td>${esc(c.categoria||'—')}<small>${esc(c.prioridade||'')}${(ui.gArea||'gtd')==='re'?' ('+reLimH(c)+'h)':''}</small></td><td>${esc(gTecN(c.tec)||'—')}</td>
+   ${L.map(c=>{const E=kdEt(c),T=kdT(c),d=kdD(c),o=KD.open===c.id;return `<tr class="kdr" data-act="kdOpen" data-id="${c.id}"><td><b>O&amp;M ${esc(c.pom||'')}</b><small>${esc(c.cliente||'')} · ${esc(c.cidade||'')} · ${dBR(isoD(new Date(gIni(c)))).slice(0,5)}</small>${mexChip(c)}${ex(c)?'<span class="chip">etapas expurgadas</span>':''}</td><td>${esc(c.categoria||'—')}<small>${esc(c.prioridade||'')}${(ui.gArea||'gtd')==='re'?' ('+reLimH(c)+'h)':''}</small></td><td>${esc(gTecN(c.tec)||'—')}</td>
     <td><div class="kdtl">${E.map((v,i)=>`<i style="width:${v/mx*100}%;background:${KD_ET[i][1]}" title="${KD_ET[i][0]}: ${kdF(v)}"></i>`).join('')}<span class="kdlim" style="left:${g4Lim(c)/mx*100}%"></span></div></td>
-    <td class="r"><b>${kdF(T)}</b>${ab(c)?'<small>contando</small>':''}</td><td class="r">${kdF(g4Lim(c))}</td><td class="r">${ab(c)?'<span class="chip">em aberto</span>':`<b class="${d>=0?'kdok':'kdno'}">${d>=0?'+'+kdF(d)+' de folga':kdF(-d)+' acima'}</b>`}</td></tr>
-    ${o?`<tr class="kddet"><td colspan="7"><div class="kdet">${E.map((v,i)=>`<div><span style="color:${KD_ET[i][1]}">●</span> ${KD_ET[i][0]}<b>${kdF(v)}</b></div>`).join('')}</div><div class="kdac" style="margin-top:8px"><button class="btn sm primary" data-act="kdAbrir" data-id="${c.id}">Abrir o chamado</button>${c.ts&&c.validadoEm&&c.ts.rfo-c.validadoEm>=60000?`<small class="muted">Relatório (RFO) feito ${kdF(c.ts.rfo-c.validadoEm)} depois da validação: não conta no MTTR.</small>`:''}</div></td></tr>`:''}`}).join('')||'<tr><td colspan="7" class="muted">Nenhum chamado.</td></tr>'}</tbody></table></div></div>`}
+    <td class="r"><b>${kdF(T)}</b>${mexCel(c)}${ab(c)?'<small>contando</small>':''}</td><td class="r">${kdF(g4Lim(c))}</td><td class="r">${ab(c)?'<span class="chip">em aberto</span>':`<b class="${d>=0?'kdok':'kdno'}">${d>=0?'+'+kdF(d)+' de folga':kdF(-d)+' acima'}</b>`}</td></tr>
+    ${o?`<tr class="kddet"><td colspan="7"><div class="kdet">${E.map((v,i)=>`<div><span style="color:${KD_ET[i][1]}">●</span> ${KD_ET[i][0]}<b>${kdF(v)}</b></div>`).join('')}</div><div class="kdac" style="margin-top:8px"><button class="btn sm primary" data-act="kdAbrir" data-id="${c.id}">Abrir o chamado</button>${mexBtn(c)}${c.ts&&c.validadoEm&&c.ts.rfo-c.validadoEm>=60000?`<small class="muted">Relatório (RFO) feito ${kdF(c.ts.rfo-c.validadoEm)} depois da validação: não conta no MTTR.</small>`:''}</div></td></tr>`:''}`}).join('')||'<tr><td colspan="7" class="muted">Nenhum chamado.</td></tr>'}</tbody></table></div></div>`}
 function kdRender(){let el=$('kdDr');if(!KD.f){if(el)el.remove();const o=$('kdOv');if(o)o.remove();return}
   if(!el){const ov=document.createElement('div');ov.id='kdOv';ov.dataset.act='kdX';document.body.appendChild(ov);el=document.createElement('aside');el.id='kdDr';el.setAttribute('aria-label','Chamados');document.body.appendChild(el)}
   const sc=(el.querySelector('.kdb')||{}).scrollTop||0;el.innerHTML=kdHtml();const b=el.querySelector('.kdb');if(b)b.scrollTop=sc}
@@ -19334,7 +19334,7 @@ Object.assign(ACT,{kdA:el=>{KD.f=el.dataset.f;KD.sub='todos';KD.open=null;KD.ord
   kdAbrir:el=>{const id=el.dataset.id;KD.f=null;kdRender();ACT.gAbrir({dataset:{id}})},
   kdXlsx:()=>{const[L]=kdLista(KD.f),dt=v=>v?new Date(v).toLocaleString('pt-BR'):'',m=v=>Math.round(v/60000);
     xlsxBaixar(`chamados_${KD.f.replace(/\W+/g,'_')}_${ui.gpIni}_a_${ui.gpFim}`,[['Chamados',L.map(c=>{const E=kdEt(c),d=kdD(c);return{'O&M':c.pom||'',Cliente:c.cliente||'',Cidade:c.cidade||'',Categoria:c.categoria||'',Prioridade:c.prioridade||'',Técnico:gTecN(c.tec)||'','Início do MTTR':dt(gIni(c)),'Validação do NOC':dt(c.validadoEm),
-      'Até o despacho (min)':m(E[0]),'Deslocamento (min)':m(E[1]),'Espera no local (min)':m(E[2]),'Atendimento (min)':m(E[3]),'Aguardando o NOC (min)':m(E[4]),'MTTR (min)':m(kdT(c)),'Prazo (min)':m(g4Lim(c)),'Folga (+) / estouro (-) (min)':c.validadoEm?m(d):'','Situação':c.validadoEm?(d>=0?'No prazo':'Fora do prazo'):'Em aberto',Expurgado:(S.expurgosG||{})[c.id]?'Sim':''}})]])}});
+      'Até o despacho (min)':m(E[0]),'Deslocamento (min)':m(E[1]),'Espera no local (min)':m(E[2]),'Atendimento (min)':m(E[3]),'Aguardando o NOC (min)':m(E[4]),'MTTR (min)':m(kdT(c)),'Prazo (min)':m(g4Lim(c)),'Folga (+) / estouro (-) (min)':c.validadoEm?m(d):'','Situação':c.validadoEm?(d>=0?'No prazo':'Fora do prazo'):'Em aberto','Etapas expurgadas (tempos)':(S.expurgosG||{})[c.id]?'Sim':'',...mexCols(c)}})]])}});
 /* o painel guarda os chamados do período e vira clicável */
 {const _gp=gPainelGeral;gPainelGeral=function(){const h=_gp.apply(this,arguments);if(!kdOn())return h;try{
   const ini=ui.gpIni,fim=ui.gpFim;KD.P=G.ch.filter(c=>c.status!=='cancelado'&&gDiaDe(c)>=ini&&gDiaDe(c)<=fim);
@@ -20419,7 +20419,7 @@ const tkCod=c=>txPomV(c)||c.pom||'';
 const tkR=c=>(c.rfo&&c.rfo.v==='tx')?c.rfo:(c.rfo||{});
 const tkAb=c=>GTD_ABERTOS.includes(c.status);
 /* MTTR: só corretivas validadas que contam no MTTR (Improdutiva e Encaminhado para NOC ficam fora, como no resto da ferramenta) */
-const tkMt=c=>c.validadoEm&&!(typeof txSemMttr==='function'&&txSemMttr(c))?c.validadoEm-gIni(c):null;
+const tkMt=c=>c.validadoEm&&!(typeof txSemMttr==='function'&&txSemMttr(c))?gMttrMs(c):null;
 const tkFmtH=ms=>{if(ms==null||isNaN(ms))return '—';const m=Math.max(0,Math.round(ms/6e4));return Math.floor(m/60)+'h'+String(m%60).padStart(2,'0')};
 const tkD=t=>t?new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit'}):'—';
 const tkDH=t=>t?new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
@@ -20627,8 +20627,8 @@ viewTxPainel=function(){const K=ui.txK&&(TXK_N[ui.txK]||ui.txK==='geral')?ui.txK
    ${TXP.err?`<div class="result bad">${esc(TXP.err)}</div>`:''}${K==='geral'?tkGeral():tkDet(K)}</div>`};
 /* ---------- ações ---------- */
 function tkCsv(K){const T=tkS(),L=T._csv||[],sep=';',q=v=>{v=v==null?'':String(v).replace(/\r?\n/g,' ');return /[;"]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-  const cab=['Data','Chamado','POP','Tipo','Técnico','Situação','Duração (MTTR)','Causa raiz','Ação','Resultado','O que fazer','Observações'];
-  const lin=L.map(c=>{const r=tkR(c),t=txT(c);return [tkD(tkDt(c)),tkCod(c),tkPop(c),TXK_N[t]||'',tkTec(c),tkSit(c),t==='corr'?tkFmtH(tkMt(c)):'',r.raiz||'',r.acao||'',r.desfecho||'',txOq(c)||c.motivo||'',r.detalhes||r.feito||r.gobs||'']});
+  const cab=['Data','Chamado','POP','Tipo','Técnico','Situação','Duração (MTTR)','MTTR real','MTTR expurgado','Motivo do expurgo','Expurgado por','Expurgado em','Causa raiz','Ação','Resultado','O que fazer','Observações'];
+  const lin=L.map(c=>{const r=tkR(c),t=txT(c);return [tkD(tkDt(c)),tkCod(c),tkPop(c),TXK_N[t]||'',tkTec(c),tkSit(c),t==='corr'?tkFmtH(tkMt(c)):'',t==='corr'&&c.validadoEm?tkFmtH(mexReal(c)):'',...(x=>[x['MTTR expurgado'],x['Motivo do expurgo'],x['Expurgado por'],x['Expurgado em']])(mexCols(c)),r.raiz||'',r.acao||'',r.desfecho||'',txOq(c)||c.motivo||'',r.detalhes||r.feito||r.gobs||'']});
   const csv='﻿'+[cab].concat(lin).map(l=>l.map(q).join(sep)).join('\r\n'),b=new Blob([csv],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');
   a.href=URL.createObjectURL(b);a.download=`transmissao_${K}_${hoje()}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast(`Planilha com ${L.length} linha${L.length===1?'':'s'} baixada.`)}
 Object.assign(ACT,{tk:el=>{const T=tkS(),o=el.dataset.o,v=el.dataset.v;
@@ -25113,7 +25113,7 @@ function gkAnt(fn){const a=ui.gpIni,b=ui.gpFim,[x,y]=gkAntPer();ui.gpIni=x;ui.gp
 const gkCard=(l,v,s,dl,act)=>`<${act?`button type="button" data-act="kdA" data-f="${act}"`:'div'} class="gfc${act?' gkbt':''}"><span class="l">${l}</span><span class="v">${v}</span><span class="s">${s||'&nbsp;'}</span><span class="d">${dl?`<em class="${dl[1]}">${dl[0]}</em> vs. ${gkAntPer()[2]}`:'&nbsp;'}</span></${act?'button':'div'}>`;
 const gkPer=()=>{const i=ui.gpIni||hoje().slice(0,8)+'01',f=ui.gpFim||hoje();ui.gpIni=i;ui.gpFim=f;return[i,f]};
 const gkP=()=>{const[i,f]=gkPer();return G.ch.filter(c=>c.status!=='cancelado'&&gDiaDe(c)>=i&&gDiaDe(c)<=f)};
-const gkMed=L=>L.length?L.reduce((s,x)=>s+x,0)/L.length:null,gkT=c=>c.validadoEm-gIni(c),gkOk=c=>gkT(c)<=g4Lim(c);
+const gkMed=L=>L.length?L.reduce((s,x)=>s+x,0)/L.length:null,gkT=c=>gMttrMs(c),gkOk=c=>gkT(c)<=g4Lim(c);
 const gkDur=ms=>ms==null?'—':gDur(ms),gkCid=c=>c.cidade?String(c.cidade).toLowerCase().replace(/(^|\s)\S/g,x=>x.toUpperCase()):'Sem cidade';
 const gkCli=c=>esc(c.cliente||'—')+(c.etiqueta?' · '+esc(c.etiqueta):'');
 const gkEf=(o,n)=>{if(!n)return '<span class="mu">—</span>';const p=Math.round(o/n*1000)/10;return `<span class="gkef"><span class="gkefb"><i style="width:${Math.min(p,100)}%;background:${p>=G4_META?'#7cb342':'#c0504d'}"></i><em style="left:${G4_META}%"></em></span><b class="${p>=G4_META?'':'dn'}">${g4Pct(p)}</b></span>`};
@@ -27776,11 +27776,11 @@ function txvCorrLista(L0){const lim=ui.txvAll_corr?999:15,X=L0.slice().sort((a,b
   try{if(rgVe()&&!RG.ok&&!RG.carregando)rgCarregar().then(()=>render())}catch(e){}
   const ab=c=>!c.validadoEm,hr=G.hora||{};
   const rows=X.slice(0,lim).map(c=>{const E=kdEt(c),T=kdT(c),d=kdD(c),o=ui.txvOpen===c.id,a=hr[c.id],fm=txSemMttr(c);
-    return `<tr class="kdr txvr${o?' on':''}" data-act="txvOpen" data-id="${c.id}" aria-expanded="${o}"><td><b>${esc(tkCod(c)||'—')}</b><small>${esc(tkPop(c))} · ${dBR(txvDia(c)).slice(0,5)}</small>${a?'<span class="chip info">horário corrigido</span>':''}</td><td>${esc(txCatTxt(c)||'—')}</td><td>${esc(tkTec(c))}</td>
+    return `<tr class="kdr txvr${o?' on':''}" data-act="txvOpen" data-id="${c.id}" aria-expanded="${o}"><td><b>${esc(tkCod(c)||'—')}</b><small>${esc(tkPop(c))} · ${dBR(txvDia(c)).slice(0,5)}</small>${a?'<span class="chip info">horário corrigido</span>':''}${mexChip(c)}</td><td>${esc(txCatTxt(c)||'—')}</td><td>${esc(tkTec(c))}</td>
      <td><div class="kdtl">${E.map((v,i)=>`<i style="width:${v/mx*100}%;background:${KD_ET[i][1]}" title="${KD_ET[i][0]}: ${kdF(v)}"></i>`).join('')}${fm?'':`<span class="kdlim" style="left:${g4Lim(c)/mx*100}%"></span>`}</div></td>
-     <td class="r"><b class="${fm?'mu':''}">${kdF(T)}</b>${fm?'<small>fora do MTTR</small>':ab(c)?'<small>contando</small>':''}</td><td class="r">${ab(c)?'<span class="chip">em aberto</span>':fm?'<span class="mu">—</span>':`<b class="${d>=0?'kdok':'kdno'}">${d>=0?'+'+kdF(d)+' de folga':kdF(-d)+' acima'}</b>`}</td><td class="txvch" aria-hidden="true">${o?ICN.up:ICN.dn}</td></tr>
+     <td class="r"><b class="${fm?'mu':''}">${kdF(T)}</b>${mexCel(c)}${fm?'<small>fora do MTTR</small>':ab(c)?'<small>contando</small>':''}</td><td class="r">${ab(c)?'<span class="chip">em aberto</span>':fm?'<span class="mu">—</span>':`<b class="${d>=0?'kdok':'kdno'}">${d>=0?'+'+kdF(d)+' de folga':kdF(-d)+' acima'}</b>`}</td><td class="txvch" aria-hidden="true">${o?ICN.up:ICN.dn}</td></tr>
      ${o?`<tr class="kddet"><td colspan="7"><div class="kdet">${E.map((v,i)=>`<div><span style="color:${KD_ET[i][1]}">●</span> ${KD_ET[i][0]}<b>${kdF(v)}</b></div>`).join('')}</div>
-      <div class="kdac" style="margin-top:8px"><button class="btn sm primary" data-act="gAbrir" data-id="${c.id}">Abrir o chamado</button>${c.validadoEm&&typeof ghPode==='function'&&ghPode()?`<button class="btn sm" data-act="ghAbrir" data-id="${c.id}">${a?'Ver ou desfazer a correção':'Corrigir horário'}</button>`:''}${typeof rcHistAbre==='function'&&rcEhGestao()?`<button class="btn sm" data-act="rcHist" data-id="${c.id}">Histórico do chamado</button>`:''}
+      <div class="kdac" style="margin-top:8px"><button class="btn sm primary" data-act="gAbrir" data-id="${c.id}">Abrir o chamado</button>${mexBtn(c)}${c.validadoEm&&typeof ghPode==='function'&&ghPode()?`<button class="btn sm" data-act="ghAbrir" data-id="${c.id}">${a?'Ver ou desfazer a correção':'Corrigir horário'}</button>`:''}${typeof rcHistAbre==='function'&&rcEhGestao()?`<button class="btn sm" data-act="rcHist" data-id="${c.id}">Histórico do chamado</button>`:''}
        ${a?`<small class="muted">Horário corrigido por ${esc(a.por_nome||'—')}: terminou ${new Date(a.fim).toLocaleString('pt-BR').slice(0,17)} (${esc(a.motivo||'')}). O registro original continua no chamado.</small>`:''}</div>
       ${typeof rcSecao==='function'?rcSecao(c):''}</td></tr>`:''}`}).join('');
   return `<section class="panel gfp"><div class="secth"><h3>Corretivas do período <span class="mu" style="font-weight:500">· ${X.length}</span></h3><span class="muted">toque na corretiva para ver as etapas, o histórico e os relatos</span></div>
@@ -28035,7 +28035,7 @@ function chVerPayload(r0,P){try{if(!r0||!P||!P.dados)return P;const rev=(r0.dado
    nada esperando para salvar, fila do modo sem internet vazia, nenhuma janela aberta e ninguém digitando.
    Se não for seguro, mostra um aviso e tenta de novo em 30 s. Não entra em laço: para cada versão tenta recarregar
    no máximo uma vez a cada 3 minutos. A cada publicação, APP_VER e versao.json recebem o mesmo número. */
-const APP_VER='2026-12-23.5';
+const APP_VER='2026-12-23.6';
 const AU={t:null,aviso:false};
 function auSeguro(){try{if(typeof SYNC_PEND!=='undefined'&&SYNC_PEND)return false;if(window.OFF&&OFF.pend&&OFF.pend()>0)return false;
   const m=document.getElementById('modal');if(m&&m.classList.contains('open'))return false;const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&String(ae.value||'').length)return false;return true}catch(e){return false}}
@@ -28399,6 +28399,63 @@ Object.assign(ACT,{
 document.head.insertAdjacentHTML('beforeend','<style>.grcit{align-items:flex-start}.grctab{font-size:12.5px;margin-top:6px;width:100%}.grctab td,.grctab th{padding:4px 6px;text-align:left;vertical-align:top;word-break:break-word}.grctab td:nth-child(2){color:var(--bad)}#grcBar .offbar{margin-bottom:10px}</style>');
 setTimeout(()=>grcCarregar(),5000);setInterval(()=>{if(document.visibilityState==='visible')grcCarregar()},5*60e3);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-RECUS.em>60e3)grcCarregar()});
+
+/* ---------- 23/12: EXPURGO DO MTTR POR CHAMADO (pedido do Rubens · ajuste 126 no banco) ----------
+   GTD, RE Corretiva e Transmissão. Na lista de chamados do painel (clicar em "Chamados no período" ou no MTTR, e na aba
+   Corretiva da Transmissão), coordenação e supervisão podem expurgar um chamado validado com MTTR acima de 3h59, com
+   motivo obrigatório. O chamado continua contando na quantidade, mas o MTTR dele passa a valer o prazo menos 1 minuto (GTD e
+   Transmissão: 3h59; RE Corretiva: SLA da prioridade menos 1 min, ex. 23h59) em todos
+   os indicadores (MTTR médio, % no prazo, por técnico, por categoria), nas listas e nas planilhas, que trazem também o
+   MTTR real, o motivo, quem e quando. Filtro "Expurgados" na lista, com os motivos. Desfazer volta ao MTTR real (o
+   histórico fica no banco). Todas as contas de MTTR passam por gMttrMs(c) (troca no inj2.py de gMttrMs(c)). */
+const MEX_MS=239*60000,MEX={M:{},ok:false,carregando:false,em:0};
+/* quanto o expurgado conta: o prazo do chamado menos 1 minuto (GTD e Transmissão: 4h → 3h59; RE Corretiva: o SLA da prioridade, ex. 24h → 23h59) */
+const mexAlvo=c=>{let L=4*3600e3;try{if(typeof g4Lim==='function'){const v=+g4Lim(c);if(v>0)L=v}}catch(e){}return Math.max(60000,L-60000)};
+const mexPode=()=>!!ME&&['coordenador','supervisor'].includes(ME.papel);
+const mexDe=c=>!!c&&!!c.validadoEm&&!!(MEX.M[c.id]&&MEX.M[c.id].ativo);
+/* MTTR real com as mesmas regras das telas: fim no pedido de validação aceito (18/12) e correção de horário (ghCom) */
+const mexReal=c=>(c._valNoc||c._hAj||typeof ghCom!=='function')?c.validadoEm - gIni(c):ghCom(()=>c.validadoEm - gIni(c));
+function gMttrMs(c){return mexDe(c)?mexAlvo(c):c.validadoEm - gIni(c)}
+async function mexCarregar(){if(MEX.carregando||!ME||gTecPerfil())return;MEX.carregando=true;try{const r=await sb.from('ag_expurgos_mttr').select('*');
+  if(!r.error){const m={};(r.data||[]).forEach(x=>m[x.chamado]=x);MEX.M=m;MEX.ok=true;MEX.em=Date.now()}}catch(e){}finally{MEX.carregando=false}try{render();if(typeof kdRender==='function'&&KD.f)kdRender()}catch(e){}}
+setTimeout(()=>mexCarregar(),3500);setInterval(()=>{if(document.visibilityState==='visible')mexCarregar()},5*60e3);
+const mexQuando=v=>v?new Date(v).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+const mexChip=c=>mexDe(c)?`<span class="chip warn" title="${esc(MEX.M[c.id].motivo||'')}">MTTR expurgado</span>`:'';
+const mexCel=c=>mexDe(c)?`<small>real ${kdF(mexReal(c))}</small>`:'';
+const mexBtn=c=>{if(!c||!c.validadoEm)return '';const x=MEX.M[c.id];
+  if(mexDe(c))return (mexPode()?`<button class="btn sm" data-act="mexDesf" data-id="${c.id}">Desfazer expurgo</button>`:'')+`<small class="muted mexinfo">MTTR expurgado por ${esc(x.por_nome||'—')} em ${mexQuando(x.em)}: conta ${kdF(mexAlvo(c))} (real ${kdF(mexReal(c))}). Motivo: ${esc(x.motivo||'')}</small>`;
+  if(!mexPode())return '';if(mexReal(c)<=mexAlvo(c))return '';
+  return `<button class="btn sm" data-act="mexAbrir" data-id="${c.id}">Expurgar MTTR</button>`};
+const mexCols=c=>{const x=mexDe(c)?MEX.M[c.id]:null;return{'MTTR real (min)':c.validadoEm?Math.round(mexReal(c)/60000):'','MTTR expurgado':x?'Sim (conta '+kdF(mexAlvo(c))+')':'','Motivo do expurgo':x?x.motivo||'':'','Expurgado por':x?x.por_nome||'':'','Expurgado em':x?mexQuando(x.em):''}};
+function mexPainel(L){const E=L.filter(mexDe);if(!E.length)return '<p class="muted" style="margin:8px 0">Nenhum chamado expurgado nesta lista.</p>';
+  const ganho=E.reduce((s,c)=>s+(mexReal(c)-mexAlvo(c)),0);
+  return `<div class="mexp"><p><b>${E.length} ${E.length===1?'chamado expurgado':'chamados expurgados'}</b> nesta lista: cada um conta o prazo menos 1 minuto no MTTR (somados, ${kdF(ganho)} a menos que o real). Motivos:</p>
+   <div class="tablewrap"><table class="kdt mext"><thead><tr><th>Chamado</th><th class="r">MTTR real</th><th class="r">Conta</th><th>Motivo</th><th>Quem e quando</th></tr></thead><tbody>${E.map(c=>{const x=MEX.M[c.id];return `<tr><td><b>${esc(c.pom?'O&M '+c.pom:(typeof tkCod==='function'?tkCod(c):'')||'—')}</b><small>${esc(c.cliente||'')}</small></td><td class="r">${kdF(mexReal(c))}</td><td class="r">${kdF(mexAlvo(c))}</td><td>${esc(x.motivo||'')}</td><td><small>${esc(x.por_nome||'—')} · ${mexQuando(x.em)}</small></td></tr>`}).join('')}</tbody></table></div></div>`}
+const mexAch=id=>(G.__full||G.ch||[]).find(x=>x.id===id);
+Object.assign(ACT,{
+  mexAbrir:el=>{const c=mexAch(el.dataset.id);if(!c)return;if(!mexPode())return semPerm();
+    openModal(`<h3>Expurgar o MTTR do chamado</h3><p class="muted">${esc(c.pom?'O&M '+c.pom:'')} · ${esc(c.cliente||'')} · validado ${mexQuando(c.validadoEm)}</p>
+     <div class="kdsum" style="margin:12px 0"><div><b>${kdF(mexReal(c))}</b><span>MTTR real</span></div><div><b>${kdF(mexAlvo(c))}</b><span>vai contar nos indicadores (prazo de ${kdF(mexAlvo(c)+60000)} menos 1 min)</span></div></div>
+     <p class="muted" style="font-size:13.5px">O chamado continua contando na quantidade. Só o MTTR dele passa a valer ${kdF(mexAlvo(c))} no MTTR médio, no % no prazo, nas listas e nas planilhas. As planilhas trazem também o MTTR real e o motivo.</p>
+     <label class="f"><span>Motivo do expurgo *</span><textarea class="inp" id="mexMot" rows="4" placeholder="Ex.: cliente não liberou o acesso ao local até as 14h (contato com Fulano, protocolo 123)."></textarea></label>
+     <div class="actions"><button class="btn" data-act="close">Voltar</button><button class="btn primary" data-act="mexOk" data-id="${c.id}">Expurgar</button></div>`);setTimeout(()=>{const t=$('mexMot');if(t)t.focus()},50)},
+  mexOk:async el=>{const id=el.dataset.id,c=mexAch(id),m=(($('mexMot')||{}).value||'').trim();if(!c)return;
+    if(m.length<10){toast('Escreva o motivo do expurgo (pelo menos 10 letras).','bad');const t=$('mexMot');if(t){t.classList.add('bad');t.focus()}return}
+    const row={chamado:id,motivo:m,mttr_real_min:Math.round(mexReal(c)/60000),ativo:true,por_nome:ME.nome||'',em:new Date().toISOString(),desfeito_por:null,desfeito_em:null};
+    const r=await sb.from('ag_expurgos_mttr').upsert(row,{onConflict:'chamado'}).select().maybeSingle();
+    if(r.error){toast('Não foi possível expurgar: '+r.error.message,'bad');return}
+    MEX.M[id]=r.data||Object.assign({},MEX.M[id]||{},row);closeModal();render();if(KD.f)kdRender();toast('MTTR expurgado: o chamado passa a contar '+kdF(mexAlvo(c))+'.')},
+  mexDesf:async el=>{const id=el.dataset.id;if(!mexPode())return semPerm();if(ui.mexDesfOk!==id){ui.mexDesfOk=id;toast('Toque de novo em "Desfazer expurgo" para confirmar: o chamado volta a contar o MTTR real.','bad');setTimeout(()=>{if(ui.mexDesfOk===id)ui.mexDesfOk=null},8000);return}
+    ui.mexDesfOk=null;const r=await sb.from('ag_expurgos_mttr').update({ativo:false,desfeito_por:ME.nome||'',desfeito_em:new Date().toISOString()}).eq('chamado',id).select().maybeSingle();
+    if(r.error){toast('Não foi possível desfazer: '+r.error.message,'bad');return}MEX.M[id]=r.data||Object.assign({},MEX.M[id],{ativo:false});render();if(KD.f)kdRender();toast('Expurgo desfeito: o chamado volta a contar o MTTR real.')},
+  txvMex:()=>{ui.txvMex=!ui.txvMex;render()}});
+/* etapas na barra do MTTR: no expurgado, proporcionais aos 3h59 */
+{const _e=kdEt;kdEt=function(c){const E=_e.apply(this,arguments);if(!mexDe(c))return E;const s=E.reduce((a,b)=>a+b,0)||1;return E.map(v=>v*mexAlvo(c)/s)}}
+/* Transmissão · aba Corretiva: filtro "Só expurgados" com os motivos */
+{const _l=txvCorrLista;txvCorrLista=function(L0){const n=(L0||[]).filter(mexDe).length,f=!!ui.txvMex&&n>0,L=f?L0.filter(mexDe):L0;let h=_l.call(this,L);
+  const bar=`<div class="kdfil" style="margin:0 0 10px"><button data-act="txvMex" aria-pressed="${!f}">Todas (${(L0||[]).length})</button><button data-act="txvMex" aria-pressed="${f}" ${n?'':'disabled'}>Expurgadas (${n})</button></div>${f?mexPainel(L0):''}`;
+  return h.replace(/(<section class="panel gfp"><div class="secth">[\s\S]*?<\/div>)/,'$1'+bar)}}
+document.head.insertAdjacentHTML('beforeend','<style>body:has(#kdDr) .modal.open{z-index:240}.mexp{background:var(--warn-soft,#fff6e0);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0 12px}.mexp p{margin:0 0 8px}.mext td,.mext th{font-size:13px}.mexinfo{display:block;margin-top:6px;flex-basis:100%}.kdt td small{display:block}</style>');
 
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
    Tudo o que a ferramenta lê e grava no Supabase passa por aqui (createClient com global.fetch = OFF.fetch).
