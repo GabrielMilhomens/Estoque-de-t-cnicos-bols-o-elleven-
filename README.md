@@ -319,6 +319,7 @@ A cota de 1 GB é da organização Netturbo no Supabase e soma este projeto (`es
 128. `agenda_ajuste_127_chamado_manual.sql` — função `ag_chamado_manual` (só coordenação e supervisão; chamado concluído com início do MTTR e validação informados, `dados.manual`); `ag_chamado_guard` mantém o `validado_em` nesse INSERT e `ag_chamado_avisos` não avisa. Para voltar: `agenda_desfazer_ajuste_127.sql`. Não vai para o GitHub.
 129. `agenda_ajuste_128_recusa_silenciosa.sql` — função `ag_registrar_recusa`: o aparelho registra na quarentena (`ag_gravacoes_recusadas`) a gravação recusada pela trava de cópia antiga antes de descartá-la. Para voltar: `drop function public.ag_registrar_recusa(jsonb);`. Não vai para o GitHub.
 130. `agenda_ajuste_129_aparelhos_parados.sql` — tabela `ag_disp_fila` (um registro por usuário com fila pendente; leitura só para a gestão) e função `ag_disp_fila_reporta`. Para voltar: `agenda_desfazer_ajuste_129.sql`. Não vai para o GitHub.
+131. `agenda_ajuste_130_re_copias_cia.sql` — RE Preventiva: 1.572 cópias de CIA (criadas pela importação que só via 1.000 atividades) guardadas em `ag_re_prog_dup_bkp` e removidas; gatilho `ag_re_prog_sem_copia` ignora nova atividade com a mesma chave de CIA. Não vai para o GitHub.
 
 Os scripts são idempotentes (`if not exists`, `drop policy if exists`, `create or replace`) e podem ser executados de novo sem perda de dados.
 
@@ -1457,6 +1458,7 @@ Registro das mudanças no código. A cada alteração, este README é atualizado
 
 | Data | Alteração | Arquivos e passos |
 |---|---|---|
+| 25/12/2026 | RE Preventiva: limpeza de 1.572 cópias de CIA (cópia de segurança em `ag_re_prog_dup_bkp`) e trava contra novas cópias | Só banco: `agenda_ajuste_130_re_copias_cia.sql` |
 | 25/12/2026 | RE Preventiva: carregamento em páginas (a gestão via só 1.000 das 2.866 atividades); o mesmo para registros da RE, histórico de melhorias e relatos da gestão | `agenda.html`, `versao.json`. Sem SQL |
 | 23/12/2026 | Aparelhos com registros parados: aviso para a gestão e orientação ao técnico depois de 30 min | `agenda.html` (novo `mod/dispfila.js`), `versao.json`. Banco (não vai para o GitHub): `agenda_ajuste_129_aparelhos_parados.sql`; desfazer: `agenda_desfazer_ajuste_129.sql` |
 | 23/12/2026 | Registro manual de chamado; cópia do aparelho sem chamados de outro técnico; recusas de proteção sem aviso na tela (vão para a quarentena); corretivo agendado por engano passa a contar do NOC | `agenda.html` (novos `mod/manual.js`, `mod/nocag.js`; `mod/offerr.js`, `inj2.py`), `versao.json`. Banco (não vai para o GitHub): `agenda_ajuste_127_chamado_manual.sql` (desfazer: `agenda_desfazer_ajuste_127.sql`), `agenda_ajuste_128_recusa_silenciosa.sql` |
