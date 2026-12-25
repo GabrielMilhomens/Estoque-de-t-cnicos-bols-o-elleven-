@@ -28035,7 +28035,7 @@ function chVerPayload(r0,P){try{if(!r0||!P||!P.dados)return P;const rev=(r0.dado
    nada esperando para salvar, fila do modo sem internet vazia, nenhuma janela aberta e ninguém digitando.
    Se não for seguro, mostra um aviso e tenta de novo em 30 s. Não entra em laço: para cada versão tenta recarregar
    no máximo uma vez a cada 3 minutos. A cada publicação, APP_VER e versao.json recebem o mesmo número. */
-const APP_VER='2026-12-25.2';
+const APP_VER='2026-12-25.3';
 const AU={t:null,aviso:false};
 function auSeguro(){try{if(typeof SYNC_PEND!=='undefined'&&SYNC_PEND)return false;if(window.OFF&&OFF.pend&&OFF.pend()>0)return false;
   const m=document.getElementById('modal');if(m&&m.classList.contains('open'))return false;const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&String(ae.value||'').length)return false;return true}catch(e){return false}}
@@ -28563,7 +28563,7 @@ function viewMan(){const F=manF(),a=F.area,re=a==='re',tx=a==='tx',T=F.t||{};
     <div class="grid2 even" style="gap:0 12px">${sel('categoria','Categoria *',cats,'Escolha…')}${tx&&F.categoria?sel('sub','Categoria 2',TX_SUB[F.categoria]||[],'Escolha…'):sel('prioridade','Prioridade',prioOps(re?{area:'re'}:null))}</div>
     ${ta('motivo','Problema *','O que o NOC informou')}</section>`;
   const hrs=`<section class="gnsec"><h3 class="gnh"><span class="gnn">2</span>Técnico e horários</h3>
-    <label class="f"><span>Técnico que atendeu *</span><select class="inp" data-ch="manSel" data-k="tec"><option value="">Escolha o técnico…</option>${gTecOpts(F.tec||'')}</select></label>
+    <label class="f"><span>Técnico que atendeu *</span><select class="inp" data-ch="manSel" data-k="tec"><option value="">Escolha o técnico…</option>${tx?txTecOpts(F.tec||''):re&&typeof eqModoRe==='function'?eqModoRe(()=>gTecOpts(F.tec||'')):gTecOpts(F.tec||'')}</select></label>
     <p class="muted" style="margin:2px 0 10px">Copie os horários do registro (ex.: mensagens do grupo). Os marcados com * são obrigatórios; os outros, se tiver.</p>
     <div class="manhr">${MAN_T.map(([k,n,o,dica])=>`<label class="f"><span>${n}${o?' *':''}${dica?` <small class="muted">· ${dica}</small>`:''}</span><input type="datetime-local" class="inp" data-ch="manT" data-k="${k}" value="${esc(T[k]||'')}"></label>`).join('')}</div>
     ${manPrev(F)}</section>`;
