@@ -28035,7 +28035,7 @@ function chVerPayload(r0,P){try{if(!r0||!P||!P.dados)return P;const rev=(r0.dado
    nada esperando para salvar, fila do modo sem internet vazia, nenhuma janela aberta e ninguém digitando.
    Se não for seguro, mostra um aviso e tenta de novo em 30 s. Não entra em laço: para cada versão tenta recarregar
    no máximo uma vez a cada 3 minutos. A cada publicação, APP_VER e versao.json recebem o mesmo número. */
-const APP_VER='2026-12-25.1';
+const APP_VER='2026-12-25.2';
 const AU={t:null,aviso:false};
 function auSeguro(){try{if(typeof SYNC_PEND!=='undefined'&&SYNC_PEND)return false;if(window.OFF&&OFF.pend&&OFF.pend()>0)return false;
   const m=document.getElementById('modal');if(m&&m.classList.contains('open'))return false;const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&String(ae.value||'').length)return false;return true}catch(e){return false}}
@@ -28680,6 +28680,33 @@ Object.assign(ACT,{dfVer:()=>{const L=DF.L.filter(x=>x.pend>0),agora=Date.now();
 setTimeout(()=>{try{OFF.ouve(()=>{clearTimeout(DF._t);DF._t=setTimeout(()=>dfReporta(false),5000)})}catch(e){}},0);
 setTimeout(()=>{dfReporta(true);dfCarregar()},8000);setInterval(()=>{dfReporta(false);dfCarregar()},120000);
 setInterval(()=>{try{if(OFF.pend())offAtualiza()}catch(e){}},60000);
+
+/* 25/12: celular — "Trocar de área" com rolagem (a lista ficava cortada, sem chegar em Administração) e
+   arrastar para baixo para fechar as folhas de baixo (Trocar de área e os menus), pelo tracinho ou pelo título,
+   ou pela lista quando ela já está no topo. */
+(()=>{const st=document.createElement('style');st.textContent=`
+.nshp.arsp{display:flex;flex-direction:column;max-height:88vh;max-height:88dvh}
+.nshp.arsp .arl{overflow-y:auto;min-height:0;flex:1 1 auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:4px}
+.nshp.arsp .arl>*{flex:none}
+.nshp .nsl{overscroll-behavior:contain}
+.nshp .ngrab{width:44px;height:5px;margin:4px auto 10px;cursor:grab;touch-action:none;position:relative}
+.nshp .ngrab::after{content:"";position:absolute;inset:-14px -40px}
+.nshp.ndrag{transition:none!important}.nshp.nvolta{transition:transform .22s ease}
+.nshp .nshh{touch-action:none}`;document.head.appendChild(st)})();
+(()=>{let D=null;const scr=el=>{for(let n=el;n&&!n.classList.contains('nshp');n=n.parentElement){const s=getComputedStyle(n);if(/(auto|scroll)/.test(s.overflowY)&&n.scrollHeight>n.clientHeight+1)return n}return null};
+ document.addEventListener('touchstart',e=>{const t=e.target,sh=t&&t.closest&&t.closest('.nshp');if(!sh||e.touches.length!==1)return;
+   if(t.closest('input,textarea,select'))return;D={sh,y0:e.touches[0].clientY,t0:Date.now(),dy:0,on:false,top:!!t.closest('.ngrab,.nshh'),sc:scr(t),scrim:sh.parentElement&&sh.parentElement.querySelector('.nscrim')}},{passive:true});
+ document.addEventListener('touchmove',e=>{if(!D)return;const dy=e.touches[0].clientY-D.y0;
+   if(!D.on){if(dy<-6){D=null;return}if(dy>8&&(D.top||!D.sc||D.sc.scrollTop<=0)){D.on=true;D.sh.classList.add('ndrag');D.sh.classList.remove('nvolta')}else return}
+   if(e.cancelable)e.preventDefault();D.dy=Math.max(0,dy);D.sh.style.transform=`translateY(${D.dy}px)`;if(D.scrim)D.scrim.style.opacity=String(Math.max(0.15,1-D.dy/(D.sh.offsetHeight||400)))},{passive:false});
+ const fim=()=>{if(!D)return;const d=D;D=null;if(!d.on)return;d.sh.classList.remove('ndrag');const v=d.dy/Math.max(1,Date.now()-d.t0);
+   if(d.dy>110||(d.dy>40&&v>0.6)){d.sh.classList.add('nvolta');d.sh.style.transform='translateY(100%)';if(d.scrim)d.scrim.style.opacity='0';
+     setTimeout(()=>{const b=d.sh.querySelector('.nx')||(d.scrim);if(b)b.click()},200)}
+   else{d.sh.classList.add('nvolta');d.sh.style.transform='';if(d.scrim)d.scrim.style.opacity=''}};
+ document.addEventListener('touchend',fim,{passive:true});document.addEventListener('touchcancel',fim,{passive:true})})();
+/* a tela se redesenha sozinha de tempos em tempos: guarda e devolve a rolagem da folha aberta (senão volta ao topo) */
+{const _r=render;render=function(){let s=null;try{const l=document.querySelector('.nshp .arl,.nshp .nsl');if(l)s=[l.className,l.scrollTop]}catch(e){}
+  const o=_r.apply(this,arguments);try{if(s&&s[1]){const l=document.querySelector('.nshp .arl,.nshp .nsl');if(l&&l.className===s[0])l.scrollTop=s[1]}}catch(e){}return o}}
 
 /* ===== 27/11: MODO SEM INTERNET (todas as áreas) =====
    Tudo o que a ferramenta lê e grava no Supabase passa por aqui (createClient com global.fetch = OFF.fetch).

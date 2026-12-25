@@ -1394,6 +1394,8 @@ Terceira área de manutenção, sobre o mesmo motor do GTD (`ag_chamados` com `d
 
 - **RE Preventiva sem atividades sumindo** (25/12/2026; troca no `inj2.py`). O banco devolve no máximo 1.000 linhas por consulta e `ag_re_prog` passou disso (2.866 linhas): a tela da gestão perdia atividades, inclusive recém-despachadas, enquanto o técnico via as dele. `ag_re_prog`, `ag_re_reg`, `ag_mel_hist` e `ag_relatos_gestao` passam a carregar em páginas com `todas()`, ordenadas por `id`.
 
+- **Celular: Trocar de área e folhas de baixo** (25/12/2026; `mod/navdrag.js`). A lista do "Trocar de área" rola dentro da folha (chegava cortada antes de Administração), os cartões não encolhem e a rolagem da folha aberta é mantida quando a tela se redesenha sozinha. As folhas de baixo (Trocar de área e menus) fecham arrastando para baixo pelo tracinho, pelo título ou pela lista no topo; arraste curto volta para o lugar.
+
 ## 8. Publicação
 
 **Atual (piloto):** GitHub Pages, servindo os arquivos estáticos da raiz do repositório. Uma alteração publicada chega aos usuários em alguns minutos, sem reinstalar o app.
@@ -1458,6 +1460,7 @@ Registro das mudanças no código. A cada alteração, este README é atualizado
 
 | Data | Alteração | Arquivos e passos |
 |---|---|---|
+| 25/12/2026 | Celular: rolagem no Trocar de área (Administração cortada) e arrastar para baixo para fechar as folhas | `agenda.html` (novo `mod/navdrag.js`), `versao.json`. Sem SQL |
 | 25/12/2026 | RE Preventiva: limpeza de 1.572 cópias de CIA (cópia de segurança em `ag_re_prog_dup_bkp`) e trava contra novas cópias | Só banco: `agenda_ajuste_130_re_copias_cia.sql` |
 | 25/12/2026 | RE Preventiva: carregamento em páginas (a gestão via só 1.000 das 2.866 atividades); o mesmo para registros da RE, histórico de melhorias e relatos da gestão | `agenda.html`, `versao.json`. Sem SQL |
 | 23/12/2026 | Aparelhos com registros parados: aviso para a gestão e orientação ao técnico depois de 30 min | `agenda.html` (novo `mod/dispfila.js`), `versao.json`. Banco (não vai para o GitHub): `agenda_ajuste_129_aparelhos_parados.sql`; desfazer: `agenda_desfazer_ajuste_129.sql` |
