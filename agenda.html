@@ -14167,7 +14167,7 @@ function rpPacDe(x){if(x.pac)return x.pac;const p=x.prj&&rpGet(x.prj);return p&&
 const rpRow=x=>{const d=Object.assign({},x);['id','cod','tipo','status','cidade','data','tec','criado'].forEach(k=>delete d[k]);
   return{id:x.id,codigo:x.cod,tipo:x.tipo,status:x.status,cidade:x.cidade||null,data:x.data||null,tecnico:x.tec||null,criado_em:x.criado||new Date().toISOString(),atualizado_em:new Date().toISOString(),dados:d}};
 async function rpCarregar(forca){if(RP.bus||(RP.ok&&!forca))return;RP.bus=true;
-  try{const r=await sb.from('ag_re_prog').select('*');if(r.error)throw r.error;RP.rows=(r.data||[]).map(rpDe);
+  try{const r={data:await todas(()=>sb.from('ag_re_prog').select('*').order('id'))};RP.rows=(r.data||[]).map(rpDe);
     const c=await sb.from('ag_config').select('chave,valor').in('chave',['rp_cs_base','rp_cfg','rp_geogrid']);((c&&c.data)||[]).forEach(x=>{RP.cfg[x.chave]=x.valor});
     try{await krCarregaPrecos()}catch(e){}RP.ok=true;RP.err='';RP.carr=Date.now()}
   catch(e){RP.err=(e&&e.message)||String(e)}RP.bus=false;render()}
@@ -16369,7 +16369,7 @@ document.head.insertAdjacentHTML('beforeend','<style>.fleg{margin-top:6px;font-s
 const REG={rows:[],ok:false,bus:false,err:''};
 const regDe=r=>Object.assign({},r.dados||{},{id:r.id,tipo:r.tipo,origem:r.origem,ref:r.ref,status:r.status,em:r.atualizado_em});
 const regRow=x=>{const d=Object.assign({},x);['id','tipo','origem','ref','status','em'].forEach(k=>delete d[k]);return{id:x.id,tipo:x.tipo,origem:x.origem,ref:x.ref,status:x.status,dados:d,atualizado_em:new Date().toISOString()}};
-async function regCarregar(f){if(REG.bus||(REG.ok&&!f))return;REG.bus=true;try{const r=await sb.from('ag_re_reg').select('*');if(r.error)throw r.error;REG.rows=(r.data||[]).map(regDe);REG.ok=true;REG.err=''}
+async function regCarregar(f){if(REG.bus||(REG.ok&&!f))return;REG.bus=true;try{const r={data:await todas(()=>sb.from('ag_re_reg').select('*').order('id'))};REG.rows=(r.data||[]).map(regDe);REG.ok=true;REG.err=''}
   catch(e){REG.err=(e&&e.message)||String(e)}REG.bus=false;render()}
 const regGet=id=>REG.rows.find(x=>x.id===id);
 async function regSalvar(x,msg){const i=REG.rows.findIndex(y=>y.id===x.id);if(i>=0)REG.rows[i]=x;else REG.rows.push(x);const r=await sb.from('ag_re_reg').upsert(regRow(x));
@@ -21024,7 +21024,7 @@ const mhDe=r=>{const x=Object.assign({itens:[],pag:[]},r.dados||{},{id:r.id,codi
   if(x.ed){if(x.ed.mat!=null&&x.ed.mat!=='')x.matR=+x.ed.mat;if(x.ed.mo!=null&&x.ed.mo!=='')x.moR=+x.ed.mo;x.totR=Math.round(((+x.matR||0)+(+x.moR||0))*100)/100}return x};
 const mhPodeEd=x=>ui.perfil==='coord'||melTem('mel_'+x.nat+'_ed');
 const mhAtivo=x=>typeof TM!=='undefined'&&TM.ok&&TM.L.find(y=>y.codigo===x.codigo&&y.orig==='planilha');
-async function mhCarregar(){if(MH.bus)return;MH.bus=true;try{const r=await sb.from('ag_mel_hist').select('*');if(r.error)throw r.error;MH.L=(r.data||[]).map(mhDe);MH.err=''}
+async function mhCarregar(){if(MH.bus)return;MH.bus=true;try{const r={data:await todas(()=>sb.from('ag_mel_hist').select('*').order('id'))};MH.L=(r.data||[]).map(mhDe);MH.err=''}
   catch(e){MH.err=/relation|does not exist|schema cache/i.test(e.message||'')?'O histórico ainda não foi carregado no banco: falta rodar o ajuste 85.':(e.message||String(e))}finally{MH.ok=true;MH.bus=false;if(ui.tab==='melHist')render()}}
 const mhVe=()=>!!ME&&!gTecPerfil()&&(melNats().length>0||melTem('mel_fin'));
 const mhNats=()=>melTem('mel_fin')||ui.perfil==='coord'?['cx','ox']:melNats();
@@ -26486,7 +26486,7 @@ const rgPodeEscrever=()=>['coordenador','supervisor','encarregado'].includes(rgP
 const rgVe=()=>!['terc','func'].includes(ui.perfil)&&(ui.perfil==='coord'||['coordenador','supervisor','encarregado','delivery','noc','supply','visualizacao'].includes(rgPapel()));
 const RG_PAPEL={coordenador:'Coordenação',supervisor:'Supervisor',encarregado:'Encarregado',delivery:'Delivery',noc:'NOC',supply:'Supply Chain',visualizacao:'Visualização'};
 async function rgCarregar(force){if(RG.carregando||(RG.ok&&!force)||!rgVe())return;RG.carregando=true;
-  try{const r=await sb.from('ag_relatos_gestao').select('*').order('criado_em',{ascending:true});if(!r.error){const m=new Map();(r.data||[]).forEach(x=>m.set(x.id,x));RG.L=[...m.values()];RG.ok=true}else console.warn('relatos',r.error.message)}catch(e){console.warn('relatos',e)}
+  try{let r;try{r={data:await todas(()=>sb.from('ag_relatos_gestao').select('*').order('criado_em',{ascending:true}).order('id'))}}catch(e){r={error:e}}if(!r.error){const m=new Map();(r.data||[]).forEach(x=>m.set(x.id,x));RG.L=[...m.values()];RG.ok=true}else console.warn('relatos',r.error.message)}catch(e){console.warn('relatos',e)}
   RG.carregando=false}
 const rgDe=id=>RG.L.filter(r=>r.ag===id);
 const rgDH=v=>{const d=new Date(v);return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})};
@@ -28035,7 +28035,7 @@ function chVerPayload(r0,P){try{if(!r0||!P||!P.dados)return P;const rev=(r0.dado
    nada esperando para salvar, fila do modo sem internet vazia, nenhuma janela aberta e ninguém digitando.
    Se não for seguro, mostra um aviso e tenta de novo em 30 s. Não entra em laço: para cada versão tenta recarregar
    no máximo uma vez a cada 3 minutos. A cada publicação, APP_VER e versao.json recebem o mesmo número. */
-const APP_VER='2026-12-23.9';
+const APP_VER='2026-12-25.1';
 const AU={t:null,aviso:false};
 function auSeguro(){try{if(typeof SYNC_PEND!=='undefined'&&SYNC_PEND)return false;if(window.OFF&&OFF.pend&&OFF.pend()>0)return false;
   const m=document.getElementById('modal');if(m&&m.classList.contains('open'))return false;const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&String(ae.value||'').length)return false;return true}catch(e){return false}}

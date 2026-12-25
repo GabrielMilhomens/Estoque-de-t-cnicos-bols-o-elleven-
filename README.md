@@ -1391,6 +1391,8 @@ Terceira área de manutenção, sobre o mesmo motor do GTD (`ag_chamados` com `d
 
 - **Aparelhos com registros parados** (23/12/2026; `mod/dispfila.js`). O aparelho informa a cada 2 min, pela função `ag_disp_fila_reporta` (ajuste 129), quantos registros tem esperando envio, desde quando e quais; quando zera, a linha sai de `ag_disp_fila`. Coordenação, supervisão e encarregados veem a faixa "N aparelhos com registros parados há mais de 30 min" e a lista (registros, há quanto tempo, último contato, aparelho, itens). No aparelho, depois de 30 min parado, a faixa "Sem internet" orienta o técnico e ganha "Enviar agora".
 
+- **RE Preventiva sem atividades sumindo** (25/12/2026; troca no `inj2.py`). O banco devolve no máximo 1.000 linhas por consulta e `ag_re_prog` passou disso (2.866 linhas): a tela da gestão perdia atividades, inclusive recém-despachadas, enquanto o técnico via as dele. `ag_re_prog`, `ag_re_reg`, `ag_mel_hist` e `ag_relatos_gestao` passam a carregar em páginas com `todas()`, ordenadas por `id`.
+
 ## 8. Publicação
 
 **Atual (piloto):** GitHub Pages, servindo os arquivos estáticos da raiz do repositório. Uma alteração publicada chega aos usuários em alguns minutos, sem reinstalar o app.
@@ -1455,6 +1457,7 @@ Registro das mudanças no código. A cada alteração, este README é atualizado
 
 | Data | Alteração | Arquivos e passos |
 |---|---|---|
+| 25/12/2026 | RE Preventiva: carregamento em páginas (a gestão via só 1.000 das 2.866 atividades); o mesmo para registros da RE, histórico de melhorias e relatos da gestão | `agenda.html`, `versao.json`. Sem SQL |
 | 23/12/2026 | Aparelhos com registros parados: aviso para a gestão e orientação ao técnico depois de 30 min | `agenda.html` (novo `mod/dispfila.js`), `versao.json`. Banco (não vai para o GitHub): `agenda_ajuste_129_aparelhos_parados.sql`; desfazer: `agenda_desfazer_ajuste_129.sql` |
 | 23/12/2026 | Registro manual de chamado; cópia do aparelho sem chamados de outro técnico; recusas de proteção sem aviso na tela (vão para a quarentena); corretivo agendado por engano passa a contar do NOC | `agenda.html` (novos `mod/manual.js`, `mod/nocag.js`; `mod/offerr.js`, `inj2.py`), `versao.json`. Banco (não vai para o GitHub): `agenda_ajuste_127_chamado_manual.sql` (desfazer: `agenda_desfazer_ajuste_127.sql`), `agenda_ajuste_128_recusa_silenciosa.sql` |
 | 23/12/2026 | Corretiva da Transmissão: números e linhas das tabelas abrem a lista lateral igual à do GTD (filtros, expurgo, corrigir horário, histórico, planilha) | `agenda.html` (novo `mod/txkd.js`), `versao.json`. Sem SQL |
