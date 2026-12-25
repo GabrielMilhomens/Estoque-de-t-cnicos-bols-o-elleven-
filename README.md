@@ -1394,7 +1394,7 @@ Terceira área de manutenção, sobre o mesmo motor do GTD (`ag_chamados` com `d
 
 - **RE Preventiva sem atividades sumindo** (25/12/2026; troca no `inj2.py`). O banco devolve no máximo 1.000 linhas por consulta e `ag_re_prog` passou disso (2.866 linhas): a tela da gestão perdia atividades, inclusive recém-despachadas, enquanto o técnico via as dele. `ag_re_prog`, `ag_re_reg`, `ag_mel_hist` e `ag_relatos_gestao` passam a carregar em páginas com `todas()`, ordenadas por `id`.
 
-- **Celular: Trocar de área e folhas de baixo** (25/12/2026; `mod/navdrag.js`). A lista do "Trocar de área" rola dentro da folha (chegava cortada antes de Administração), os cartões não encolhem e a rolagem da folha aberta é mantida quando a tela se redesenha sozinha. As folhas de baixo (Trocar de área e menus) fecham arrastando para baixo pelo tracinho, pelo título ou pela lista no topo; arraste curto volta para o lugar. O seletor antigo de área dentro do Menu foi escondido (`.nshp .catsw`): a troca de área fica no botão do topo.
+- **Celular: Trocar de área e folhas de baixo** (25/12/2026; `mod/navdrag.js`). A lista do "Trocar de área" rola dentro da folha (chegava cortada antes de Administração), os cartões não encolhem e a rolagem da folha aberta é mantida quando a tela se redesenha sozinha. As folhas de baixo (Trocar de área e menus) fecham arrastando para baixo pelo tracinho, pelo título ou pela lista no topo; arraste curto volta para o lugar. O seletor antigo de área dentro do Menu foi escondido (`.nshp .catsw`): a troca de área fica no botão do topo. No SLA de 4 horas, até 760 px de largura, o link "ver os que ganharam/perderam" (`.kdgo`) deixa de ficar fixo no canto do cartão.
 
 ## 8. Publicação
 
@@ -1460,6 +1460,7 @@ Registro das mudanças no código. A cada alteração, este README é atualizado
 
 | Data | Alteração | Arquivos e passos |
 |---|---|---|
+| 25/12/2026 | Celular: no SLA de 4 horas, "ver os que ganharam/perderam" vai para uma linha própria e não cobre mais o "% do total" | `agenda.html` (`mod/navdrag.js`), `versao.json`. Sem SQL |
 | 25/12/2026 | Celular: sai do Menu o seletor antigo de área (Implantação / GTD / Rede Externa / Transmissão); a troca de área fica só no botão do topo | `agenda.html` (`mod/navdrag.js`), `versao.json`. Sem SQL |
 | 25/12/2026 | Registro manual de chamado: o campo "Técnico que atendeu" mostra a equipe da área (Transmissão: `txTecOpts`; RE Corretiva: equipe da RE; GTD: equipe do GTD) | `agenda.html` (`mod/manual.js`), `versao.json`. Sem SQL |
 | 25/12/2026 | Celular: rolagem no Trocar de área (Administração cortada) e arrastar para baixo para fechar as folhas | `agenda.html` (novo `mod/navdrag.js`), `versao.json`. Sem SQL |
