@@ -1396,6 +1396,8 @@ Terceira área de manutenção, sobre o mesmo motor do GTD (`ag_chamados` com `d
 
 - **Celular: Trocar de área e folhas de baixo** (25/12/2026; `mod/navdrag.js`). A lista do "Trocar de área" rola dentro da folha (chegava cortada antes de Administração), os cartões não encolhem e a rolagem da folha aberta é mantida quando a tela se redesenha sozinha. As folhas de baixo (Trocar de área e menus) fecham arrastando para baixo pelo tracinho, pelo título ou pela lista no topo; arraste curto volta para o lugar. O seletor antigo de área dentro do Menu foi escondido (`.nshp .catsw`): a troca de área fica no botão do topo. No SLA de 4 horas, até 760 px de largura, o link "ver os que ganharam/perderam" (`.kdgo`) deixa de ficar fixo no canto do cartão.
 
+- **Valor por cliente com três visões** (28/12/2026; `mod/ifcli.js`). No Budget da Implantação, "Valor por cliente" passa a ter **Budget do mês** (antigo "No mês": LPUs de terceiros que consumiram o budget no mês, pelo fechamento `mesBud`, mesmo executadas antes; selo "executada em …" no cliente com LPU de outro mês e aviso com a contagem), **Executado no mês** (pela data da LPU, aprovadas ou aguardando) e **Todo o histórico**. O detalhe do cliente ganha a coluna Budget (mês que consumiu ou "ainda não consumiu"); a planilha ganha "Executada em", "Consumiu o budget de" e a aba Filtros, e o nome do arquivo diz a visão.
+
 ## 8. Publicação
 
 **Atual (piloto):** GitHub Pages, servindo os arquivos estáticos da raiz do repositório. Uma alteração publicada chega aos usuários em alguns minutos, sem reinstalar o app.
@@ -1460,6 +1462,7 @@ Registro das mudanças no código. A cada alteração, este README é atualizado
 
 | Data | Alteração | Arquivos e passos |
 |---|---|---|
+| 28/12/2026 | Budget da Implantação: "Valor por cliente" com Budget do mês, Executado no mês e Todo o histórico; selo de LPU executada em outro mês | `agenda.html` (novo `mod/ifcli.js`), `versao.json`. Sem SQL |
 | 25/12/2026 | Celular: no SLA de 4 horas, "ver os que ganharam/perderam" vai para uma linha própria e não cobre mais o "% do total" | `agenda.html` (`mod/navdrag.js`), `versao.json`. Sem SQL |
 | 25/12/2026 | Celular: sai do Menu o seletor antigo de área (Implantação / GTD / Rede Externa / Transmissão); a troca de área fica só no botão do topo | `agenda.html` (`mod/navdrag.js`), `versao.json`. Sem SQL |
 | 25/12/2026 | Registro manual de chamado: o campo "Técnico que atendeu" mostra a equipe da área (Transmissão: `txTecOpts`; RE Corretiva: equipe da RE; GTD: equipe do GTD) | `agenda.html` (`mod/manual.js`), `versao.json`. Sem SQL |
