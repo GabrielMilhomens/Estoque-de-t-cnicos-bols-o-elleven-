@@ -1401,6 +1401,7 @@ Terceira área de manutenção, sobre o mesmo motor do GTD (`ag_chamados` com `d
 - **Financeiro › Fechamento do mês › Editar atividade (28/12):** nas baixas lançadas no Financeiro (manuais), dá para corrigir também o cliente e a etiqueta (etiqueta sugerida da base preenche o cliente). Mesmo fluxo de aprovação, com motivo obrigatório e histórico; ao aprovar, grava em ag_fin_baixas. LPUs da ferramenta continuam com cliente/etiqueta do atendimento.
 - **Modo orientação na Visão do técnico (28/12):** coordenação, supervisores e encarregados, vendo outro técnico em "Ver como", clicam em tudo como o técnico, mas nenhuma gravação sai do aparelho (tabelas, RPCs de escrita, arquivos e funções recebem resposta simulada; leituras e chat continuam reais). Ao sair da tela ou trocar de técnico, a demonstração é descartada (recarrega). Vendo as próprias atividades, age de verdade. Substitui o antigo "somente consulta".
 - **Modo orientação na Visão da empresa terceira (28/12):** coordenação, supervisores e encarregados veem os botões do administrador (LPU para preencher, dias encerrados) e podem passar por toda a LPU sem gravar nada. Trocar de tela ou de empresa descarta a demonstração. O aviso do modo orientação aparece também na tela de LPU.
+- **Financeiro › Fechamento do mês › Baixar detalhamento (28/12, pedido da Pamela):** o Excel sai com 2 abas: "Atividades" (uma linha por atividade como na tela: Data, Atividade, Centro de custo, Valor final; coluna Terceiro quando junta mais de um) e "Detalhamento" (a de sempre, item por item). Data e valor em formato do Excel, com filtro.
 ## 8. Publicação
 
 **Atual (piloto):** GitHub Pages, servindo os arquivos estáticos da raiz do repositório. Uma alteração publicada chega aos usuários em alguns minutos, sem reinstalar o app.
@@ -1465,6 +1466,7 @@ Registro das mudanças no código. A cada alteração, este README é atualizado
 
 | Data | Alteração | Arquivos e passos |
 |---|---|---|
+| 28/12/2026 (2026-12-28.5) | Baixar detalhamento do Fechamento do mês com as abas Atividades e Detalhamento | agenda.html, versao.json. Sem SQL novo. |
 | 28/12/2026 (2026-12-28.4) | Modo orientação também na Visão da empresa terceira (LPU do administrador sem gravar) | agenda.html, versao.json. Sem SQL novo. |
 | 28/12/2026 (2026-12-28.3) | Modo orientação na Visão do técnico para coordenação, supervisão e encarregados: nada é gravado, chat continua real | agenda.html, versao.json. Sem SQL novo. |
 | 28/12/2026 (2026-12-28.2) | Editar atividade no Fechamento do mês: cliente e etiqueta editáveis nas baixas manuais do Financeiro, com aprovação e histórico | agenda.html, versao.json. Sem SQL novo. |

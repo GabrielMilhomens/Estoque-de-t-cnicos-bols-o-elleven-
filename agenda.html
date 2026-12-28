@@ -28035,7 +28035,7 @@ function chVerPayload(r0,P){try{if(!r0||!P||!P.dados)return P;const rev=(r0.dado
    nada esperando para salvar, fila do modo sem internet vazia, nenhuma janela aberta e ninguém digitando.
    Se não for seguro, mostra um aviso e tenta de novo em 30 s. Não entra em laço: para cada versão tenta recarregar
    no máximo uma vez a cada 3 minutos. A cada publicação, APP_VER e versao.json recebem o mesmo número. */
-const APP_VER='2026-12-28.4';
+const APP_VER='2026-12-28.5';
 const AU={t:null,aviso:false};
 function auSeguro(){try{if(typeof SYNC_PEND!=='undefined'&&SYNC_PEND)return false;if(window.OFF&&OFF.pend&&OFF.pend()>0)return false;
   const m=document.getElementById('modal');if(m&&m.classList.contains('open'))return false;const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&String(ae.value||'').length)return false;return true}catch(e){return false}}
@@ -28800,6 +28800,23 @@ try{gChatEnviar=window.gChatEnviar;gSalaEnviar=window.gSalaEnviar}catch(e){}
   const o=_r.apply(this,arguments);
   try{if(ORI.on){const c=document.querySelector('#app .toolbar')||document.querySelector('#app .campo');if(c&&!document.getElementById('oriBan')){c.insertAdjacentHTML(c.classList.contains('toolbar')?'afterend':'afterbegin',`<div id="oriBan" class="result warn" style="margin:0 0 10px;padding:8px 12px;font-size:13.5px"><b>Modo orientação: nada é gravado.</b> Clique à vontade para mostrar o caminho. Ao sair da tela, tudo é descartado. O chat continua valendo.${ORI.n?` <span class="chip warn">${ORI.n} ação(ões) simulada(s)</span>`:''}</div>`)}}}catch(e){}
   return o}}
+
+/* 28/12 (pedido da Pamela, financeiro): "Baixar detalhamento" do Fechamento do mês sai com 2 abas.
+   1ª "Atividades": uma linha por atividade, como na lista da tela: Data | Atividade | Centro de custo | Valor final
+   (com a coluna Terceiro na frente quando o arquivo junta mais de um terceiro). Data como data do Excel, valor como número.
+   2ª "Detalhamento": a de sempre, item por item, sem mudar nada. */
+function f4AtivAoa(gs){const multi=gs.length>1,cab=(multi?['Terceiro']:[]).concat(['Data','Atividade','Centro de custo','Valor final']),aoa=[cab];
+  gs.forEach(g=>f4Ativs(g).forEach(a=>{const d=a.data&&/^\d{4}-\d{2}-\d{2}/.test(a.data)?new Date(a.data.slice(0,10)+'T12:00:00'):(a.per||'');
+    const cc=a.conta?a.conta+' - '+fcNome(a.conta):'';aoa.push((multi?[g.nome]:[]).concat([d,a.ativ,cc,f4R2(+a.valor||0)]))}));return aoa}
+function f4AtivWs(aoa){const ws=XLSX.utils.aoa_to_sheet(aoa,{cellDates:true}),off=aoa[0].length-4,R=XLSX.utils.decode_range(ws['!ref']);
+  for(let r=1;r<=R.e.r;r++){const cd=ws[XLSX.utils.encode_cell({r,c:off})];if(cd&&cd.t==='d')cd.z='dd/mm/yyyy';const cv=ws[XLSX.utils.encode_cell({r,c:off+3})];if(cv&&cv.t==='n')cv.z='#,##0.00'}
+  ws['!cols']=(off?[{wch:30}]:[]).concat([{wch:12},{wch:48},{wch:34},{wch:14}]);ws['!autofilter']={ref:ws['!ref']};return ws}
+ACT.f4DetXlsx=el=>{const m=f4M(),id=el.dataset.id;let gs=f2Faturas(m);if(id){const [k,t]=id.split('|'),ch=decodeURIComponent(k);gs=gs.filter(g=>g.chave===ch&&g.tipo===t)}
+  if(!gs.length)return toast('Nada para baixar.','warn');
+  const A=f4AtivAoa(gs),D=f4DetAoa(gs,m),wb=XLSX.utils.book_new();
+  try{const sa=f4R2(A.slice(1).reduce((s,r)=>s+(+r[r.length-1]||0),0)),sg=f4R2(gs.reduce((s,g)=>s+(+g.valor||0),0));if(Math.abs(sa-sg)>0.01)console.warn('f4det: soma das atividades',sa,'≠ total do fechamento',sg)}catch(e){}
+  XLSX.utils.book_append_sheet(wb,f4AtivWs(A),'Atividades');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(D),'Detalhamento');
+  baixaArq(new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'detalhamento_'+(id&&gs[0]?normK(gs[0].nome).replace(/\W+/g,'_')+'_':'')+m+'.xlsx')};
 
 /* 28/12: Valor por cliente com três visões: Budget do mês (pelo fechamento, padrão), Executado no mês (pela data da LPU) e Todo o histórico.
    No Budget do mês, o cliente com LPU executada em outro mês ganha o selo "executada em …"; o detalhe mostra em que mês cada LPU consumiu. */
