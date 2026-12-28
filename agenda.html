@@ -5328,7 +5328,7 @@ Object.assign(ACT,{
     const nv=await gAcao(id,c=>{if(c.status!=='rfo'){toast('O RFO já foi gerado.','bad');return false}c.desfecho=R.desfecho;c.encEquipe=R.desfecho==='Encaminhado'?String(R.encEquipe).trim():'';const{fotos,notaAdm,...rr}=R;c.rfo=rr;if(notaAdm&&String(notaAdm).trim())c.notaAdm={texto:String(notaAdm).trim(),em:Date.now(),por:ME?ME.nome:''};c.rfoFotos=F.map(f=>({path:f.path,leg:f.leg||'',tipo:f.tipo||''}));if(pdf)c.rfoPdf=pdf;c.rfoTxt=gRfoTexto(c);c.status='lpu';c.ts.rfo=Date.now();gHist(c,'RFO gerado ('+R.desfecho+')'+(F.length?', '+F.length+' foto(s)':''))},ui.perfil==='func'?'RFO gerado. O administrador da sua empresa foi avisado.':'RFO gerado. Agora preencha a LPU.');
     el.disabled=false;if(nv){delete ui.gRfo[id];IDB.del('gr:'+id).catch(()=>{});if(ui.perfil!=='func')ACT.gLpuAbrir({dataset:{id}})}},
   gRfoFotoRem:el=>{const R=(ui.gRfo||{})[el.dataset.id];if(!R||!R.fotos)return;R.fotos.splice(+el.dataset.k,1);gRfoSalvar(el.dataset.id);const y=window.scrollY;render();window.scrollTo(0,y)},
-  gAceitar:async el=>{await gAcao(el.dataset.id,c=>{if(c.status!=='aberto'||c.tec!==ME.id&&ui.perfil!=='coord'){toast('Este chamado não está mais com você.','bad');return false}c.aceite={tec:c.tec,em:Date.now(),por:meNome()};gHist(c,'Aceito pelo técnico')},'Chamado aceito. Informe a previsão de chegada ao sair.');window.scrollTo(0,0)},
+  gAceitar:async el=>{await gAcao(el.dataset.id,c=>{if(c.status!=='aberto'||c.tec!==ME.id&&ui.perfil!=='coord'&&!oriOn()){toast('Este chamado não está mais com você.','bad');return false}c.aceite={tec:c.tec,em:Date.now(),por:meNome()};gHist(c,'Aceito pelo técnico')},'Chamado aceito. Informe a previsão de chegada ao sair.');window.scrollTo(0,0)},
   gRecusar:el=>{openModal(`<h3>Recusar o chamado</h3><p class="muted">O chamado volta para Não despachados e a gestão do GTD é avisada.</p><label class="f" style="margin-top:12px"><span>Motivo *</span><select class="inp" id="grMot"><option value="">Escolha…</option>${['Estou em outro atendimento','Fora da minha região','Sem material ou equipamento necessário','Fora do meu horário','Outro'].map(x=>`<option>${x}</option>`).join('')}</select></label><label class="f"><span>Detalhes</span><textarea class="inp" id="grObs" rows="3" placeholder="Explique para a gestão"></textarea></label><div class="actions"><button class="btn" data-act="close">Voltar</button><button class="btn danger" data-act="gRecusarOk" data-id="${el.dataset.id}">Recusar chamado</button></div>`)},
   gRecusarOk:async el=>{const m=$('grMot').value,o=$('grObs').value.trim();if(!m){toast('Escolha o motivo.','bad');return}if(m==='Outro'&&!o){toast('Explique o motivo nos detalhes.','bad');return}el.disabled=true;
     const r=await sb.rpc('ag_recusar_chamado',{p_id:el.dataset.id,p_motivo:m+(o?': '+o:'')});el.disabled=false;if(r.error){toast('Não foi possível recusar: '+r.error.message,'bad');return}
@@ -6629,7 +6629,7 @@ Object.assign(ACT,{pEntXlsx:()=>{const b=pBase(),sv=S.semValor,V=v=>sv?undefined
 const pEntMigRow=b=>{const L=pEntMig(b);return L.length?`<tr class="pmig"><td>Ponto a ponto · migração de GPON</td><td class="r">${L.length}</td><td class="r">${S.semValor?'—':brl(L.reduce((s,{p})=>s+(+p.valor||0),0))}</td></tr>`:''};
 
 /* Visão do técnico para supervisão e encarregados: só consulta (os botões não agem pelo técnico) */
-const campoRO=()=>(ui.tab==='campo'||ui.tab==='gCampo')&&['sup','enc'].includes(ui.perfil);
+const campoRO=()=>false;
 const CAMPO_VER=new Set(['chatEnviar','close','relVer','relBaixar','pdfArq','pdf','tvCopiar','gCopiar','abrir','tab','gTecAbrir','gAbrir','gLpuAbrir','gRfoVer','chatAbrir','chatFechar','chxArqs','cSec','cF','cTipo','tvGF','tvPer','tvSenha','tvAcc','tAcc','voltar','gFechar','menu','menuFechar','avisos','avAbrir','avLidas','logout','conta','mTab','grp','rOpen','anxOpen','pushFechar','updFechar']);
 const CAMPO_CH=new Set(['tec','gpIni','gpFim','chatFoto','chxArq']);
 const campoBloq=e=>{toast('Na Visão do técnico, supervisão e encarregados só consultam. Quem age é o técnico.','bad');e.preventDefault();e.stopImmediatePropagation()};
@@ -28035,7 +28035,7 @@ function chVerPayload(r0,P){try{if(!r0||!P||!P.dados)return P;const rev=(r0.dado
    nada esperando para salvar, fila do modo sem internet vazia, nenhuma janela aberta e ninguém digitando.
    Se não for seguro, mostra um aviso e tenta de novo em 30 s. Não entra em laço: para cada versão tenta recarregar
    no máximo uma vez a cada 3 minutos. A cada publicação, APP_VER e versao.json recebem o mesmo número. */
-const APP_VER='2026-12-28.2';
+const APP_VER='2026-12-28.3';
 const AU={t:null,aviso:false};
 function auSeguro(){try{if(typeof SYNC_PEND!=='undefined'&&SYNC_PEND)return false;if(window.OFF&&OFF.pend&&OFF.pend()>0)return false;
   const m=document.getElementById('modal');if(m&&m.classList.contains('open'))return false;const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&String(ae.value||'').length)return false;return true}catch(e){return false}}
@@ -28763,6 +28763,42 @@ ACT.ajSalva=async el=>{const E=ui.ajEd;if(!E)return;const mot=(($('ajMot')||{}).
     return{tipo:x.tipo,ref:x.ref,chave:x.chave,nome:x.nome,descr:x.descr,valor:x.valor,de:{conta:x.conta,mes:x.mes,per:x.per||null,tec:x.tec,area:x.area,fb:x.fb||null,cli:x.fb?x.cli:undefined,etq:x.fb?x.etq:undefined},para:pa,motivo:mot,status:'pend',pedido_nome:meNome(),pedido_em:new Date().toISOString()}}).filter(Boolean);
   if(!rows.length){toast('Nada mudou.','bad');return}el.disabled=true;const R=await ajGrava(rows);el.disabled=false;if(!R)return;
   if(agora)for(const a of R)await ajDecide(FA.aj.find(y=>y.id===a.id)||a,true);ui.ajSel=[];closeModal();render();toast(agora?'Alteração aprovada.':'Alteração enviada para aprovação.')};
+
+/* 28/12: Modo orientação na Visão do técnico (coordenação, supervisão e encarregados).
+   Olhando a tela de outro técnico, a gestão clica em tudo para mostrar o caminho, mas nada é gravado:
+   as gravações no banco (tabelas, RPCs de escrita, arquivos e funções) recebem uma resposta simulada e não saem do aparelho.
+   Leituras continuam reais. O chat continua real (é conversa com o técnico). Ao sair da tela, a demonstração é descartada
+   (a ferramenta recarrega os dados). Vendo as próprias atividades, age de verdade. */
+const ORI={n:0,pass:0,on:false};
+function oriOn(){try{return !!ME&&(ui.tab==='campo'||ui.tab==='gCampo')&&['coord','sup','enc'].includes(ui.perfil)&&!!ui.tec&&ui.tec!==ME.id}catch(e){return false}}
+const ORI_RPC_LE=new Set(['ag_cnpjs','ag_fases_outros_tecnicos','ag_minha_equipe','ag_msg_contagem','ag_painel_dia','ag_projetos_tecnico','ag_tecnicos_agora','ag_tecnicos_lista','ag_tx_mel_pessoas','ag_marcar_vistas','ag_marcar_vistas_rp','ag_registrar_push','ag_disp_fila_reporta']);
+const oriId=()=>{try{return crypto.randomUUID()}catch(e){return 'ori-'+Date.now()+'-'+Math.random().toString(36).slice(2)}};
+async function oriFetch(input,init,f){init=init||{};let u,m;try{u=new URL(typeof input==='string'?input:input.url,location.href);m=String(init.method||(input&&input.method)||'GET').toUpperCase()}catch(e){return f(input,init)}
+  if(!ORI.on||ORI.pass>0||m==='GET'||m==='HEAD'||!/supabase\.co$/.test(u.hostname)||u.pathname.startsWith('/auth/')||u.pathname.startsWith('/realtime/'))return f(input,init);
+  const P=u.pathname;if(P.startsWith('/rest/v1/rpc/')&&ORI_RPC_LE.has(P.slice(13)))return f(input,init);
+  if(P.startsWith('/storage/v1/')&&/\/object\/(sign|list)\//.test(P))return f(input,init);
+  ORI.n++;const H=new Headers(init.headers||{}),pref=H.get('Prefer')||'',one=/vnd\.pgrst\.object/.test(H.get('Accept')||''),J={'Content-Type':'application/json'};
+  const R=(o,s)=>new Response(o===undefined?null:JSON.stringify(o),{status:s||200,headers:J});
+  if(P.startsWith('/rest/v1/rpc/'))return R(null);
+  if(P.startsWith('/rest/v1/')){let b=null;try{b=typeof init.body==='string'?JSON.parse(init.body):null}catch(e){}
+    if(/return=minimal/.test(pref))return new Response(null,{status:204});
+    let L;if(m==='DELETE')L=[];
+    else if(m==='PATCH'){let atu=[];try{const g=new URL(u.href);const r=await f(g.href,{method:'GET',headers:(()=>{const h=new Headers(H);h.delete('Prefer');h.set('Accept','application/json');return h})()});atu=r.ok?await r.json():[]}catch(e){atu=[]}
+      L=(Array.isArray(atu)?atu:[atu]).map(x=>Object.assign({},x,b||{}))}
+    else L=(Array.isArray(b)?b:b?[b]:[]).map(x=>Object.assign({id:oriId(),criado_em:new Date().toISOString()},x));
+    return one?R(L[0]||null):R(L,m==='POST'?201:200)}
+  if(P.startsWith('/storage/v1/'))return R({Key:P.split('/object/')[1]||'',Id:oriId()});
+  return R({})}
+(function(){let _o;const w=v=>{if(v&&typeof v.fetch==='function'&&!v._ori){const f=v.fetch.bind(v);v.fetch=(i,o)=>oriFetch(i,o,f);v._ori=1}return v};
+  try{_o=window.OFF;Object.defineProperty(window,'OFF',{configurable:true,get:()=>_o,set:v=>{_o=w(v)}});if(_o)w(_o)}catch(e){console.warn('ori',e)}})();
+/* o chat é conversa real com o técnico: passa */
+['gChatEnviar','gSalaEnviar'].forEach(n=>{try{const f=window[n];if(typeof f!=='function')return;window[n]=async function(){ORI.pass++;try{return await f.apply(this,arguments)}finally{ORI.pass--}}}catch(e){}});
+try{gChatEnviar=window.gChatEnviar;gSalaEnviar=window.gSalaEnviar}catch(e){}
+{const _r=render;render=function(){const ant=ORI.on;ORI.on=oriOn();
+  if(ant&&!ORI.on&&ORI.n>0){ORI.n=0;toast('Saindo do modo orientação: descartando o que foi feito na demonstração.');setTimeout(()=>location.reload(),900)}
+  const o=_r.apply(this,arguments);
+  try{if(ORI.on){const c=document.querySelector('#app .campo .toolbar');if(c&&!document.getElementById('oriBan')){c.insertAdjacentHTML('afterend',`<div id="oriBan" class="result warn" style="margin:0 0 10px;padding:8px 12px;font-size:13.5px"><b>Modo orientação: nada é gravado.</b> Clique à vontade para mostrar o caminho. Ao sair da tela, tudo é descartado. O chat continua valendo.${ORI.n?` <span class="chip warn">${ORI.n} ação(ões) simulada(s)</span>`:''}</div>`)}}}catch(e){}
+  return o}}
 
 /* 28/12: Valor por cliente com três visões: Budget do mês (pelo fechamento, padrão), Executado no mês (pela data da LPU) e Todo o histórico.
    No Budget do mês, o cliente com LPU executada em outro mês ganha o selo "executada em …"; o detalhe mostra em que mês cada LPU consumiu. */
