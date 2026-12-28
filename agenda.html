@@ -6918,7 +6918,7 @@ Object.assign(ACT,{
 /* 16/10: funcionário de empresa terceira não preenche LPU: quem preenche é o administrador da empresa dele.
    Na Visão do técnico, a tela do funcionário aparece como ele vê (sem "Preencher a LPU"). */
 const tecFunc=id=>!!id&&(!!(TEC.find(t=>t.id===id)||{}).empresa||(!!ME&&ME.id===id&&!!ME.empresa));
-const lpuBloq=tec=>tecFunc(tec)&&!(ui.perfil==='terc'&&typeof eqIds==='function'&&eqIds().has(tec));
+const lpuBloq=tec=>tecFunc(tec)&&!(ui.perfil==='terc'&&typeof eqIds==='function'&&eqIds().has(tec))&&!(oriOn()&&/eqVer/i.test(ui.tab));
 {const _ts=tecSelect;tecSelect=function(L,lbl){if(!ui._p0)return _ts(L,lbl);const p=ui.perfil;ui.perfil=ui._p0;try{return _ts(TEC,'Ver como')}finally{ui.perfil=p}}}
 {const _vc=viewCampo;viewCampo=function(){const p0=ui.perfil;if(['coord','sup','enc'].includes(p0)&&tecFunc(ui.tec)){ui.perfil='func';ui._p0=p0}try{return _vc()}finally{ui.perfil=p0;ui._p0=null}}}
 {const msg='A LPU deste técnico é preenchida pelo administrador da empresa dele, em Minha equipe.';
@@ -6945,13 +6945,13 @@ const eqAdms=()=>[...new Set(TEC.filter(t=>t.empresa).map(t=>t.empresa))].map(id
 function viewEqVer(){const A=eqAdms();
   if(!A.length)return `<div class="toolbar"><div><h2>Visão da empresa terceira</h2><p class="muted">Nenhum funcionário de empresa terceira cadastrado. Marque a empresa do funcionário em Usuários e acessos.</p></div></div>`;
   if(!A.some(x=>x.id===ui.eqAdm))ui.eqAdm=A[0].id;const adm=A.find(x=>x.id===ui.eqAdm),sv=S.equipe,lt=ui.lpuTela;
-  S.equipe=TEC.filter(t=>t.empresa===ui.eqAdm).map(t=>({id:t.id,nome:t.nome}));ui.lpuTela=null;let h;try{h=viewEquipe()}finally{S.equipe=sv;ui.lpuTela=lt}
+  S.equipe=TEC.filter(t=>t.empresa===ui.eqAdm).map(t=>({id:t.id,nome:t.nome}));if(!oriOn())ui.lpuTela=null;let h;try{h=viewEquipe()}finally{S.equipe=sv;ui.lpuTela=lt}
   const sel=`<label class="f inline"><span>Ver como</span><select class="inp" data-ch="eqAdm">${A.map(x=>`<option value="${x.id}" ${x.id===ui.eqAdm?'selected':''}>${esc(x.nome)}</option>`).join('')}</select></label>`;
-  h=h.replace(/<button class="[^"]*" data-act="(eqLpuDia|eqDiaAdiar|lpuAbrir|lpuJaEnviada|gLpuAbrir)"[^>]*>[\s\S]*?<\/button>/g,'');
-  return h.replace(/<div><h2>Minha equipe<\/h2><p class="muted">[\s\S]*?<\/p><\/div>/,`<div><h2>Visão da empresa terceira</h2><div style="margin-top:6px">${sel}</div></div>`).replace('<div class="kpis"',`<div class="result" style="margin:0 0 12px;background:var(--info-soft);color:var(--info)">Somente consulta: aqui você vê o que o administrador da ${esc(adm.nome)} vê em Minha equipe. As LPUs continuam sendo preenchidas por ele.</div><div class="kpis"`)}
+  if(!oriOn())h=h.replace(/<button class="[^"]*" data-act="(eqLpuDia|eqDiaAdiar|lpuAbrir|lpuJaEnviada|gLpuAbrir)"[^>]*>[\s\S]*?<\/button>/g,'');
+  return h.replace(/<div><h2>Minha equipe<\/h2><p class="muted">[\s\S]*?<\/p><\/div>/,`<div><h2>Visão da empresa terceira</h2><div style="margin-top:6px">${sel}</div></div>`).replace('<div class="kpis"',`${oriOn()?'':`<div class="result" style="margin:0 0 12px;background:var(--info-soft);color:var(--info)">Somente consulta: aqui você vê o que o administrador da ${esc(adm.nome)} vê em Minha equipe. As LPUs continuam sendo preenchidas por ele.</div>`}<div class="kpis"`)}
 Object.assign(CH,{eqAdm:el=>{ui.eqAdm=el.value;ui.eqTec='';render()}});
 {const EQV_BLOQ=new Set(['eqDiaAdiar','eqLpuDia','lpuAbrir','lpuJaEnviada','gLpuAbrir']);
- document.addEventListener('click',e=>{if((ui.tab!=='eqVer'&&ui.tab!=='gEqVer'))return;const el=e.target.closest('[data-act]');if(el&&EQV_BLOQ.has(el.dataset.act)){toast('Visão da empresa terceira é só para consulta. Quem preenche é o administrador da empresa.','bad');e.preventDefault();e.stopImmediatePropagation()}},true)}
+ document.addEventListener('click',e=>{if(oriOn()||(ui.tab!=='eqVer'&&ui.tab!=='gEqVer'))return;const el=e.target.closest('[data-act]');if(el&&EQV_BLOQ.has(el.dataset.act)){toast('Visão da empresa terceira é só para consulta. Quem preenche é o administrador da empresa.','bad');e.preventDefault();e.stopImmediatePropagation()}},true)}
 /* busca no Painel do dia e na Agenda */
 const bTxt=(...v)=>normK(v.filter(Boolean).join(' '));
 const pdMatch=r=>{const q=normK(ui.pdQ||'').trim();return !q||bTxt(r.cliente,r.etiqueta,r.tecnico,r.cidade).includes(q)};
@@ -28035,7 +28035,7 @@ function chVerPayload(r0,P){try{if(!r0||!P||!P.dados)return P;const rev=(r0.dado
    nada esperando para salvar, fila do modo sem internet vazia, nenhuma janela aberta e ninguém digitando.
    Se não for seguro, mostra um aviso e tenta de novo em 30 s. Não entra em laço: para cada versão tenta recarregar
    no máximo uma vez a cada 3 minutos. A cada publicação, APP_VER e versao.json recebem o mesmo número. */
-const APP_VER='2026-12-28.3';
+const APP_VER='2026-12-28.4';
 const AU={t:null,aviso:false};
 function auSeguro(){try{if(typeof SYNC_PEND!=='undefined'&&SYNC_PEND)return false;if(window.OFF&&OFF.pend&&OFF.pend()>0)return false;
   const m=document.getElementById('modal');if(m&&m.classList.contains('open'))return false;const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&String(ae.value||'').length)return false;return true}catch(e){return false}}
@@ -28770,7 +28770,8 @@ ACT.ajSalva=async el=>{const E=ui.ajEd;if(!E)return;const mot=(($('ajMot')||{}).
    Leituras continuam reais. O chat continua real (é conversa com o técnico). Ao sair da tela, a demonstração é descartada
    (a ferramenta recarrega os dados). Vendo as próprias atividades, age de verdade. */
 const ORI={n:0,pass:0,on:false};
-function oriOn(){try{return !!ME&&(ui.tab==='campo'||ui.tab==='gCampo')&&['coord','sup','enc'].includes(ui.perfil)&&!!ui.tec&&ui.tec!==ME.id}catch(e){return false}}
+function oriOn(){try{if(!ME||!['coord','sup','enc'].includes(ui.perfil))return false;if(ui.tab==='eqVer'||ui.tab==='gEqVer')return true;return (ui.tab==='campo'||ui.tab==='gCampo')&&!!ui.tec&&ui.tec!==ME.id}catch(e){return false}}
+const oriKey=()=>oriOn()?ui.tab+':'+(/eqVer/i.test(ui.tab)?ui.eqAdm:ui.tec):'';
 const ORI_RPC_LE=new Set(['ag_cnpjs','ag_fases_outros_tecnicos','ag_minha_equipe','ag_msg_contagem','ag_painel_dia','ag_projetos_tecnico','ag_tecnicos_agora','ag_tecnicos_lista','ag_tx_mel_pessoas','ag_marcar_vistas','ag_marcar_vistas_rp','ag_registrar_push','ag_disp_fila_reporta']);
 const oriId=()=>{try{return crypto.randomUUID()}catch(e){return 'ori-'+Date.now()+'-'+Math.random().toString(36).slice(2)}};
 async function oriFetch(input,init,f){init=init||{};let u,m;try{u=new URL(typeof input==='string'?input:input.url,location.href);m=String(init.method||(input&&input.method)||'GET').toUpperCase()}catch(e){return f(input,init)}
@@ -28794,10 +28795,10 @@ async function oriFetch(input,init,f){init=init||{};let u,m;try{u=new URL(typeof
 /* o chat é conversa real com o técnico: passa */
 ['gChatEnviar','gSalaEnviar'].forEach(n=>{try{const f=window[n];if(typeof f!=='function')return;window[n]=async function(){ORI.pass++;try{return await f.apply(this,arguments)}finally{ORI.pass--}}}catch(e){}});
 try{gChatEnviar=window.gChatEnviar;gSalaEnviar=window.gSalaEnviar}catch(e){}
-{const _r=render;render=function(){const ant=ORI.on;ORI.on=oriOn();
-  if(ant&&!ORI.on&&ORI.n>0){ORI.n=0;toast('Saindo do modo orientação: descartando o que foi feito na demonstração.');setTimeout(()=>location.reload(),900)}
+{const _r=render;render=function(){const ant=ORI.k||'',k=oriKey();ORI.on=!!k;ORI.k=k;
+  if(ant&&ant!==k&&ORI.n>0){ORI.n=0;toast('Saindo do modo orientação: descartando o que foi feito na demonstração.');setTimeout(()=>location.reload(),900)}
   const o=_r.apply(this,arguments);
-  try{if(ORI.on){const c=document.querySelector('#app .campo .toolbar');if(c&&!document.getElementById('oriBan')){c.insertAdjacentHTML('afterend',`<div id="oriBan" class="result warn" style="margin:0 0 10px;padding:8px 12px;font-size:13.5px"><b>Modo orientação: nada é gravado.</b> Clique à vontade para mostrar o caminho. Ao sair da tela, tudo é descartado. O chat continua valendo.${ORI.n?` <span class="chip warn">${ORI.n} ação(ões) simulada(s)</span>`:''}</div>`)}}}catch(e){}
+  try{if(ORI.on){const c=document.querySelector('#app .toolbar')||document.querySelector('#app .campo');if(c&&!document.getElementById('oriBan')){c.insertAdjacentHTML(c.classList.contains('toolbar')?'afterend':'afterbegin',`<div id="oriBan" class="result warn" style="margin:0 0 10px;padding:8px 12px;font-size:13.5px"><b>Modo orientação: nada é gravado.</b> Clique à vontade para mostrar o caminho. Ao sair da tela, tudo é descartado. O chat continua valendo.${ORI.n?` <span class="chip warn">${ORI.n} ação(ões) simulada(s)</span>`:''}</div>`)}}}catch(e){}
   return o}}
 
 /* 28/12: Valor por cliente com três visões: Budget do mês (pelo fechamento, padrão), Executado no mês (pela data da LPU) e Todo o histórico.
