@@ -28035,7 +28035,7 @@ function chVerPayload(r0,P){try{if(!r0||!P||!P.dados)return P;const rev=(r0.dado
    nada esperando para salvar, fila do modo sem internet vazia, nenhuma janela aberta e ninguém digitando.
    Se não for seguro, mostra um aviso e tenta de novo em 30 s. Não entra em laço: para cada versão tenta recarregar
    no máximo uma vez a cada 3 minutos. A cada publicação, APP_VER e versao.json recebem o mesmo número. */
-const APP_VER='2026-12-28.6';
+const APP_VER='2026-12-28.7';
 const AU={t:null,aviso:false};
 function auSeguro(){try{if(typeof SYNC_PEND!=='undefined'&&SYNC_PEND)return false;if(window.OFF&&OFF.pend&&OFF.pend()>0)return false;
   const m=document.getElementById('modal');if(m&&m.classList.contains('open'))return false;const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&String(ae.value||'').length)return false;return true}catch(e){return false}}
@@ -28722,8 +28722,9 @@ ifCliDados=function(mes){const md=ui.ifHist==='todo'?'todo':ui.ifHist==='exec'?'
   if(md==='mes'){const D=ifBudDados(mes),esp={},E=(k,cli,nota)=>esp[k]=esp[k]||{e:'',k:'__'+k,tn:0,p:{},lp:0,fx:0,clt:0,Ls:[],esp:nota,cliE:cli},r2=v=>Math.round(v*100)/100;
     const add=(l,col)=>{const e=l.etiqueta,v=+l.total||0;let r;if(e){const tn=TM.has(e)?trabDe(l):0,key=e+(tn?'#'+tn:'');r=M[key]=M[key]||{e,k:key,tn,p:pPor(e)||{},lp:0,fx:0,clt:0,Ls:[]}}else{const nm=String(l.cliente||'').trim()||'Sem etiqueta';r=M['sem:'+nm]=M['sem:'+nm]||{e:'',k:'sem:'+nm,tn:0,p:{},lp:0,fx:0,clt:0,Ls:[],semE:nm}}r[col]+=v;r.Ls.push(l)};
     D.lp.filter(l=>!l.cf).forEach(l=>add(l,'lp'));
-    D.fx.forEach(f=>{const c=String(f.categoria||'');if(/improdutivo/i.test(c)){const r=E('imp','Contrato fixo · improdutivo','Parte do valor fixo do contrato que não foi coberta pelas baixas do período. Consome o budget, mas não pertence a nenhum cliente.');r.fx+=+f.total||0;r.Ls.push(f);return}
-      if(/b[oô]nus/i.test(c)){const r=E('bon','Contrato fixo · bônus por metas','Bônus por metas do contrato fixo. Consome o budget, mas não pertence a nenhum cliente.');r.fx+=+f.total||0;r.Ls.push(f);return}
+    D.fx.forEach(f=>{const c=String(f.categoria||''),sx=(/:(imp|bon|var|add|desc)$/.exec(String(f.id||''))||[])[1];
+      if(sx||(c&&c!=='Contrato fixo')){const NT={imp:'Parte do valor fixo do contrato que não foi coberta pelas baixas do período.',bon:'Bônus por metas do contrato fixo.',var:'Variáveis aprovadas do contrato fixo (ex.: bônus por metas).',add:'Valor adicional lançado no fechamento do contrato fixo.',desc:'Desconto lançado no fechamento do contrato fixo.'};
+        const k=sx||normK(c),r=E(k,c||'Contrato fixo · '+k,(NT[sx]||'Valor do fechamento do contrato fixo.')+' Consome o budget, mas não pertence a nenhum cliente.');r.fx+=+f.total||0;r.Ls.push(f);return}
       let B=[];try{B=cfiApura(f.tec,f._cfRef).B||[]}catch(e){}B.forEach(b=>add(b,'fx'));const res=r2((+f.total||0)-B.reduce((s,b)=>s+(+b.total||0),0));
       if(Math.abs(res)>=0.01){const r=E('aj','Contrato fixo · ajuste do fechamento','Diferença entre o valor do contrato no fechamento e a soma das baixas do período.');r.fx+=res;r.Ls.push(Object.assign({},f,{total:res}))}});
     ((typeof CFI_ALL!=='undefined'&&CFI_ALL)||S.lpus).filter(l=>!l.chamado&&!tx(l)&&l.etiqueta&&l.status!=='reprovada'&&tecT(l.tec)!=='TERC'&&String(l.data||'').slice(0,7)===mes).forEach(l=>add(l,'clt'));
@@ -28841,8 +28842,9 @@ ifCliDados=function(mes){const md=ui.ifHist==='todo'?'todo':ui.ifHist==='exec'?'
   if(md==='mes'){const D=ifBudDados(mes),esp={},E=(k,cli,nota)=>esp[k]=esp[k]||{e:'',k:'__'+k,tn:0,p:{},lp:0,fx:0,clt:0,Ls:[],esp:nota,cliE:cli},r2=v=>Math.round(v*100)/100;
     const add=(l,col)=>{const e=l.etiqueta,v=+l.total||0;let r;if(e){const tn=TM.has(e)?trabDe(l):0,key=e+(tn?'#'+tn:'');r=M[key]=M[key]||{e,k:key,tn,p:pPor(e)||{},lp:0,fx:0,clt:0,Ls:[]}}else{const nm=String(l.cliente||'').trim()||'Sem etiqueta';r=M['sem:'+nm]=M['sem:'+nm]||{e:'',k:'sem:'+nm,tn:0,p:{},lp:0,fx:0,clt:0,Ls:[],semE:nm}}r[col]+=v;r.Ls.push(l)};
     D.lp.filter(l=>!l.cf).forEach(l=>add(l,'lp'));
-    D.fx.forEach(f=>{const c=String(f.categoria||'');if(/improdutivo/i.test(c)){const r=E('imp','Contrato fixo · improdutivo','Parte do valor fixo do contrato que não foi coberta pelas baixas do período. Consome o budget, mas não pertence a nenhum cliente.');r.fx+=+f.total||0;r.Ls.push(f);return}
-      if(/b[oô]nus/i.test(c)){const r=E('bon','Contrato fixo · bônus por metas','Bônus por metas do contrato fixo. Consome o budget, mas não pertence a nenhum cliente.');r.fx+=+f.total||0;r.Ls.push(f);return}
+    D.fx.forEach(f=>{const c=String(f.categoria||''),sx=(/:(imp|bon|var|add|desc)$/.exec(String(f.id||''))||[])[1];
+      if(sx||(c&&c!=='Contrato fixo')){const NT={imp:'Parte do valor fixo do contrato que não foi coberta pelas baixas do período.',bon:'Bônus por metas do contrato fixo.',var:'Variáveis aprovadas do contrato fixo (ex.: bônus por metas).',add:'Valor adicional lançado no fechamento do contrato fixo.',desc:'Desconto lançado no fechamento do contrato fixo.'};
+        const k=sx||normK(c),r=E(k,c||'Contrato fixo · '+k,(NT[sx]||'Valor do fechamento do contrato fixo.')+' Consome o budget, mas não pertence a nenhum cliente.');r.fx+=+f.total||0;r.Ls.push(f);return}
       let B=[];try{B=cfiApura(f.tec,f._cfRef).B||[]}catch(e){}B.forEach(b=>add(b,'fx'));const res=r2((+f.total||0)-B.reduce((s,b)=>s+(+b.total||0),0));
       if(Math.abs(res)>=0.01){const r=E('aj','Contrato fixo · ajuste do fechamento','Diferença entre o valor do contrato no fechamento e a soma das baixas do período.');r.fx+=res;r.Ls.push(Object.assign({},f,{total:res}))}});
     ((typeof CFI_ALL!=='undefined'&&CFI_ALL)||S.lpus).filter(l=>!l.chamado&&!tx(l)&&l.etiqueta&&l.status!=='reprovada'&&tecT(l.tec)!=='TERC'&&String(l.data||'').slice(0,7)===mes).forEach(l=>add(l,'clt'));
