@@ -1405,6 +1405,7 @@ Terceira área de manutenção, sobre o mesmo motor do GTD (`ag_chamados` com `d
 - **Implantação › Budget › Valor por cliente (28/12):** no Budget do mês, as colunas Contrato LPU e Contrato fixo saem do mesmo cálculo do Consumido (ifBudDados) e o total bate. LPU com etiqueta vai para o cliente (inclusive baixa manual e de chamado); sem etiqueta vira linha com o nome lançado; contrato fixo entra pelas baixas do período (cfiApura) e o improdutivo, o bônus e eventual ajuste do fechamento ficam em linhas próprias no fim. A planilha ganhou a coluna Protocolo (protocolo principal da Base de previsão) nas abas Valor por cliente e LPUs e baixas.
 - **Correção no Valor por cliente (28/12):** só o lançamento principal do contrato fixo distribui as baixas nos clientes; improdutivo, variáveis aprovadas (bônus), valor adicional e desconto viram linhas próprias. Antes, as variáveis aprovadas eram lidas como outro contrato e a produção entrava duas vezes, compensada por uma linha de ajuste negativa.
 - **Atividade de vários dias na agenda (28/12):** nos dias seguintes ao dia em andamento, o card mostra Agendada, com "Aguardando início · antes, o técnico precisa encerrar o dia X de Y". Antes, o dia 2 repetia o "Em execução" do dia 1 (é o mesmo registro). Só visualização; o banco não muda.
+- **Chat com o SIA (28/12):** mensagem gravada pelo SIA com "[S.I.A - Nome]" no começo aparece como "Nome · NOC · via SIA", sem a marcação no texto (não depende de qual login o SIA usa). Anexo do SIA que vem só com nome e path aparece como arquivo. O chat das atividades da Implantação mostra "Técnico, Delivery, NOC e O&M" no cabeçalho. A configuração com o NOC pelo chat continua fora do ar, em validação.
 ## 8. Publicação
 
 **Atual (piloto):** GitHub Pages, servindo os arquivos estáticos da raiz do repositório. Uma alteração publicada chega aos usuários em alguns minutos, sem reinstalar o app.
@@ -1469,6 +1470,7 @@ Registro das mudanças no código. A cada alteração, este README é atualizado
 
 | Data | Alteração | Arquivos e passos |
 |---|---|---|
+| 28/12/2026 (2026-12-28.9) | Chat: nome real nas mensagens do SIA, anexos do SIA visíveis e NOC no cabeçalho do chat da Implantação | agenda.html, versao.json. Sem SQL novo. |
 | 28/12/2026 (2026-12-28.8) | Agenda: dias seguintes de atividade de vários dias aparecem como Agendada enquanto o dia atual está em execução | agenda.html, versao.json. Sem SQL novo. |
 | 28/12/2026 (2026-12-28.7) | Correção: contrato fixo no Valor por cliente sem contar as baixas duas vezes (variáveis aprovadas em linha própria) | agenda.html, versao.json. Sem SQL novo. |
 | 28/12/2026 (2026-12-28.6) | Valor por cliente fechando com o Consumido do budget (linhas de improdutivo e sem etiqueta) e coluna Protocolo na planilha | agenda.html, versao.json. Sem SQL novo. |

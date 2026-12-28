@@ -5198,7 +5198,7 @@ function gChatLista(){if(ui.chat&&ui.chat.t==='s')return gSalaLista();const k=gC
   return L.map(m=>{const eu=ME&&m.autor===ME.id;return `<div class="lado ${eu?'eu':''}"><div class="msg ${eu?'eu':''}" data-mid="${m.id}"><small><b>${esc(eu?'Você':m.autor_nome||'')}</b> · ${esc(m.papel||'')} · ${gQuando(new Date(m.em).getTime())}${m.editado_em?msgEdTag(m,'a'):''}${eu&&msgPodeEd(m)&&ui.msgEd!==m.id?msgEdBtn(m):''}${chatRespBtn(m)}</small>${chatRespQ(m)}${ui.msgEd===m.id?msgEdBox(m):chxMsgTxt(m)}${chxAnexo(m)}${m.foto?(G.fotos[m.foto]?`<a href="${esc(G.fotos[m.foto])}" target="_blank" rel="noopener"><img src="${esc(G.fotos[m.foto])}" alt="Foto enviada por ${esc(m.autor_nome||'')}"></a>`:armFoto(m.foto)):''}</div></div>`}).join('')||'<p class="muted pad">Nenhuma mensagem ainda. Comece a conversa.</p>'}
 function gChatPintar(){const el=$('chatList');if(!el)return;const fim=el.scrollHeight-el.scrollTop-el.clientHeight<80;el.innerHTML=gChatLista();if(fim)el.scrollTop=el.scrollHeight;chxArqsAtual()}
 function viewChat(){if(ui.chat&&ui.chat.t==='s')return viewSala();const ch=ui.chat,k=gChatK();if(!G.msgs[k]&&!G.msgBus[k])setTimeout(gChatCarregar,0);
-  let tit='',sub='',quem='';if(ch.t==='g'){const c=G.ch.find(x=>x.id===ch.id)||{};tit='O&M '+(c.pom||'');sub=c.cliente||'';quem='Técnico, NOC e O&M'}else if(ch.t==='r'){let x={};try{x=rpGet(ch.id)||{}}catch(e){}tit=x.cod||'Atividade';sub=[x.cidade,x.end].filter(Boolean).join(' · ');quem='Técnico e RE Preventiva'}else{const a=getAg(ch.id)||((typeof PD!=='undefined'&&PD.rows)||[]).find(r=>r.id===ch.id)||{};tit=a.etiqueta||'Atividade';sub=(cliN(a.etiqueta||'')||a.cliente||'')+(a.fases?' · '+fasesN(a):'');quem='Técnico, Delivery e O&M'}
+  let tit='',sub='',quem='';if(ch.t==='g'){const c=G.ch.find(x=>x.id===ch.id)||{};tit='O&M '+(c.pom||'');sub=c.cliente||'';quem='Técnico, NOC e O&M'}else if(ch.t==='r'){let x={};try{x=rpGet(ch.id)||{}}catch(e){}tit=x.cod||'Atividade';sub=[x.cidade,x.end].filter(Boolean).join(' · ');quem='Técnico e RE Preventiva'}else{const a=getAg(ch.id)||((typeof PD!=='undefined'&&PD.rows)||[]).find(r=>r.id===ch.id)||{};tit=a.etiqueta||'Atividade';sub=(cliN(a.etiqueta||'')||a.cliente||'')+(a.fases?' · '+fasesN(a):'');quem='Técnico, Delivery, NOC e O&M'}
   setTimeout(()=>{const el=$('chatList');if(el)el.scrollTop=el.scrollHeight},0);
   return `<div class="chatv"><div class="chath"><button class="btn sm" data-act="chatFechar">‹ Voltar</button><div><b>${ch.t==='g'&&gVeGtd()?'Chat com técnico':'Mensagens'} · ${esc(tit)}</b><small class="muted">${esc(sub)} · ${quem}</small></div>${chxArqsBtn()}</div>
    <div class="chatl" id="chatList" aria-live="polite">${gChatLista()}</div>
@@ -28035,7 +28035,7 @@ function chVerPayload(r0,P){try{if(!r0||!P||!P.dados)return P;const rev=(r0.dado
    nada esperando para salvar, fila do modo sem internet vazia, nenhuma janela aberta e ninguém digitando.
    Se não for seguro, mostra um aviso e tenta de novo em 30 s. Não entra em laço: para cada versão tenta recarregar
    no máximo uma vez a cada 3 minutos. A cada publicação, APP_VER e versao.json recebem o mesmo número. */
-const APP_VER='2026-12-28.8';
+const APP_VER='2026-12-28.9';
 const AU={t:null,aviso:false};
 function auSeguro(){try{if(typeof SYNC_PEND!=='undefined'&&SYNC_PEND)return false;if(window.OFF&&OFF.pend&&OFF.pend()>0)return false;
   const m=document.getElementById('modal');if(m&&m.classList.contains('open'))return false;const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&String(ae.value||'').length)return false;return true}catch(e){return false}}
@@ -28835,6 +28835,19 @@ ACT.f4DetXlsx=el=>{const m=f4M(),id=el.dataset.id;let gs=f2Faturas(m);if(id){con
    (o dia seguinte só começa quando o técnico encerra o dia atual). Antes, o dia 2 repetia "Em execução" do dia 1. */
 {const _e=agEv;agEv=function(a,d,extra){try{if(a&&typeof d==='string'&&d>a.data&&(a.dias||[]).includes(d)&&['deslocamento','no_local','execucao'].includes(a.status))
   return _e.call(this,Object.assign({},a,{status:'agendada',ts:{}}),d,extra||('antes, o técnico precisa encerrar o '+(diaIdx(a,a.data)||'dia anterior').toLowerCase()))}catch(e){}return _e.apply(this,arguments)}}
+
+/* 28/12: mensagens do SIA. Enquanto o SIA usa um login de pessoa (hoje o do Reginaldo), ele grava o texto como
+   "[S.I.A - Bruno Santos] mensagem". O chat passa a mostrar quem escreveu de fato ("Bruno Santos · NOC · via SIA")
+   e tira a etiqueta do texto. Com o usuário de integração, continua igual. */
+const SIA_RX=/^\s*\[\s*S\.?\s*I\.?\s*A\.?\s*[-–—:]\s*([^\]]+?)\s*\]\s*/i;
+function siaNorm(m){if(!m||typeof m!=='object'||m._sia!==undefined)return m;
+  /* anexo gravado pelo SIA vem só com nome e path (sem tipo): mostra como arquivo */
+  if(m.anexo&&typeof m.anexo==='object'&&m.anexo.path&&!m.anexo.tipo)m.anexo=Object.assign({},m.anexo,{tipo:'arq',nome:m.anexo.nome||String(m.anexo.path).split('/').pop()});const x=SIA_RX.exec(String(m.texto||''));m._sia=x?x[1]:null;
+  if(x){m._autorReal=m.autor_nome;m.autor_nome=x[1];m.papel='NOC · via SIA';m.texto=String(m.texto).slice(x[0].length)}return m}
+const siaTodas=()=>{try{Object.values(G.msgs||{}).forEach(L=>Array.isArray(L)&&L.forEach(siaNorm))}catch(e){}};
+['gChatLista','gSalaLista'].forEach(n=>{try{const f=window[n];if(typeof f==='function')window[n]=function(){siaTodas();return f.apply(this,arguments)}}catch(e){}});
+try{gChatLista=window.gChatLista;gSalaLista=window.gSalaLista}catch(e){}
+try{const _h=h19MsgLi;h19MsgLi=function(i){try{siaNorm(i&&i.ex&&i.ex.msg)}catch(e){}return _h.apply(this,arguments)}}catch(e){}
 
 /* 28/12: Valor por cliente com três visões: Budget do mês (pelo fechamento, padrão), Executado no mês (pela data da LPU) e Todo o histórico.
    No Budget do mês, o cliente com LPU executada em outro mês ganha o selo "executada em …"; o detalhe mostra em que mês cada LPU consumiu. */
