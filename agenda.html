@@ -28035,7 +28035,7 @@ function chVerPayload(r0,P){try{if(!r0||!P||!P.dados)return P;const rev=(r0.dado
    nada esperando para salvar, fila do modo sem internet vazia, nenhuma janela aberta e ninguém digitando.
    Se não for seguro, mostra um aviso e tenta de novo em 30 s. Não entra em laço: para cada versão tenta recarregar
    no máximo uma vez a cada 3 minutos. A cada publicação, APP_VER e versao.json recebem o mesmo número. */
-const APP_VER='2026-12-28.1';
+const APP_VER='2026-12-28.2';
 const AU={t:null,aviso:false};
 function auSeguro(){try{if(typeof SYNC_PEND!=='undefined'&&SYNC_PEND)return false;if(window.OFF&&OFF.pend&&OFF.pend()>0)return false;
   const m=document.getElementById('modal');if(m&&m.classList.contains('open'))return false;const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&String(ae.value||'').length)return false;return true}catch(e){return false}}
@@ -28738,6 +28738,31 @@ ACT.ifCliXlsx=()=>{const mes=ui.bMes||hoje().slice(0,7),md=ui.ifHist==='todo'?'t
   xlsxBaixar(`implantacao_valor_por_cliente_${nm}`,[['Valor por cliente',R.map(r=>({'Cliente':r.cli,'Etiqueta':r.e,'Trabalho':r.trT||'','Cidade':r.p.cidade||'','Contrato LPU (R$)':x(r.lp),'Contrato fixo (R$)':x(r.fx),'CLT fora do budget (R$)':x(r.clt),'Total (R$)':x(r.tot),'Mão de obra no ROI (R$)':r.roi==null?'Sem ROI':x(r.roi),'Diferença total − ROI (R$)':r.dif==null?'':x(r.dif)}))],
     ['LPUs e baixas',R.flatMap(r=>r.Ls.map(l=>({'Cliente':r.cli,'Etiqueta':r.e,'Executada em':dBR(l.data),'Fases':fasesN(l),'Tipo':tecT(l.tec)!=='TERC'?'CLT':l.cf?'Contrato fixo':'Contrato LPU','Prestador / técnico':tecN(l.tec),'Situação':(LST[l.status]||[l.status])[0],'Consumiu o budget de':tecT(l.tec)!=='TERC'?'não consome':l.status==='aprovada'&&mesBud(l)?mesNome(mesBud(l)):'ainda não consumiu','Valor (R$)':x(l.total)})))],
     ['Filtros',[{'Visão':{mes:'Budget do mês',exec:'Executado no mês',todo:'Todo o histórico'}[md],'Mês':md==='todo'?'':mesNome(mes),'Busca':String(ui.ifQ||'').trim()}]]],R.length+' clientes exportados.')};
+
+/* 28/12: Financeiro › Fechamento do mês › Editar atividade — nas baixas lançadas no Financeiro (manuais, ag_fin_baixas),
+   dá para corrigir também o cliente e a etiqueta. Segue o mesmo caminho da conta e do mês: motivo obrigatório, enviar para
+   aprovação ou salvar e aprovar, e fica no histórico. Ao aprovar, grava em ag_fin_baixas. */
+{const _i=ajItem;ajItem=function(ref){const x=_i.apply(this,arguments);if(!x)return x;try{const r=ajAchar(ref),o=r&&r.a&&r.a.o;if(o&&o._fb){x.fb=o._fb;x.cli=o.cliente||'';x.etq=o.etiqueta||''}}catch(e){}return x}}
+{const _m=ajModal;ajModal=function(refs){const out=_m.apply(this,arguments);try{const E=ui.ajEd,um=E&&E.I.length===1?E.I[0]:null,mot=$('ajMot');if(um&&um.fb&&mot){const lb=mot.closest('label');
+  const ops=(S.previsao||[]).filter(p=>p.etiqueta).slice(0,3000).map(p=>`<option value="${esc(p.etiqueta)}">${esc(p.cliente||'')}</option>`).join('');
+  lb.insertAdjacentHTML('beforebegin',`<label class="f"><span>Cliente</span><input class="inp" id="ajCli" value="${esc(um.cli)}" placeholder="Nome do cliente"></label><label class="f"><span>Etiqueta</span><input class="inp" id="ajEtq" list="ajEtqL" value="${esc(um.etq)}" placeholder="Ex.: 56LE32MQ" autocomplete="off"><datalist id="ajEtqL">${ops}</datalist></label><p class="muted ajw" style="font-size:12.5px;margin:-4px 0 4px">Baixa lançada no Financeiro: dá para corrigir o cliente e a etiqueta. Escolhendo uma etiqueta da base, o cliente é preenchido.</p>`);
+  const e=$('ajEtq');if(e)e.addEventListener('change',()=>{const p=(S.previsao||[]).find(x=>String(x.etiqueta).toUpperCase()===e.value.trim().toUpperCase());if(p&&p.cliente&&$('ajCli'))$('ajCli').value=p.cliente})}}catch(e){console.warn('finaj',e)}return out}}
+{const _c=ajCalc;ajCalc=function(a){const pa=a.para||{};if(!pa.conta&&!pa.mes&&!pa.per&&(pa.cli!=null||pa.etq!=null))return{modo:'reg',mes_efeito:null};return _c.apply(this,arguments)}}
+{const _t=ajMuda;ajMuda=function(a){const L=_t.apply(this,arguments),de=a.de||{},pa=a.para||{};if(pa.cli!=null&&pa.cli!==(de.cli||''))L.push(`cliente de "${de.cli||'—'}" para "${pa.cli||'—'}"`);if(pa.etq!=null&&pa.etq!==(de.etq||''))L.push(`etiqueta de ${de.etq||'—'} para ${pa.etq||'—'}`);return L}}
+{const _d=ajDecide;ajDecide=async function(a,ok){const pa=a.para||{},de=a.de||{};if(ok&&de.fb&&(pa.cli!=null||pa.etq!=null)){const up={};if(pa.cli!=null)up.cliente=pa.cli||null;if(pa.etq!=null)up.etiqueta=pa.etq||null;
+    const r=await sb.from('ag_fin_baixas').update(up).eq('id',de.fb).select();if(r.error||!(r.data||[]).length){toast('Não foi possível corrigir a baixa: '+((r.error&&r.error.message)||'sem permissão'),'bad');return false}
+    const fr=(FB.rows||[]).find(x=>x.id===de.fb);if(fr)Object.assign(fr,up);try{AJC=null;F2C=null}catch(e){}}
+  return _d.apply(this,arguments)}}
+ACT.ajSalva=async el=>{const E=ui.ajEd;if(!E)return;const mot=(($('ajMot')||{}).value||'').trim();if(!mot){toast('Escreva o motivo da alteração.','bad');$('ajMot')&&$('ajMot').focus();return}
+  const conta=($('ajConta')||{}).value,mes=($('ajMes')||{}).value,ini=($('ajIni')||{}).value,fim=($('ajFim')||{}).value,agora=el.dataset.a==='1',cliE=$('ajCli'),etqE=$('ajEtq');
+  const cli=cliE?cliE.value.trim():null,etq=etqE?etqE.value.trim().toUpperCase():null;
+  if((ini&&!fim)||(!ini&&fim)||(ini&&fim&&fim<ini)){toast('Confira o período: início e fim.','bad');return}
+  const rows=E.I.map(x=>{const pa={};if(conta&&conta!==x.conta)pa.conta=conta;if(mes&&mes!==x.mes&&!ajFech(x.mes))pa.mes=mes;if(x.tipo==='ctr'&&ini&&fim&&(!x.per||x.per.ini!==ini||x.per.fim!==fim))pa.per={ini,fim};
+    if(x.fb&&E.I.length===1){if(cli!=null&&cli!==(x.cli||''))pa.cli=cli;if(etq!=null&&etq!==(x.etq||''))pa.etq=etq}
+    if(!Object.keys(pa).length)return null;if(pa.conta)pa.area=ajArea[pa.conta]||'';
+    return{tipo:x.tipo,ref:x.ref,chave:x.chave,nome:x.nome,descr:x.descr,valor:x.valor,de:{conta:x.conta,mes:x.mes,per:x.per||null,tec:x.tec,area:x.area,fb:x.fb||null,cli:x.fb?x.cli:undefined,etq:x.fb?x.etq:undefined},para:pa,motivo:mot,status:'pend',pedido_nome:meNome(),pedido_em:new Date().toISOString()}}).filter(Boolean);
+  if(!rows.length){toast('Nada mudou.','bad');return}el.disabled=true;const R=await ajGrava(rows);el.disabled=false;if(!R)return;
+  if(agora)for(const a of R)await ajDecide(FA.aj.find(y=>y.id===a.id)||a,true);ui.ajSel=[];closeModal();render();toast(agora?'Alteração aprovada.':'Alteração enviada para aprovação.')};
 
 /* 28/12: Valor por cliente com três visões: Budget do mês (pelo fechamento, padrão), Executado no mês (pela data da LPU) e Todo o histórico.
    No Budget do mês, o cliente com LPU executada em outro mês ganha o selo "executada em …"; o detalhe mostra em que mês cada LPU consumiu. */
