@@ -28035,7 +28035,7 @@ function chVerPayload(r0,P){try{if(!r0||!P||!P.dados)return P;const rev=(r0.dado
    nada esperando para salvar, fila do modo sem internet vazia, nenhuma janela aberta e ninguém digitando.
    Se não for seguro, mostra um aviso e tenta de novo em 30 s. Não entra em laço: para cada versão tenta recarregar
    no máximo uma vez a cada 3 minutos. A cada publicação, APP_VER e versao.json recebem o mesmo número. */
-const APP_VER='2026-12-29.1';
+const APP_VER='2026-12-29.2';
 const AU={t:null,aviso:false};
 function auSeguro(){try{if(typeof SYNC_PEND!=='undefined'&&SYNC_PEND)return false;if(window.OFF&&OFF.pend&&OFF.pend()>0)return false;
   const m=document.getElementById('modal');if(m&&m.classList.contains('open'))return false;const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&String(ae.value||'').length)return false;return true}catch(e){return false}}
@@ -28558,7 +28558,7 @@ function viewMan(){const F=manF(),a=F.area,re=a==='re',tx=a==='tx',T=F.t||{};
   const desf=tx?(TX_RES[F.categoria]||[]):['Resolvido','Improdutivo','Encaminhado'];
   const pops=tx?(TXP.L||[]).filter(p=>p.ativo!==false).map(p=>[p.id,txPopN(p)]):[];
   const ident=`<section class="gnsec"><h3 class="gnh"><span class="gnn">1</span>Chamado</h3>
-    <div class="grid2 even" style="gap:0 12px">${inp('pom','Protocolo O&M','Ex.: 8317055')}${tx?sel('pop','POP *',pops,'Escolha o POP…'):inp('cliente',re?'Cliente ou local afetado *':'Cliente *',re?'Ex.: CTO 12 · Jd. Primavera':'Nome do cliente')}</div>
+    <div class="grid2 even" style="gap:0 12px">${inp('pom','Protocolo O&M','Ex.: 8317055')}${tx?(()=>{const P=(TXP.L||[]).filter(p=>p.ativo!==false),rot=p=>txPopN(p)+(p.cidade?' · '+p.cidade:''),cur=P.find(p=>String(p.id)===String(F.pop));return `<label class="f"><span>POP *</span><input class="inp" list="manPopL" data-ch="manPop" value="${esc(cur?rot(cur):F.popTx||'')}" placeholder="Digite para buscar o POP (sigla, nome ou cidade)" autocomplete="off"><datalist id="manPopL">${P.map(p=>`<option value="${esc(rot(p))}"></option>`).join('')}</datalist>${F.popTx&&!cur?'<small class="bad">Escolha um POP da lista.</small>':''}</label>`})():inp('cliente',re?'Cliente ou local afetado *':'Cliente *',re?'Ex.: CTO 12 · Jd. Primavera':'Nome do cliente')}</div>
     ${tx?'':`<div class="grid2 even" style="gap:0 12px">${inp('etiqueta','Etiqueta','Ex.: GT1SYTMW')}${inp('cidade','Cidade *','Ex.: Valinhos')}</div>${inp('endereco','Endereço','Rua, número, bairro')}`}
     <div class="grid2 even" style="gap:0 12px">${sel('categoria','Categoria *',cats,'Escolha…')}${tx&&F.categoria?sel('sub','Categoria 2',TX_SUB[F.categoria]||[],'Escolha…'):sel('prioridade','Prioridade',prioOps(re?{area:'re'}:null))}</div>
     ${ta('motivo','Problema *','O que o NOC informou')}</section>`;
@@ -28579,7 +28579,9 @@ function viewMan(){const F=manF(),a=F.area,re=a==='re',tx=a==='tx',T=F.t||{};
    <section class="panel gnovo manf">${ident}${hrs}${res}${orig}
    <div class="tools" style="justify-content:flex-end;margin-top:6px"><button class="btn" data-act="manSai">Cancelar</button><button class="btn primary" data-act="manOk">Registrar chamado manual</button></div></section>`}
 Object.assign(IN,{manF:el=>{const F=manF();F[el.dataset.k]=el.value}});
-Object.assign(CH,{manSel:el=>{const F=manF(),k=el.dataset.k;F[k]=el.value;if(k==='categoria'){F.sub='';F.txRes=''}render()},
+Object.assign(CH,{manPop:el=>{const F=manF(),v=el.value.trim(),P=(TXP.L||[]).filter(p=>p.ativo!==false),rot=p=>txPopN(p)+(p.cidade?' · '+p.cidade:''),n=normK(v);
+    const p=P.find(p=>rot(p)===v)||P.find(p=>normK(txPopN(p))===n)||P.find(p=>normK(String(p.sigla||p.cod||''))===n);F.pop=p?p.id:'';F.popTx=p?'':v;render()},
+  manSel:el=>{const F=manF(),k=el.dataset.k;F[k]=el.value;if(k==='categoria'){F.sub='';F.txRes=''}render()},
   manT:el=>{const F=manF(),k=el.dataset.k;F.t[k]=el.value;if(k==='noc'&&(!F.t.ini||F.t.ini===F._iniAuto)){F.t.ini=el.value;F._iniAuto=el.value}const y=window.scrollY;render();window.scrollTo(0,y)}});
 Object.assign(ACT,{manIr:()=>{if(!manPode()){semPerm();return}ui.manOn=true;manF();render();window.scrollTo(0,0)},manSai:()=>{ui.manOn=false;render();window.scrollTo(0,0)},
   manOrig:el=>{manF().origem=el.dataset.v;render()}});
