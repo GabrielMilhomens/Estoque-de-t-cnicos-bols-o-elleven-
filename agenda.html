@@ -28035,7 +28035,7 @@ function chVerPayload(r0,P){try{if(!r0||!P||!P.dados)return P;const rev=(r0.dado
    nada esperando para salvar, fila do modo sem internet vazia, nenhuma janela aberta e ninguém digitando.
    Se não for seguro, mostra um aviso e tenta de novo em 30 s. Não entra em laço: para cada versão tenta recarregar
    no máximo uma vez a cada 3 minutos. A cada publicação, APP_VER e versao.json recebem o mesmo número. */
-const APP_VER='2026-12-29.3';
+const APP_VER='2026-12-29.4';
 const AU={t:null,aviso:false};
 function auSeguro(){try{if(typeof SYNC_PEND!=='undefined'&&SYNC_PEND)return false;if(window.OFF&&OFF.pend&&OFF.pend()>0)return false;
   const m=document.getElementById('modal');if(m&&m.classList.contains('open'))return false;const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&String(ae.value||'').length)return false;return true}catch(e){return false}}
@@ -28858,6 +28858,22 @@ const siaTodas=()=>{try{Object.values(G.msgs||{}).forEach(L=>Array.isArray(L)&&L
 ['gChatLista','gSalaLista'].forEach(n=>{try{const f=window[n];if(typeof f==='function')window[n]=function(){siaTodas();return f.apply(this,arguments)}}catch(e){}});
 try{gChatLista=window.gChatLista;gSalaLista=window.gSalaLista}catch(e){}
 try{const _h=h19MsgLi;h19MsgLi=function(i){try{siaNorm(i&&i.ex&&i.ex.msg)}catch(e){}return _h.apply(this,arguments)}}catch(e){}
+
+/* 29/12: na Transmissão, "corretiva" passa a se chamar "chamado via NOC" em todas as telas (só o texto; dados, filtros e
+   planilhas internas não mudam). Fica de fora "RE Corretiva", que é outra área. */
+const TXN_R=[[/\bManuten[çc][ãa]o [Cc]orretiva\b/g,'Chamado via NOC'],[/\bmanuten[çc][ãa]o corretiva\b/g,'chamado via NOC'],[/\bNenhuma corretiva\b/g,'Nenhum chamado via NOC'],[/\bnenhuma corretiva\b/g,'nenhum chamado via NOC'],
+ [/\b(n|d)as corretivas\b/g,(m,p)=>p+'os chamados via NOC'],[/\b(n|d)a corretiva\b/g,(m,p)=>p+'o chamado via NOC'],[/\bas corretivas\b/g,'os chamados via NOC'],[/\ba corretiva\b/g,'o chamado via NOC'],
+ [/\buma corretiva\b/g,'um chamado via NOC'],[/\bcorretivas validadas\b/g,'chamados via NOC validados'],[/\bcorretiva validada\b/g,'chamado via NOC validado'],
+ [/\bcorretivas abertas\b/g,'chamados via NOC abertos'],[/\bcorretiva aberta\b/g,'chamado via NOC aberto'],
+ [/(?<!RE )\bCORRETIVAS\b/g,'CHAMADOS VIA NOC'],[/(?<!RE )\bCORRETIVA\b/g,'CHAMADO VIA NOC'],
+ [/(?<!RE )\bCorretivas\b/g,'Chamados via NOC'],[/(?<!RE )\bCorretiva\b/g,'Chamado via NOC'],[/(?<!RE )\bcorretivas\b/g,'chamados via NOC'],[/(?<!RE )\bcorretiva\b/g,'chamado via NOC']];
+function txNomeTx(t){let s=t;for(const [r,v] of TXN_R)s=s.replace(r,v);return s}
+function txNome(root){try{if(!(typeof txAt==='function'&&txAt()))return;const w=document.createTreeWalker(root||document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentNode;if(!p||/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName)||p.closest('[contenteditable="true"],.nshp .arl,.rail,#arSheet'))return NodeFilter.FILTER_REJECT;return /orretiv|ORRETIV/.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_SKIP}});
+  const L=[];while(w.nextNode())L.push(w.currentNode);L.forEach(n=>{const tr=n.nodeValue.trim(),v=tr==='Corretiva'&&n.parentNode.nodeName!=='OPTION'?n.nodeValue.replace('Corretiva','Chamados via NOC'):txNomeTx(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v});
+  document.querySelectorAll('[title*="orretiv"],[placeholder*="orretiv"],[aria-label*="orretiv"]').forEach(e=>['title','placeholder','aria-label'].forEach(a=>{const v=e.getAttribute(a);if(v&&/orretiv/.test(v))e.setAttribute(a,txNomeTx(v))}))}catch(e){}}
+{const _r=render;render=function(){const o=_r.apply(this,arguments);txNome();return o}}
+{const _k=kdRender;kdRender=function(){const o=_k.apply(this,arguments);txNome();return o}}
+try{const _om=openModal;openModal=function(){const o=_om.apply(this,arguments);txNome();return o}}catch(e){}
 
 /* 28/12: Valor por cliente com três visões: Budget do mês (pelo fechamento, padrão), Executado no mês (pela data da LPU) e Todo o histórico.
    No Budget do mês, o cliente com LPU executada em outro mês ganha o selo "executada em …"; o detalhe mostra em que mês cada LPU consumiu. */

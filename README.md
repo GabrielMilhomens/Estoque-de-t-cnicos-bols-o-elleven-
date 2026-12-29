@@ -1411,6 +1411,7 @@ Terceira área de manutenção, sobre o mesmo motor do GTD (`ag_chamados` com `d
 - **Aparelhos com registros parados (29/12):** ao abrir o SIGO com a fila vazia, o aparelho avisa o banco e o aviso dele some (antes a linha antiga ficava para sempre). Só apaga se for o mesmo aparelho, para um segundo aparelho limpo não esconder outro que ainda está parado. SQL 132.
 - **Chamado manual da Transmissão (29/12):** o campo POP virou busca (digita sigla, nome ou cidade e escolhe na lista; sigla completa é reconhecida). Texto que não é POP mostra "Escolha um POP da lista".
 - **Expurgo dentro do prazo na Transmissão (29/12):** corretiva de indisponibilidade da Transmissão com MTTR até 3h59 pode ser expurgada (motivo obrigatório) e sai do MTTR por completo (média, % no prazo e contagem do MTTR), mas continua no volume de chamados. Selo "Fora do MTTR (expurgado)". Acima do prazo segue como antes (conta 3h59). GTD e RE Corretiva sem mudança. Quadro "Corretivas" da Visão geral da Transmissão passa a se chamar "Chamados". SQL 133.
+- **Transmissão: "Corretiva" vira "Chamado via NOC" (29/12):** só o texto das telas da Transmissão (aba, quadros, listas, painéis, Criar chamado), com a concordância ajustada; "RE Corretiva" fica como está. Dados, filtros e planilhas não mudam (mod txnome.js).
 ## 8. Publicação
 
 **Atual (piloto):** GitHub Pages, servindo os arquivos estáticos da raiz do repositório. Uma alteração publicada chega aos usuários em alguns minutos, sem reinstalar o app.
@@ -1475,6 +1476,7 @@ Registro das mudanças no código. A cada alteração, este README é atualizado
 
 | Data | Alteração | Arquivos e passos |
 |---|---|---|
+| 29/12/2026 (2026-12-29.4) | Transmissão: "Corretiva" passa a aparecer como "Chamado via NOC" | agenda.html, versao.json. Sem SQL novo. |
 | 29/12/2026 (2026-12-29.3) | Transmissão: expurgo de chamado dentro do prazo (sai do MTTR, fica no volume) e quadro "Chamados" na Visão geral | agenda.html, versao.json; SQL 133 rodado no Supabase. |
 | 29/12/2026 (2026-12-29.2) | Chamado manual da Transmissão: busca no campo POP | agenda.html, versao.json. Sem SQL novo. |
 | 29/12/2026 (2026-12-29.1) | Aviso de aparelhos parados some quando o aparelho abre o SIGO sem fila | agenda.html, versao.json; SQL 132 rodado no Supabase. |
