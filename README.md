@@ -321,6 +321,7 @@ A cota de 1 GB é da organização Netturbo no Supabase e soma este projeto (`es
 130. `agenda_ajuste_129_aparelhos_parados.sql` — tabela `ag_disp_fila` (um registro por usuário com fila pendente; leitura só para a gestão) e função `ag_disp_fila_reporta`. Para voltar: `agenda_desfazer_ajuste_129.sql`. Não vai para o GitHub.
 131. `agenda_ajuste_130_re_copias_cia.sql` — RE Preventiva: 1.572 cópias de CIA (criadas pela importação que só via 1.000 atividades) guardadas em `ag_re_prog_dup_bkp` e removidas; gatilho `ag_re_prog_sem_copia` ignora nova atividade com a mesma chave de CIA. Não vai para o GitHub.
 132. `agenda_ajuste_132_aparelho_limpo.sql` — `ag_disp_fila_reporta`: com fila vazia, apaga a linha do usuário só se for o mesmo aparelho; o SIGO passa a informar "0" ao abrir. Rodado no Supabase em 29/12.
+133. `agenda_ajuste_133_expurgo_fora.sql` — `ag_expurgos_mttr.modo` ('prazo' conta o prazo menos 1 min; 'fora' tira do MTTR) e o histórico grava o modo. Rodado no Supabase em 29/12.
 
 Os scripts são idempotentes (`if not exists`, `drop policy if exists`, `create or replace`) e podem ser executados de novo sem perda de dados.
 
@@ -1409,6 +1410,7 @@ Terceira área de manutenção, sobre o mesmo motor do GTD (`ag_chamados` com `d
 - **Chat com o SIA (28/12):** mensagem gravada pelo SIA com "[S.I.A - Nome]" no começo aparece como "Nome · NOC · via SIA", sem a marcação no texto (não depende de qual login o SIA usa). Anexo do SIA que vem só com nome e path aparece como arquivo. O chat das atividades da Implantação mostra "Técnico, Delivery, NOC e O&M" no cabeçalho. A configuração com o NOC pelo chat continua fora do ar, em validação.
 - **Aparelhos com registros parados (29/12):** ao abrir o SIGO com a fila vazia, o aparelho avisa o banco e o aviso dele some (antes a linha antiga ficava para sempre). Só apaga se for o mesmo aparelho, para um segundo aparelho limpo não esconder outro que ainda está parado. SQL 132.
 - **Chamado manual da Transmissão (29/12):** o campo POP virou busca (digita sigla, nome ou cidade e escolhe na lista; sigla completa é reconhecida). Texto que não é POP mostra "Escolha um POP da lista".
+- **Expurgo dentro do prazo na Transmissão (29/12):** corretiva de indisponibilidade da Transmissão com MTTR até 3h59 pode ser expurgada (motivo obrigatório) e sai do MTTR por completo (média, % no prazo e contagem do MTTR), mas continua no volume de chamados. Selo "Fora do MTTR (expurgado)". Acima do prazo segue como antes (conta 3h59). GTD e RE Corretiva sem mudança. Quadro "Corretivas" da Visão geral da Transmissão passa a se chamar "Chamados". SQL 133.
 ## 8. Publicação
 
 **Atual (piloto):** GitHub Pages, servindo os arquivos estáticos da raiz do repositório. Uma alteração publicada chega aos usuários em alguns minutos, sem reinstalar o app.
@@ -1473,6 +1475,7 @@ Registro das mudanças no código. A cada alteração, este README é atualizado
 
 | Data | Alteração | Arquivos e passos |
 |---|---|---|
+| 29/12/2026 (2026-12-29.3) | Transmissão: expurgo de chamado dentro do prazo (sai do MTTR, fica no volume) e quadro "Chamados" na Visão geral | agenda.html, versao.json; SQL 133 rodado no Supabase. |
 | 29/12/2026 (2026-12-29.2) | Chamado manual da Transmissão: busca no campo POP | agenda.html, versao.json. Sem SQL novo. |
 | 29/12/2026 (2026-12-29.1) | Aviso de aparelhos parados some quando o aparelho abre o SIGO sem fila | agenda.html, versao.json; SQL 132 rodado no Supabase. |
 | 28/12/2026 (2026-12-28.9) | Chat: nome real nas mensagens do SIA, anexos do SIA visíveis e NOC no cabeçalho do chat da Implantação | agenda.html, versao.json. Sem SQL novo. |

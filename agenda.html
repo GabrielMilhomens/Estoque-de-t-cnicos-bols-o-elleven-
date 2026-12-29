@@ -19300,7 +19300,7 @@ const kdOn=()=>!gTecPerfil()&&ui.cat==='gtd'&&['gtd','re'].includes(ui.gArea||'g
 function kdEt(c){const t=c.ts||{},i=gIni(c),f=c.validadoEm||Date.now(),cl=v=>Math.min(f,Math.max(i,v||0));
   const b=[i,cl(t.despacho),cl(t.chegada),cl(t.inicio),cl(t.pedido),f];for(let k=1;k<b.length;k++)if(b[k]<b[k-1])b[k]=b[k-1];
   return [1,2,3,4,5].map(k=>b[k]-b[k-1])}
-const kdT=c=>c.validadoEm&&typeof mexDe==='function'&&mexDe(c)?mexAlvo(c):(c.validadoEm||(typeof gFimAb==='function'?gFimAb(c):Date.now()))-gIni(c),kdD=c=>g4Lim(c)-kdT(c);
+const kdT=c=>c.validadoEm&&typeof mexDe==='function'&&mexDe(c)&&!(typeof mexFora==='function'&&mexFora(c))?mexAlvo(c):(c.validadoEm||(typeof gFimAb==='function'?gFimAb(c):Date.now()))-gIni(c),kdD=c=>g4Lim(c)-kdT(c);
 const kdLAB={all:'Chamados no período',ab:'Em aberto agora',rei:'Reincidências (30 dias)',mttr:'MTTR médio: chamados validados',desp:'Tempo até o despacho',sla:'SLA: chamados validados',imp:'Improdutivos',enc:'Encaminhados para outra equipe'};
 function kdLista(f){const P=KD.P,V=P.filter(c=>c.validadoEm),re=(ui.gArea||'gtd')==='re';
   if(f==='ok')return[V.filter(c=>kdD(c)>=0),re?'Dentro do prazo: chamados que ganharam':'Até 4 horas: chamados que ganharam','Validados no período dentro do prazo. A folga é quanto sobrou do prazo.'];
@@ -27739,7 +27739,7 @@ function txvTopo(t,sub,K){ui.txvXk=K;return gkHead(t,sub,'txvXls')}
 /* ---------- Visão geral ---------- */
 function txvGeral(){const c=txvDados(),a=gkAnt(txvDados),pp=txvPops(),dl=ikDl,ab=tkAll().filter(x=>txT(x)==='corr'&&tkAb(x)),nd=ab.filter(x=>!x.tec).length;
   const ef=c.mt.length?Math.round(c.ok/c.mt.length*100):null;
-  const cards=`<div class="gfk ik6">${txvCard('Corretivas',c.cor.length,`${ab.length} em aberto agora`,dl(c.cor.length,a.cor.length,'n',true),'corr')}
+  const cards=`<div class="gfk ik6">${txvCard('Chamados',c.cor.length,`${ab.length} em aberto agora`,dl(c.cor.length,a.cor.length,'n',true),'corr')}
    ${txvCard('MTTR médio',txvMt(c.mttr),`indisponibilidade${ef!=null?' · '+ef+'% em 4h':''}`,dl(c.mttr&&c.mttr/6e4,a.mttr&&a.mttr/6e4,'t',true),'corr')}
    ${txvCard('Preventivas',c.prev,`${pp.ok} de ${pp.pops.length} POPs em dia`,dl(c.prev,a.prev,'n'),'prev')}
    ${txvCard('Transceiver',c.expT,'expansões realizadas',dl(c.expT,a.expT,'n'),'exp')}
@@ -28035,7 +28035,7 @@ function chVerPayload(r0,P){try{if(!r0||!P||!P.dados)return P;const rev=(r0.dado
    nada esperando para salvar, fila do modo sem internet vazia, nenhuma janela aberta e ninguém digitando.
    Se não for seguro, mostra um aviso e tenta de novo em 30 s. Não entra em laço: para cada versão tenta recarregar
    no máximo uma vez a cada 3 minutos. A cada publicação, APP_VER e versao.json recebem o mesmo número. */
-const APP_VER='2026-12-29.2';
+const APP_VER='2026-12-29.3';
 const AU={t:null,aviso:false};
 function auSeguro(){try{if(typeof SYNC_PEND!=='undefined'&&SYNC_PEND)return false;if(window.OFF&&OFF.pend&&OFF.pend()>0)return false;
   const m=document.getElementById('modal');if(m&&m.classList.contains('open'))return false;const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&String(ae.value||'').length)return false;return true}catch(e){return false}}
@@ -28432,47 +28432,55 @@ const mexPode=()=>!!ME&&['coordenador','supervisor'].includes(ME.papel);
 const mexDe=c=>!!c&&!!c.validadoEm&&!!(MEX.M[c.id]&&MEX.M[c.id].ativo);
 /* MTTR real com as mesmas regras das telas: fim no pedido de validação aceito (18/12) e correção de horário (ghCom) */
 const mexReal=c=>(c._valNoc||c._hAj||typeof ghCom!=='function')?c.validadoEm - gIni(c):ghCom(()=>c.validadoEm - gIni(c));
-function gMttrMs(c){return mexDe(c)?mexAlvo(c):c.validadoEm - gIni(c)}
+/* 29/12: chamado da Transmissão dentro do prazo também pode ser expurgado: aí ele sai do MTTR por completo (modo 'fora'),
+   como os que não são indisponibilidade: fora da média, do % no prazo e da contagem do MTTR. */
+const mexModo=c=>((MEX.M[c&&c.id]||{}).modo)||'prazo',mexFora=c=>mexDe(c)&&mexModo(c)==='fora';
+function gMttrMs(c){return mexDe(c)&&!mexFora(c)?mexAlvo(c):c.validadoEm - gIni(c)}
 async function mexCarregar(){if(MEX.carregando||!ME||gTecPerfil())return;MEX.carregando=true;try{const r=await sb.from('ag_expurgos_mttr').select('*');
   if(!r.error){const m={};(r.data||[]).forEach(x=>m[x.chamado]=x);MEX.M=m;MEX.ok=true;MEX.em=Date.now()}}catch(e){}finally{MEX.carregando=false}try{render();if(typeof kdRender==='function'&&KD.f)kdRender()}catch(e){}}
 setTimeout(()=>mexCarregar(),3500);setInterval(()=>{if(document.visibilityState==='visible')mexCarregar()},5*60e3);
 const mexQuando=v=>v?new Date(v).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
-let mexChip=c=>mexDe(c)?`<span class="chip warn" title="${esc(MEX.M[c.id].motivo||'')}">MTTR expurgado</span>`:'';
-const mexCel=c=>mexDe(c)?`<small>real ${kdF(mexReal(c))}</small>`:'';
+let mexChip=c=>mexDe(c)?`<span class="chip warn" title="${esc(MEX.M[c.id].motivo||'')}">${mexFora(c)?'Fora do MTTR (expurgado)':'MTTR expurgado'}</span>`:'';
+const mexCel=c=>mexDe(c)&&!mexFora(c)?`<small>real ${kdF(mexReal(c))}</small>`:'';
 const mexBtn=c=>{if(!c||!c.validadoEm)return '';const x=MEX.M[c.id];
-  if(mexDe(c))return (mexPode()?`<button class="btn sm" data-act="mexDesf" data-id="${c.id}">Desfazer expurgo</button>`:'')+`<small class="muted mexinfo">MTTR expurgado por ${esc(x.por_nome||'—')} em ${mexQuando(x.em)}: conta ${kdF(mexAlvo(c))} (real ${kdF(mexReal(c))}). Motivo: ${esc(x.motivo||'')}</small>`;
-  if(!mexPode())return '';if(mexReal(c)<=mexAlvo(c))return '';
+  if(mexDe(c))return (mexPode()?`<button class="btn sm" data-act="mexDesf" data-id="${c.id}">Desfazer expurgo</button>`:'')+`<small class="muted mexinfo">MTTR expurgado por ${esc(x.por_nome||'—')} em ${mexQuando(x.em)}: ${mexFora(c)?'fora do MTTR':'conta '+kdF(mexAlvo(c))} (real ${kdF(mexReal(c))}). Motivo: ${esc(x.motivo||'')}</small>`;
+  if(!mexPode())return '';if(mexReal(c)<=mexAlvo(c)&&!(typeof txDe==='function'&&txDe(c)&&txT(c)==='corr'&&!txSemMttr(c)))return '';
   return `<button class="btn sm" data-act="mexAbrir" data-id="${c.id}">Expurgar MTTR</button>`};
-let mexCols=c=>{const x=mexDe(c)?MEX.M[c.id]:null;return{'MTTR real (min)':c.validadoEm?Math.round(mexReal(c)/60000):'','MTTR expurgado':x?'Sim (conta '+kdF(mexAlvo(c))+')':'','Motivo do expurgo':x?x.motivo||'':'','Expurgado por':x?x.por_nome||'':'','Expurgado em':x?mexQuando(x.em):''}};
+let mexCols=c=>{const x=mexDe(c)?MEX.M[c.id]:null;return{'MTTR real (min)':c.validadoEm?Math.round(mexReal(c)/60000):'','MTTR expurgado':x?(mexFora(c)?'Sim (fora do MTTR)':'Sim (conta '+kdF(mexAlvo(c))+')'):'','Motivo do expurgo':x?x.motivo||'':'','Expurgado por':x?x.por_nome||'':'','Expurgado em':x?mexQuando(x.em):''}};
 function mexPainel(L){const E=L.filter(mexDe);if(!E.length)return '<p class="muted" style="margin:8px 0">Nenhum chamado expurgado nesta lista.</p>';
-  const ganho=E.reduce((s,c)=>s+(mexReal(c)-mexAlvo(c)),0);
-  return `<div class="mexp"><p><b>${E.length} ${E.length===1?'chamado expurgado':'chamados expurgados'}</b> nesta lista: cada um conta o prazo menos 1 minuto no MTTR (somados, ${kdF(ganho)} a menos que o real). Motivos:</p>
-   <div class="tablewrap"><table class="kdt mext"><thead><tr><th>Chamado</th><th class="r">MTTR real</th><th class="r">Conta</th><th>Motivo</th><th>Quem e quando</th></tr></thead><tbody>${E.map(c=>{const x=MEX.M[c.id];return `<tr><td><b>${esc(c.pom?'O&M '+c.pom:(typeof tkCod==='function'?tkCod(c):'')||'—')}</b><small>${esc(c.cliente||'')}</small></td><td class="r">${kdF(mexReal(c))}</td><td class="r">${kdF(mexAlvo(c))}</td><td>${esc(x.motivo||'')}</td><td><small>${esc(x.por_nome||'—')} · ${mexQuando(x.em)}</small></td></tr>`}).join('')}</tbody></table></div></div>`}
+  const Ep=E.filter(c=>!mexFora(c)),nF=E.length-Ep.length,ganho=Ep.reduce((s,c)=>s+(mexReal(c)-mexAlvo(c)),0);
+  return `<div class="mexp"><p><b>${E.length} ${E.length===1?'chamado expurgado':'chamados expurgados'}</b> nesta lista${Ep.length?`: ${Ep.length===E.length?'cada um':Ep.length+' contam'} o prazo menos 1 minuto no MTTR (somados, ${kdF(ganho)} a menos que o real)`:''}${nF?`${Ep.length?'; ':': '}${nF} ${nF===1?'saiu':'saíram'} do MTTR por completo`:''}. Motivos:</p>
+   <div class="tablewrap"><table class="kdt mext"><thead><tr><th>Chamado</th><th class="r">MTTR real</th><th class="r">Conta</th><th>Motivo</th><th>Quem e quando</th></tr></thead><tbody>${E.map(c=>{const x=MEX.M[c.id];return `<tr><td><b>${esc(c.pom?'O&M '+c.pom:(typeof tkCod==='function'?tkCod(c):'')||'—')}</b><small>${esc(c.cliente||'')}</small></td><td class="r">${kdF(mexReal(c))}</td><td class="r">${mexFora(c)?'fora do MTTR':kdF(mexAlvo(c))}</td><td>${esc(x.motivo||'')}</td><td><small>${esc(x.por_nome||'—')} · ${mexQuando(x.em)}</small></td></tr>`}).join('')}</tbody></table></div></div>`}
 const mexAch=id=>(G.__full||G.ch||[]).find(x=>x.id===id);
 Object.assign(ACT,{
   mexAbrir:el=>{const c=mexAch(el.dataset.id);if(!c)return;if(!mexPode())return semPerm();
     openModal(`<h3>Expurgar o MTTR do chamado</h3><p class="muted">${esc(c.pom?'O&M '+c.pom:'')} · ${esc(c.cliente||'')} · validado ${mexQuando(c.validadoEm)}</p>
-     <div class="kdsum" style="margin:12px 0"><div><b>${kdF(mexReal(c))}</b><span>MTTR real</span></div><div><b>${kdF(mexAlvo(c))}</b><span>vai contar nos indicadores (prazo de ${kdF(mexAlvo(c)+60000)} menos 1 min)</span></div></div>
+     ${mexReal(c)<=mexAlvo(c)?`<div class="kdsum" style="margin:12px 0"><div><b>${kdF(mexReal(c))}</b><span>MTTR real (dentro do prazo)</span></div><div><b>fora do MTTR</b><span>vai sair do MTTR por completo</span></div></div>
+     <p class="muted" style="font-size:13.5px">O chamado sai do MTTR médio, do % no prazo e da contagem de corretivas do MTTR, como os chamados que não são indisponibilidade. Ele continua na lista de corretivas, marcado "Fora do MTTR (expurgado)". As planilhas trazem o MTTR real e o motivo.</p>
+     `:`<div class="kdsum" style="margin:12px 0"><div><b>${kdF(mexReal(c))}</b><span>MTTR real</span></div><div><b>${kdF(mexAlvo(c))}</b><span>vai contar nos indicadores (prazo de ${kdF(mexAlvo(c)+60000)} menos 1 min)</span></div></div>
      <p class="muted" style="font-size:13.5px">O chamado continua contando na quantidade. Só o MTTR dele passa a valer ${kdF(mexAlvo(c))} no MTTR médio, no % no prazo, nas listas e nas planilhas. As planilhas trazem também o MTTR real e o motivo.</p>
-     <label class="f"><span>Motivo do expurgo *</span><textarea class="inp" id="mexMot" rows="4" placeholder="Ex.: cliente não liberou o acesso ao local até as 14h (contato com Fulano, protocolo 123)."></textarea></label>
+     `}<label class="f"><span>Motivo do expurgo *</span><textarea class="inp" id="mexMot" rows="4" placeholder="Ex.: cliente não liberou o acesso ao local até as 14h (contato com Fulano, protocolo 123)."></textarea></label>
      <div class="actions"><button class="btn" data-act="close">Voltar</button><button class="btn primary" data-act="mexOk" data-id="${c.id}">Expurgar</button></div>`);setTimeout(()=>{const t=$('mexMot');if(t)t.focus()},50)},
   mexOk:async el=>{const id=el.dataset.id,c=mexAch(id),m=(($('mexMot')||{}).value||'').trim();if(!c)return;
     if(m.length<10){toast('Escreva o motivo do expurgo (pelo menos 10 letras).','bad');const t=$('mexMot');if(t){t.classList.add('bad');t.focus()}return}
-    const row={chamado:id,motivo:m,mttr_real_min:Math.round(mexReal(c)/60000),ativo:true,por_nome:ME.nome||'',em:new Date().toISOString(),desfeito_por:null,desfeito_em:null};
+    const fora=mexReal(c)<=mexAlvo(c),row={chamado:id,motivo:m,mttr_real_min:Math.round(mexReal(c)/60000),modo:fora?'fora':'prazo',ativo:true,por_nome:ME.nome||'',em:new Date().toISOString(),desfeito_por:null,desfeito_em:null};
     const r=await sb.from('ag_expurgos_mttr').upsert(row,{onConflict:'chamado'}).select().maybeSingle();
     if(r.error){toast('Não foi possível expurgar: '+r.error.message,'bad');return}
-    MEX.M[id]=r.data||Object.assign({},MEX.M[id]||{},row);closeModal();render();if(KD.f)kdRender();toast('MTTR expurgado: o chamado passa a contar '+kdF(mexAlvo(c))+'.')},
+    MEX.M[id]=r.data||Object.assign({},MEX.M[id]||{},row);closeModal();render();if(KD.f)kdRender();toast(fora?'Expurgado: o chamado saiu do MTTR.':'MTTR expurgado: o chamado passa a contar '+kdF(mexAlvo(c))+'.')},
   mexDesf:async el=>{const id=el.dataset.id;if(!mexPode())return semPerm();if(ui.mexDesfOk!==id){ui.mexDesfOk=id;toast('Toque de novo em "Desfazer expurgo" para confirmar: o chamado volta a contar o MTTR real.','bad');setTimeout(()=>{if(ui.mexDesfOk===id)ui.mexDesfOk=null},8000);return}
     ui.mexDesfOk=null;const r=await sb.from('ag_expurgos_mttr').update({ativo:false,desfeito_por:ME.nome||'',desfeito_em:new Date().toISOString()}).eq('chamado',id).select().maybeSingle();
     if(r.error){toast('Não foi possível desfazer: '+r.error.message,'bad');return}MEX.M[id]=r.data||Object.assign({},MEX.M[id],{ativo:false});render();if(KD.f)kdRender();toast('Expurgo desfeito: o chamado volta a contar o MTTR real.')},
   txvMex:()=>{ui.txvMex=!ui.txvMex;render()}});
 /* etapas na barra do MTTR: no expurgado, proporcionais aos 3h59 */
-{const _e=kdEt;kdEt=function(c){const E=_e.apply(this,arguments);if(!mexDe(c))return E;const s=E.reduce((a,b)=>a+b,0)||1;return E.map(v=>v*mexAlvo(c)/s)}}
+{const _e=kdEt;kdEt=function(c){const E=_e.apply(this,arguments);if(!mexDe(c)||mexFora(c))return E;const s=E.reduce((a,b)=>a+b,0)||1;return E.map(v=>v*mexAlvo(c)/s)}}
 /* Transmissão · aba Corretiva: filtro "Só expurgados" com os motivos */
 {const _l=txvCorrLista;txvCorrLista=function(L0){const n=(L0||[]).filter(mexDe).length,f=!!ui.txvMex&&n>0,L=f?L0.filter(mexDe):L0;let h=_l.call(this,L);
   const bar=`<div class="kdfil" style="margin:0 0 10px"><button data-act="txvMex" aria-pressed="${!f}">Todas (${(L0||[]).length})</button><button data-act="txvMex" aria-pressed="${f}" ${n?'':'disabled'}>Expurgadas (${n})</button></div>${f?mexPainel(L0):''}`;
   return h.replace(/(<section class="panel gfp"><div class="secth">[\s\S]*?<\/div>)/,'$1'+bar)}}
 document.head.insertAdjacentHTML('beforeend','<style>body:has(#kdDr) .modal.open{z-index:240}.mexp{background:var(--warn-soft,#fff6e0);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0 12px}.mexp p{margin:0 0 8px}.mext td,.mext th{font-size:13px}.mexinfo{display:block;margin-top:6px;flex-basis:100%}.kdt td small{display:block}</style>');
+
+/* 29/12: expurgo 'fora' tira o chamado do MTTR da Transmissão (mesma regra dos que não são indisponibilidade) */
+{const _s=txSemMttr;txSemMttr=function(c){return _s.apply(this,arguments)||mexFora(c)}}
 
 /* 23/12: Corretiva da Transmissão igual ao GTD. Os números da aba Corretiva (e Corretivas / MTTR da Visão geral)
    abrem a mesma lista lateral do GTD: MTTR por etapa, prazo, folga ou estouro, filtros (no prazo, fora do prazo,
