@@ -1406,6 +1406,7 @@ Terceira área de manutenção, sobre o mesmo motor do GTD (`ag_chamados` com `d
 - **Correção no Valor por cliente (28/12):** só o lançamento principal do contrato fixo distribui as baixas nos clientes; improdutivo, variáveis aprovadas (bônus), valor adicional e desconto viram linhas próprias. Antes, as variáveis aprovadas eram lidas como outro contrato e a produção entrava duas vezes, compensada por uma linha de ajuste negativa.
 - **Atividade de vários dias na agenda (28/12):** nos dias seguintes ao dia em andamento, o card mostra Agendada, com "Aguardando início · antes, o técnico precisa encerrar o dia X de Y". Antes, o dia 2 repetia o "Em execução" do dia 1 (é o mesmo registro). Só visualização; o banco não muda.
 - **Chat com o SIA (28/12):** mensagem gravada pelo SIA com "[S.I.A - Nome]" no começo aparece como "Nome · NOC · via SIA", sem a marcação no texto (não depende de qual login o SIA usa). Anexo do SIA que vem só com nome e path aparece como arquivo. O chat das atividades da Implantação mostra "Técnico, Delivery, NOC e O&M" no cabeçalho. A configuração com o NOC pelo chat continua fora do ar, em validação.
+- **Aparelhos com registros parados (29/12):** ao abrir o SIGO com a fila vazia, o aparelho avisa o banco e o aviso dele some (antes a linha antiga ficava para sempre). Só apaga se for o mesmo aparelho, para um segundo aparelho limpo não esconder outro que ainda está parado. SQL 132.
 ## 8. Publicação
 
 **Atual (piloto):** GitHub Pages, servindo os arquivos estáticos da raiz do repositório. Uma alteração publicada chega aos usuários em alguns minutos, sem reinstalar o app.
@@ -1470,6 +1471,7 @@ Registro das mudanças no código. A cada alteração, este README é atualizado
 
 | Data | Alteração | Arquivos e passos |
 |---|---|---|
+| 29/12/2026 (2026-12-29.1) | Aviso de aparelhos parados some quando o aparelho abre o SIGO sem fila | agenda.html, versao.json; SQL 132 rodado no Supabase. |
 | 28/12/2026 (2026-12-28.9) | Chat: nome real nas mensagens do SIA, anexos do SIA visíveis e NOC no cabeçalho do chat da Implantação | agenda.html, versao.json. Sem SQL novo. |
 | 28/12/2026 (2026-12-28.8) | Agenda: dias seguintes de atividade de vários dias aparecem como Agendada enquanto o dia atual está em execução | agenda.html, versao.json. Sem SQL novo. |
 | 28/12/2026 (2026-12-28.7) | Correção: contrato fixo no Valor por cliente sem contar as baixas duas vezes (variáveis aprovadas em linha própria) | agenda.html, versao.json. Sem SQL novo. |

@@ -28035,7 +28035,7 @@ function chVerPayload(r0,P){try{if(!r0||!P||!P.dados)return P;const rev=(r0.dado
    nada esperando para salvar, fila do modo sem internet vazia, nenhuma janela aberta e ninguém digitando.
    Se não for seguro, mostra um aviso e tenta de novo em 30 s. Não entra em laço: para cada versão tenta recarregar
    no máximo uma vez a cada 3 minutos. A cada publicação, APP_VER e versao.json recebem o mesmo número. */
-const APP_VER='2026-12-28.9';
+const APP_VER='2026-12-29.1';
 const AU={t:null,aviso:false};
 function auSeguro(){try{if(typeof SYNC_PEND!=='undefined'&&SYNC_PEND)return false;if(window.OFF&&OFF.pend&&OFF.pend()>0)return false;
   const m=document.getElementById('modal');if(m&&m.classList.contains('open'))return false;const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&String(ae.value||'').length)return false;return true}catch(e){return false}}
@@ -28655,7 +28655,7 @@ const dfPode=()=>!!ME&&['coordenador','supervisor','encarregado'].includes(ME.pa
 const dfDesde=()=>{try{const q=OFF.st.q;if(!q.length)return null;return Math.min(...q.map(x=>+x.em||Date.now()))}catch(e){return null}};
 const dfDur=ms=>{const m=Math.max(0,Math.round(ms/60e3));return m<60?m+' min':Math.floor(m/60)+'h'+String(m%60).padStart(2,'0')};
 async function dfReporta(forca){try{if(!ME||!window.OFF)return;const n=OFF.pend(),d=dfDesde(),k=n+'|'+d;
-  if(!forca&&k===DF.ult&&Date.now()-DF.ultEnvio<5*60e3)return;if(!n&&(DF.ult==null||DF.ult.startsWith('0|')))return;
+  if(!forca&&k===DF.ult&&Date.now()-DF.ultEnvio<5*60e3)return;if(!n&&!forca&&(DF.ult==null||DF.ult.startsWith('0|')))return;
   const it=[...new Set(OFF.st.q.map(x=>x.desc||'Registro'))].slice(0,8).join(' · ');
   const r=await sb.rpc('ag_disp_fila_reporta',{p_pend:n,p_desde:d,p_itens:it,p_aparelho:String(navigator.userAgent||'').slice(0,200),p_online:OFF.on()});
   if(!r||!r.error){DF.ult=k;DF.ultEnvio=Date.now()}}catch(e){}}
