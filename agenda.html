@@ -28035,7 +28035,7 @@ function chVerPayload(r0,P){try{if(!r0||!P||!P.dados)return P;const rev=(r0.dado
    nada esperando para salvar, fila do modo sem internet vazia, nenhuma janela aberta e ninguém digitando.
    Se não for seguro, mostra um aviso e tenta de novo em 30 s. Não entra em laço: para cada versão tenta recarregar
    no máximo uma vez a cada 3 minutos. A cada publicação, APP_VER e versao.json recebem o mesmo número. */
-const APP_VER='2026-12-29.5';
+const APP_VER='2026-12-29.6';
 const AU={t:null,aviso:false};
 function auSeguro(){try{if(typeof SYNC_PEND!=='undefined'&&SYNC_PEND)return false;if(window.OFF&&OFF.pend&&OFF.pend()>0)return false;
   const m=document.getElementById('modal');if(m&&m.classList.contains('open'))return false;const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&String(ae.value||'').length)return false;return true}catch(e){return false}}
@@ -28874,6 +28874,94 @@ function txNome(root){try{if(!(typeof txAt==='function'&&txAt()))return;const w=
 {const _r=render;render=function(){const o=_r.apply(this,arguments);txNome();return o}}
 {const _k=kdRender;kdRender=function(){const o=_k.apply(this,arguments);txNome();return o}}
 try{const _om=openModal;openModal=function(){const o=_om.apply(this,arguments);txNome();return o}}catch(e){}
+
+/* ---------- 29/12: Cadastro GeoGrid da Rede Externa · trava na validação e "Pedir ajuste ao líder" (SQL 135) ----------
+   1) Validar só libera com o nome do cabo (texto livre) e a lat/long de cada caixa nova. A lat/long já vem do técnico;
+      o líder só altera se estiver errada (coordenada ou link do Google Maps) e a correção é gravada no chamado.
+      GPS com precisão pior que GAL_ACC metros: o líder marca que conferiu o ponto no mapa (ou corrige a lat/long).
+      Programadas não têm coordenada por caixa: a trava pede só o nome do cabo, uma vez.
+   2) O analista, no item validado, tem "Pedir ajuste ao líder" (motivo e texto). O item vai para "Ajuste com o líder";
+      quem validou recebe o aviso e qualquer um que valida na Rede Externa pode corrigir e validar de novo.
+   Gravação em ag_re_reg.dados: cxd (nome do cabo por caixa), ajl (pedido aberto) e ajls (todos os pedidos). No banco a
+   situação do item devolvido é 'aval', para aparelhos com versão anterior continuarem abrindo a tela. */
+const GAL_ACC=20,GAL_MOT=['Falta o nome do cabo','Nome do cabo incorreto','Localização da emenda não está clara','Foto insuficiente','Outro'];
+const galCabo=t=>String(t||'').trim().toUpperCase().replace(/\s+/g,' ');
+const galCaboOk=t=>{const n=normK(galCabo(t)).toUpperCase().replace(/[^A-Z0-9]/g,'');return n.length>=3&&!/^(.)\1*$/.test(n)&&!/^(NAO(SEI|TEM|INFORMADO|CONSTA|IDENTIFICADO)?|SEM(NOME|CABO|INFORMACAO)?|CABO|NENHUM|TESTE|DESCONHECIDO)$/.test(n)};
+const galLL=x=>x&&x.lat&&x.lng?(+x.lat).toFixed(6)+', '+(+x.lng).toFixed(6):'';
+/* uma linha por caixa nova; programada = uma linha só, sem coordenada */
+const galLinhas=it=>it.o==='ch'?reCxNovas(it.o,it.v).map((x,i)=>({k:String(x.id),x,t:`Caixa nova ${i+1}${x.nome?' · '+esc(x.nome):''}`,n:`Caixa ${i+1}`})):[{k:'rp',x:null,t:'Caixas montadas nesta programada',n:''}];
+const galRuim=x=>!!x&&x.acc!==''&&x.acc!=null&&+x.acc>GAL_ACC;
+RGEO_ST2.ajl=['Ajuste com o líder','bad'];REGEO_FN.ajl=x=>x.s==='ajl';
+{const _f=geoFila;geoFila=function(){return _f.apply(this,arguments).map(it=>{if(it.r&&it.r.ajl&&it.st==='aval')it.st='ajl';return it})}}
+/* nome do cabo na caixa */
+{const _c=regeoCxH;regeoCxH=function(it){let h=_c.apply(this,arguments);const D=(it.r&&it.r.cxd)||null;if(!D)return h;
+  const P=h.split('<div class="regcx');return P[0]+P.slice(1).map((p,i)=>{const l=galLinhas(it)[i],c=l&&D[l.k];return '<div class="regcx'+(c&&c.cabo?p.replace('</b>',()=>`</b><span class="galcb"><small>Nome do cabo</small><b class="mono">${esc(c.cabo)}</b></span>`):p)}).join('')}}
+const galPedido=(a,tit)=>`<div class="galbox"><b>${tit}: ${esc(a.motivo||'')}</b>${a.obs?`<span>${esc(a.obs)}</span>`:''}<small>Pedido por ${esc(a.por||'—')} em ${rpDH(a.em)}${a.para?` · validado por ${esc(a.para)}`:''}</small></div>`;
+{const _d=regeoDet;regeoDet=function(it){let h=_d.apply(this,arguments);const id=esc(it.id),a=it.r&&it.r.ajl;
+  if(a&&(it.s==='ajl'||it.s==='aj'))h=h.replace('<h4 class="clih">',()=>galPedido(a,'Ajuste pedido ao líder')+'<h4 class="clih">');
+  if(it.s==='val'&&geoCad())h=h.replace('<button class="btn sm primary" data-act="reGeoCad"',()=>`<button class="btn sm" data-act="reGeoAjl" data-id="${id}">Pedir ajuste ao líder</button><button class="btn sm primary" data-act="reGeoCad"`);
+  if(it.s==='ajl'&&geoVal())h=h.replace(/<\/div><\/div><\/article>$/,()=>`<button class="btn sm primary" data-act="reGeoVal" data-id="${id}">Corrigir e validar de novo</button></div></div></article>`);
+  return h}}
+{const _v=viewReGeo;viewReGeo=function(){let h=_v.apply(this,arguments);const n=geoFila().filter(x=>regeoSt(x)==='ajl').length,on=ui.reGeoF==='ajl';
+  h=h.replace(/<button type="button" class="kpi clikb [^"]*" data-act="reGeoF" data-v="val"/,m=>`<button type="button" class="kpi clikb ${n?'bad':'ok'} ${on?'on':''}" data-act="reGeoF" data-v="ajl" aria-pressed="${on}"><b>${n}</b><span>Ajuste com o líder</span></button>`+m);
+  h=h.replace(/<button class="chip [^"]*" data-act="reGeoF" data-v="val"/,m=>`<button class="chip ${on?'go':''}" data-act="reGeoF" data-v="ajl" aria-pressed="${on}">Ajuste com o líder (${n})</button>`+m);
+  return h.replace('depois o analista cadastra no GeoGrid.','depois o analista cadastra no GeoGrid (ou pede ajuste ao líder).')};
+  RP_VIEWS.reGeo=viewReGeo}
+/* validação */
+function galFalta(){const F=[],bs=document.querySelectorAll('#modal .galcx');bs.forEach(b=>{const n=b.dataset.n?b.dataset.n+': ':'',c=b.querySelector('.galc'),l=b.querySelector('.gall'),k=b.querySelector('.galk');
+    const okc=galCaboOk(c.value);c.closest('.f').classList.toggle('falta',!okc);if(!okc)F.push(n+'nome do cabo');
+    if(!l)return;const ll=geoLL(l.value),mud=!!ll&&l.value.trim()!==l.dataset.o;l.closest('.f').classList.toggle('falta',!ll);if(!ll)F.push(n+'lat/long');
+    b.querySelector('.galch').hidden=!mud;const g=b.querySelector('.galgps');if(g)g.hidden=mud;
+    const m=b.querySelector('.galmp');m.hidden=!ll;if(ll)m.href=`https://www.google.com/maps?q=${ll[0]},${ll[1]}`;
+    if(k){const w=k.closest('.galck');w.hidden=mud;w.classList.toggle('falta',!k.checked);if(!mud&&!k.checked)F.push(n+'conferir o ponto no mapa')}});
+  const m=$('galMsg'),b=document.querySelector('#modal [data-act="reGeoValOk"]');if(!m||!b)return F;
+  m.className='galmsg '+(F.length?'bad':'ok');m.innerHTML=F.length?`<b>Para validar, falta:</b> ${F.map(esc).join(' · ')}`:'<b>Tudo preenchido.</b> Pode validar.';if(!b.dataset.env)b.disabled=!!F.length;return F}
+IN.galIn=()=>{galFalta()};
+Object.assign(ACT,{
+  reGeoVal:el=>{const it=geoIt(el.dataset.id);if(!it||!geoVal())return semPerm();GEO_VCOLA=[];const D=(it.r&&it.r.cxd)||{},a=it.r&&it.r.ajl,fot=it.o==='ch'?(it.v.rfoFotos||[]):[];
+    openModal(`<h3>Validar o cadastro</h3><p class="muted">${reOrigTit(it.o,it.v)} · ${reOrigLoc(it.o,it.v)}</p>${a?galPedido(a,'Ajuste pedido'):''}
+     ${galLinhas(it).map(l=>{const x=l.x,F=x?fot.filter(f=>f.tipo==='cx:'+x.id):[],o=galLL(x);return `<div class="galcx" data-k="${esc(l.k)}" data-n="${esc(l.n)}"><b>${l.t}${x&&x.tipo?` <small class="muted">· ${esc(x.tipo)}</small>`:''}</b>
+      ${x?`<div class="tools">${x.acc!==''&&x.acc!=null?`<span class="chip galgps ${galRuim(x)?'warn':'ok'}">GPS: precisão de ${esc(String(x.acc))} m</span>`:''}<span class="chip info galch" hidden>Lat/long corrigida pelo líder</span><a class="btn sm galmp" target="_blank" rel="noopener" hidden>Ver no mapa</a>${F.map((f,k)=>`<button class="btn sm" data-act="relVer" data-p="${esc(f.path)}">Foto ${k+1}</button>`).join('')}</div>`:''}
+      <label class="f"><span>Nome do cabo *</span><input class="inp mono galc" data-in="galIn" value="${esc((D[l.k]||{}).cabo||'')}" placeholder="Ex.: ROVE001 ou ROVE#001 (espinado)" autocapitalize="characters" autocomplete="off" maxlength="80"></label>
+      ${x?`<label class="f"><span>Lat/long da emenda * <small class="muted">· já vem do técnico; altere só se estiver errada</small></span><input class="inp mono gall" data-in="galIn" data-o="${esc(o)}" value="${esc(o)}" placeholder="Coordenada ou link do Google Maps" autocomplete="off"></label>
+      ${galRuim(x)?`<label class="galck"><input type="checkbox" class="galk" data-in="galIn"> <span>Conferi no mapa: o ponto está no local da caixa *</span></label>`:''}`:''}</div>`}).join('')}
+     <label class="f" style="margin-top:10px"><span>Observação para o analista (opcional)</span><textarea class="inp" id="geoObs" rows="2" placeholder="Ex.: conferido com as fotos do RFO. Para colar um print, use Ctrl+V aqui."></textarea></label>${geoVCampos()}
+     <div id="galMsg" role="status"></div>
+     <div class="actions"><button class="btn" data-act="close">Voltar</button>${it.o==='ch'?`<button class="btn" data-act="reGeoAj" data-id="${esc(it.id)}">Pedir ajuste ao técnico</button>`:''}<button class="btn primary" data-act="reGeoValOk" data-id="${esc(it.id)}">Validar</button></div>`);galFalta()},
+  reGeoValOk:async el=>{const it=geoIt(el.dataset.id);if(!it||!geoVal())return semPerm();if(!['aval','ajl'].includes(it.st)){toast('Este item já foi validado. Atualize a tela.','bad');return}
+    if(galFalta().length)return;const obs=(($('geoObs')||{}).value||'').trim(),fs=geoVArqs(),grande=fs.find(f=>f.size>GEO_VMAX);if(grande){toast(grande.name+' passa de 10 MB.','bad');return}
+    /* lê tudo antes de gravar: a janela pode ser redesenhada */
+    const cxd={},LL={};document.querySelectorAll('#modal .galcx').forEach(b=>{const k=b.dataset.k,l=b.querySelector('.gall'),ck=b.querySelector('.galk');cxd[k]={cabo:galCabo(b.querySelector('.galc').value)};
+      if(l){const ll=geoLL(l.value);if(l.value.trim()!==l.dataset.o)LL[k]=ll;else if(ck&&ck.checked)cxd[k].conf=true}});
+    const r=JSON.parse(JSON.stringify(it.r||{id:it.id,tipo:'geo',origem:it.o,ref:it.v.id,hist:[],evid:[]})),nLL=Object.keys(LL).length,solta=()=>{delete el.dataset.env;el.disabled=false;el.textContent='Validar'};
+    el.dataset.env='1';el.disabled=true;el.textContent='Salvando…';
+    try{const anx=[];for(const f of fs)anx.push({path:await regUp(r.id,f),nome:f.name,tipo:f.type||'',por:meNome(),em:Date.now()});
+      if(nLL){const ok=await gAcao(it.v.id,c=>{((c.rfo&&c.rfo.cx)||[]).forEach(b=>{const t=LL[b.id];if(!t)return;b.llAnt=galLL(b);b.lat=String(t[0]);b.lng=String(t[1]);b.acc='';b.llOrig='corrigida pelo líder ('+meNome()+')'});
+          gHist(c,'Localização da caixa corrigida na validação do Cadastro GeoGrid ('+nLL+' caixa(s))')});if(!ok){solta();return}}
+      const dev=!!r.ajl;r.status='val';r.cxd=cxd;r.val={por:meNome(),uid:ME&&ME.id,em:Date.now(),obs,anx:((r.val&&r.val.anx)||[]).concat(anx)};
+      if(dev){const u=(r.ajls||[]).slice(-1)[0];if(u&&!u.ok)u.ok={por:meNome(),em:Date.now()};delete r.ajl}
+      regH(r,dev?'Corrigido e validado de novo':'Validado',['cabo '+Object.values(cxd).map(c=>c.cabo).join(', '),nLL?'lat/long corrigida':'',obs,anx.length?`${anx.length} ${anx.length===1?'anexo':'anexos'}`:''].filter(Boolean).join(' · '));
+      if(!await regSalvar(r,'Validado. Vai para o analista cadastrar.')){solta();regCarregar(true);return}
+      GEO_VCOLA=[];closeModal();render()}
+    catch(e){solta();toast('Não foi possível validar: '+(e.message||e),'bad')}},
+  reGeoAjl:el=>{const it=geoIt(el.dataset.id);if(!it||!geoCad())return semPerm();const v=(it.r&&it.r.val)||{};
+    openModal(`<h3>Pedir ajuste ao líder</h3><p class="muted">${reOrigTit(it.o,it.v)} · ${reOrigLoc(it.o,it.v)}</p>
+     <p>O item volta para <b>${esc(v.por||'a supervisão')}</b>, que validou. Qualquer encarregado ou supervisor que valida na Rede Externa também pode corrigir.</p>
+     <div class="f"><span>Motivo *</span><div class="galm" role="radiogroup" aria-label="Motivo">${GAL_MOT.map(m=>`<label class="regajc"><input type="radio" name="galm" value="${esc(m)}"> <span>${esc(m)}</span></label>`).join('')}</div></div>
+     <label class="f"><span>O que precisa ser corrigido *</span><textarea class="inp" id="galObs" rows="3" placeholder="Ex.: a foto mostra a caixa em uma esquina e a coordenada cai no meio da quadra"></textarea></label>
+     <div class="actions"><button class="btn" data-act="close">Voltar</button><button class="btn primary" data-act="reGeoAjlOk" data-id="${esc(it.id)}">Enviar ao líder</button></div>`)},
+  reGeoAjlOk:async el=>{const it=geoIt(el.dataset.id);if(!it||!geoCad())return semPerm();if(it.st!=='val'){toast('Este item não está mais validado. Atualize a tela.','bad');return}
+    const m=(document.querySelector('#modal input[name="galm"]:checked')||{}).value,obs=$('galObs').value.trim();if(!m){toast('Escolha o motivo.','bad');return}if(obs.length<5){toast('Escreva o que precisa ser corrigido.','bad');return}
+    el.disabled=true;const r=JSON.parse(JSON.stringify(it.r)),v=r.val||{};r.ajl={motivo:m,obs,por:meNome(),em:Date.now(),para:v.por||'',paraId:v.uid||''};r.ajls=(r.ajls||[]).concat([Object.assign({},r.ajl)]);r.status='aval';
+    regH(r,'Ajuste pedido ao líder',m+': '+obs);
+    if(!await regSalvar(r,'Pedido enviado ao líder.')){el.disabled=false;regCarregar(true);return}closeModal();render()}});
+document.head.insertAdjacentHTML('beforeend',`<style>
+.galcb{display:flex;flex-direction:column}.galcb small{color:var(--muted);font-size:12px}
+.galbox{display:flex;flex-direction:column;gap:3px;border-left:4px solid var(--bad);background:var(--bad-soft);border-radius:8px;padding:9px 12px;margin:10px 0;font-size:14px;overflow-wrap:anywhere}.galbox b{color:var(--bad)}.galbox small{color:var(--muted)}
+.galcx{border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:10px;padding:12px;margin:10px 0;display:flex;flex-direction:column;gap:9px}.galcx .f{margin:0}
+.f.falta .inp{border-color:var(--bad)}.f.falta>span,.galck.falta{color:var(--bad)}.galck{display:flex;gap:8px;align-items:flex-start;font-size:14px}
+.galcx [hidden]{display:none!important}.galmsg{border-radius:8px;padding:9px 12px;font-size:13.5px;margin:10px 0}.galmsg.bad{background:var(--bad-soft);color:var(--bad)}.galmsg.ok{background:var(--brand-soft);color:var(--brand-ink)}
+.galm{display:flex;flex-direction:column;gap:7px}</style>`);
 
 /* 29/12: validação do Geogrid (fusões e lançamento) registra o cargo de quem validou: "Validado pelo supervisor · Emerson".
    Registros antigos gravados como "pelo encarregado" mostram o cargo atual da pessoa (lido por ag_cargos_gestao). */

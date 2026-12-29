@@ -323,6 +323,7 @@ A cota de 1 GB é da organização Netturbo no Supabase e soma este projeto (`es
 132. `agenda_ajuste_132_aparelho_limpo.sql` — `ag_disp_fila_reporta`: com fila vazia, apaga a linha do usuário só se for o mesmo aparelho; o SIGO passa a informar "0" ao abrir. Rodado no Supabase em 29/12.
 133. `agenda_ajuste_133_expurgo_fora.sql` — `ag_expurgos_mttr.modo` ('prazo' conta o prazo menos 1 min; 'fora' tira do MTTR) e o histórico grava o modo. Rodado no Supabase em 29/12.
 134. `agenda_ajuste_134_cargos_gestao.sql` — `ag_cargos_gestao()`: nome e cargo de coordenadores, supervisores e encarregados ativos, para o registro do Geogrid. Rodado no Supabase em 29/12.
+135. `agenda_ajuste_135_geogrid_ajuste_lider.sql` — gatilho `ag_re_reg_ajl_aviso` em `ag_re_reg`: quando o analista pede ajuste ao líder (`dados.ajl`), avisa quem validou (por `paraId` ou pelo nome); sem achar a pessoa, avisa a gestão da Rede Externa. Rodado no Supabase em 29/12. Para voltar: `drop trigger ag_re_reg_ajl_aviso on public.ag_re_reg; drop function public.ag_re_reg_ajl_aviso();`. Não vai para o GitHub.
 
 Os scripts são idempotentes (`if not exists`, `drop policy if exists`, `create or replace`) e podem ser executados de novo sem perda de dados.
 
@@ -1414,6 +1415,7 @@ Terceira área de manutenção, sobre o mesmo motor do GTD (`ag_chamados` com `d
 - **Expurgo dentro do prazo na Transmissão (29/12):** corretiva de indisponibilidade da Transmissão com MTTR até 3h59 pode ser expurgada (motivo obrigatório) e sai do MTTR por completo (média, % no prazo e contagem do MTTR), mas continua no volume de chamados. Selo "Fora do MTTR (expurgado)". Acima do prazo segue como antes (conta 3h59). GTD e RE Corretiva sem mudança. Quadro "Corretivas" da Visão geral da Transmissão passa a se chamar "Chamados". SQL 133.
 - **Transmissão: "Corretiva" vira "Chamado via NOC" (29/12):** só o texto das telas da Transmissão (aba, quadros, listas, painéis, Criar chamado), com a concordância ajustada; "RE Corretiva" fica como está. Dados, filtros e planilhas não mudam (mod txnome.js).
 - **Geogrid: cargo de quem validou (29/12):** a validação de fusões e de lançamento grava "Validado pelo coordenador/supervisor/encarregado" conforme o papel de quem validou. Registros antigos "pelo encarregado" aparecem com o cargo atual da pessoa (ag_cargos_gestao), sem alterar o banco. SQL 134.
+- **Cadastro GeoGrid da Rede Externa: trava na validação e "Pedir ajuste ao líder" (29/12, `regeoajl.js`):** o Validar só libera com o **nome do cabo** (texto livre; não aceita vazio nem "não sei", "sem nome", "xxx") e a **lat/long** de cada caixa nova. A lat/long já vem do técnico; o líder só altera se estiver errada (coordenada ou link do Google Maps) e a correção é gravada no chamado, com registro. GPS com precisão pior que 20 m (`GAL_ACC`) pede "Conferi no mapa". Nas programadas, só o nome do cabo. O analista ganha **Pedir ajuste ao líder** no item validado (motivo e texto obrigatórios): o item vai para **Ajuste com o líder** (indicador e filtro próprios), quem validou é avisado e qualquer um que valida na Rede Externa pode corrigir e validar de novo. Itens validados antes não mudam. Dados em `ag_re_reg.dados`: `cxd` (cabo por caixa), `ajl` (pedido aberto) e `ajls` (todos os pedidos); no banco a situação do item devolvido é `aval`. SQL 135.
 ## 8. Publicação
 
 **Atual (piloto):** GitHub Pages, servindo os arquivos estáticos da raiz do repositório. Uma alteração publicada chega aos usuários em alguns minutos, sem reinstalar o app.
@@ -1478,6 +1480,7 @@ Registro das mudanças no código. A cada alteração, este README é atualizado
 
 | Data | Alteração | Arquivos e passos |
 |---|---|---|
+| 29/12/2026 (2026-12-29.6) | Cadastro GeoGrid da Rede Externa: trava na validação (nome do cabo e lat/long) e "Pedir ajuste ao líder" | agenda.html, versao.json; SQL 135 rodado no Supabase. |
 | 29/12/2026 (2026-12-29.5) | Geogrid: registro da validação com o cargo de quem validou | agenda.html, versao.json; SQL 134 rodado no Supabase. |
 | 29/12/2026 (2026-12-29.4) | Transmissão: "Corretiva" passa a aparecer como "Chamado via NOC" | agenda.html, versao.json. Sem SQL novo. |
 | 29/12/2026 (2026-12-29.3) | Transmissão: expurgo de chamado dentro do prazo (sai do MTTR, fica no volume) e quadro "Chamados" na Visão geral | agenda.html, versao.json; SQL 133 rodado no Supabase. |
