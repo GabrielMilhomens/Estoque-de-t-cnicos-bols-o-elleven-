@@ -320,6 +320,7 @@ A cota de 1 GB é da organização Netturbo no Supabase e soma este projeto (`es
 129. `agenda_ajuste_128_recusa_silenciosa.sql` — função `ag_registrar_recusa`: o aparelho registra na quarentena (`ag_gravacoes_recusadas`) a gravação recusada pela trava de cópia antiga antes de descartá-la. Para voltar: `drop function public.ag_registrar_recusa(jsonb);`. Não vai para o GitHub.
 130. `agenda_ajuste_129_aparelhos_parados.sql` — tabela `ag_disp_fila` (um registro por usuário com fila pendente; leitura só para a gestão) e função `ag_disp_fila_reporta`. Para voltar: `agenda_desfazer_ajuste_129.sql`. Não vai para o GitHub.
 131. `agenda_ajuste_130_re_copias_cia.sql` — RE Preventiva: 1.572 cópias de CIA (criadas pela importação que só via 1.000 atividades) guardadas em `ag_re_prog_dup_bkp` e removidas; gatilho `ag_re_prog_sem_copia` ignora nova atividade com a mesma chave de CIA. Não vai para o GitHub.
+132. `agenda_ajuste_132_aparelho_limpo.sql` — `ag_disp_fila_reporta`: com fila vazia, apaga a linha do usuário só se for o mesmo aparelho; o SIGO passa a informar "0" ao abrir. Rodado no Supabase em 29/12.
 
 Os scripts são idempotentes (`if not exists`, `drop policy if exists`, `create or replace`) e podem ser executados de novo sem perda de dados.
 
