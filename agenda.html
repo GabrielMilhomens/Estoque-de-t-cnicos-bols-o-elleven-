@@ -4258,9 +4258,9 @@ async function carregar(){
   const g=['coord','sup','enc','deliv'].includes(ui.perfil)||r21TemImpl();
   // técnicos
   const novos=[];
-  if(g){const pap=await todas(()=>sb.from('agenda_papeis').select('user_id,papel,vinculo,ativo,empresa').eq('papel','tecnico').eq('ativo',true));
+  if(g){const pap=await todas(()=>sb.from('agenda_papeis').select('user_id,papel,vinculo,ativo,empresa').in('papel',['tecnico','encarregado']).eq('ativo',true));
     const ids=[...new Set(pap.map(x=>x.user_id))];const pf=ids.length?await todas(()=>sb.from('perfis').select('id,nome,cnpj').in('id',ids)):[];
-    pf.forEach(x=>{if(novos.some(t=>t.id===x.id))return;const pp=pap.find(y=>y.user_id===x.id);novos.push({id:x.id,nome:x.nome,tipo:pp.vinculo==='terceiro'?'TERC':'CLT',doc:x.cnpj||'',empresa:pp.empresa||null})});novos.sort((a,b)=>a.nome.localeCompare(b.nome))}
+    pf.forEach(x=>{if(novos.some(t=>t.id===x.id))return;const pp=pap.find(y=>y.user_id===x.id);novos.push({id:x.id,nome:x.nome,tipo:pp.vinculo==='terceiro'?'TERC':'CLT',doc:x.cnpj||'',empresa:pp.empresa||null,enc:pp.papel==='encarregado'})});novos.sort((a,b)=>a.nome.localeCompare(b.nome))}
   else novos.push({id:ME.id,nome:ME.nome,tipo:ME.vinculo==='terceiro'?'TERC':'CLT',doc:ME.cnpj||'',empresa:ME.empresa||null});
   TEC.splice(0,TEC.length,...novos);
   const [pr,co,ag,lp,an,lg]=await Promise.all([(g?todas(()=>sb.from('ag_projetos').select('*')):sb.rpc('ag_projetos_tecnico').then(r=>{if(r.error)throw r.error;return r.data||[]})),todas(()=>sb.from('ag_complementos').select('*')),todas(()=>sb.from('ag_agendamentos').select('*')),lpuTodas(q=>q),todas(()=>sb.from('ag_anexos').select('*')),g?todas(()=>sb.from('ag_anexos_log').select('*')):Promise.resolve([])]);
@@ -28035,7 +28035,7 @@ function chVerPayload(r0,P){try{if(!r0||!P||!P.dados)return P;const rev=(r0.dado
    nada esperando para salvar, fila do modo sem internet vazia, nenhuma janela aberta e ninguém digitando.
    Se não for seguro, mostra um aviso e tenta de novo em 30 s. Não entra em laço: para cada versão tenta recarregar
    no máximo uma vez a cada 3 minutos. A cada publicação, APP_VER e versao.json recebem o mesmo número. */
-const APP_VER='2026-12-30.1';
+const APP_VER='2026-12-30.2';
 const AU={t:null,aviso:false};
 function auSeguro(){try{if(typeof SYNC_PEND!=='undefined'&&SYNC_PEND)return false;if(window.OFF&&OFF.pend&&OFF.pend()>0)return false;
   const m=document.getElementById('modal');if(m&&m.classList.contains('open'))return false;const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&String(ae.value||'').length)return false;return true}catch(e){return false}}
@@ -29166,6 +29166,15 @@ function arnAjusta(){document.querySelectorAll('#arail .arn').forEach(n=>{n.styl
   while(larg(f)>w&&f>8)f-=.5;if(f<(parseFloat(cs.fontSize)||10.5))n.style.fontSize=f+'px'})}
 {const _r=render;render=function(){const o=_r.apply(this,arguments);try{arnAjusta()}catch(e){}return o}}
 document.fonts&&document.fonts.ready&&document.fonts.ready.then(()=>{try{arnAjusta()}catch(e){}});
+
+/* 30/12: encarregados recebem atividades (Implantação, GTD, Transmissão e RE Corretiva) e executam como técnico CLT.
+   - Entram na lista de técnicos (TEC e ag_tecnicos_lista) com vínculo CLT: LPU registrada sem valores, KPIs iguais aos de um técnico.
+   - A área de cada um é marcada em Equipe técnica, como qualquer técnico.
+   - O encarregado executa pela Visão do técnico escolhendo o próprio nome: aí as ações são reais (o modo orientação só
+     simula quando a visão é de OUTRA pessoa). Ao abrir a Visão do técnico, ela já começa nele mesmo. SQL 137. */
+const encEuTec=()=>!!(ME&&['enc','sup'].includes(ui.perfil)&&TEC.some(t=>t.id===ME.id));
+{const _v=viewCampo;viewCampo=function(){try{if(encEuTec()&&!ui._encEu){ui._encEu=1;ui.tec=ME.id}}catch(e){}return _v.apply(this,arguments)}}
+{const _s=tecSelect;tecSelect=function(L,label){let h=_s.apply(this,arguments);try{if(ME&&L.some(t=>t.id===ME.id))h=h.replace(new RegExp(`(<option value="${ME.id}"[^>]*>)([^<]*)(</option>)`),'$1$2 (você)$3')}catch(e){}return h}}
 
 /* 28/12: Valor por cliente com três visões: Budget do mês (pelo fechamento, padrão), Executado no mês (pela data da LPU) e Todo o histórico.
    No Budget do mês, o cliente com LPU executada em outro mês ganha o selo "executada em …"; o detalhe mostra em que mês cada LPU consumiu. */

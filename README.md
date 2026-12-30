@@ -325,6 +325,7 @@ A cota de 1 GB é da organização Netturbo no Supabase e soma este projeto (`es
 134. `agenda_ajuste_134_cargos_gestao.sql` — `ag_cargos_gestao()`: nome e cargo de coordenadores, supervisores e encarregados ativos, para o registro do Geogrid. Rodado no Supabase em 29/12.
 135. `agenda_ajuste_135_geogrid_ajuste_lider.sql` — gatilho `ag_re_reg_ajl_aviso` em `ag_re_reg`: quando o analista pede ajuste ao líder (`dados.ajl`), avisa quem validou (por `paraId` ou pelo nome); sem achar a pessoa, avisa a gestão da Rede Externa. Rodado no Supabase em 29/12. Para voltar: `drop trigger ag_re_reg_ajl_aviso on public.ag_re_reg; drop function public.ag_re_reg_ajl_aviso();`. Não vai para o GitHub.
 136. `agenda_ajuste_136_melhoria_continua.sql` — tabela `ag_mc_acoes`, `ag_mc_pode/ag_mc_coord/ag_mc_pessoas`, regras do fluxo (`ag_mc_guard`), avisos (`ag_mc_avisos`, categoria 'mlc' em `ag_avisos`), lembrete `ag_mc_prazos` (cron mc-prazos), arquivos agenda/mc/ e permissão mlc_ver do Rubens. Rodado no Supabase em 29/12.
+137. `agenda_ajuste_137_encarregado_executa.sql` — `ag_tecnicos_lista` e `ag_tecnicos_agora` incluem encarregados (vínculo clt), policy `aglp_insert` aceita LPU do encarregado como CLT, e encarregados marcados em `ag_equipe` (Implantação, GTD, TX, RE). Rodado no Supabase em 30/12.
 
 Os scripts são idempotentes (`if not exists`, `drop policy if exists`, `create or replace`) e podem ser executados de novo sem perda de dados.
 
@@ -1420,6 +1421,7 @@ Terceira área de manutenção, sobre o mesmo motor do GTD (`ag_chamados` com `d
 - **Área Melhoria Contínua (29/12, pedido do Rubens, mod mc.js):** nova área no trilho com Painel, Ações e Nova ação. Ações em 5W2H, PDCA, Ishikawa ou 5 Porquês, com responsável e validador da gestão; fluxo Em andamento → Em validação → Concluída (o validador aprova) ou Devolvida (com motivo). Cancelar exige motivo; nada é apagado. Evidências em agenda/mc/<id>/, histórico completo, planilha. Avisos no sino (cat 'mlc', url ?mlc=<id>) e lembrete diário de prazo (cron mc-prazos, 08:07). Acesso: coordenação, supervisores e permissão "Melhoria Contínua" (mlc_ver; liberada para o Rubens). Regras do fluxo conferidas no banco. SQL 136.
 - **Mesmo local sem saída/chegada falsas (29/12, mod mlocal.js):** quando o técnico já está no endereço (outra atividade ou chamado no mesmo local), o card da lista mostra "Iniciar a atividade · já estou no local" (ou "Iniciar atendimento · já estou no local") em vez de "Informar previsão e sair". Na gestão, as atualizações mostram "Já estava no local · chegou HH:MM para <etiqueta>" e "Iniciou", sem a saída e a chegada registradas no mesmo minuto; o detalhe mostra "Sem deslocamento" e "Já no local" com o horário real da chegada. Só exibição: horários gravados e KPIs não mudam.
 - **Nomes das áreas no menu sem corte (30/12, mod arn.js):** no trilho de áreas, o nome quebra linha entre as palavras (sem hífen) e a barra de rolagem fica escondida (o menu continua rolando). Se uma palavra sozinha não cabe na largura (ex.: "Administração"), a fonte daquele nome diminui só o necessário, até 8 px.
+- **Encarregados recebem e executam atividades (30/12, mod encdesp.js):** os encarregados entram na lista de técnicos (vínculo CLT) e podem receber despacho na Implantação, GTD, Transmissão e RE Corretiva. Executam pela Campo › Visão do técnico, que abre no próprio nome ("(você)"): na visão dele as ações são reais; na de outra pessoa continuam simuladas (modo orientação). KPIs e LPU como técnico CLT (LPU sem valores). Áreas de cada um em Equipe técnica (já marcados em Implantação, GTD, Transmissão e RE Corretiva). SQL 137.
 ## 8. Publicação
 
 **Atual (piloto):** GitHub Pages, servindo os arquivos estáticos da raiz do repositório. Uma alteração publicada chega aos usuários em alguns minutos, sem reinstalar o app.
@@ -1484,6 +1486,7 @@ Registro das mudanças no código. A cada alteração, este README é atualizado
 
 | Data | Alteração | Arquivos e passos |
 |---|---|---|
+| 30/12/2026 (2026-12-30.2) | Encarregados recebem despacho nas 4 áreas e executam como técnico CLT | agenda.html, versao.json; SQL 137 rodado no Supabase. |
 | 30/12/2026 (2026-12-30.1) | Menu de áreas: nomes quebram linha, sem hífen e sem corte | agenda.html, versao.json. Sem SQL. |
 | 29/12/2026 (2026-12-29.8) | Mesmo local: botão do card e linha do tempo sem saída/chegada falsas | agenda.html, versao.json. Sem SQL. |
 | 29/12/2026 (2026-12-29.7) | Nova área Melhoria Contínua (5W2H, PDCA, Ishikawa, 5 Porquês) com validação, avisos e lembrete de prazo | agenda.html, versao.json; SQL 136 rodado no Supabase. |
