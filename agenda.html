@@ -2008,7 +2008,7 @@ body.krfull-on{overflow:hidden}
 .arb:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .arb[aria-current="true"]{color:#fff}
 .arb[aria-current="true"] .ario{box-shadow:0 0 0 2px var(--brand)}
-.arn{text-align:center;white-space:nowrap}
+.arn{text-align:center;white-space:normal;overflow-wrap:normal;hyphens:none;max-width:100%;padding:0 2px;box-sizing:border-box}body.arail #arail{overflow-x:hidden;scrollbar-width:none}body.arail #arail::-webkit-scrollbar{display:none}#arail .arb{width:100%;max-width:70px}
 .a-impl.ario,.a-impl .ario,.arb.a-impl[aria-current="true"] .ario{background:#E6F1D5;color:#3F6B12}
 .a-gtd.ario,.a-gtd .ario,.arb.a-gtd[aria-current="true"] .ario{background:#DCE8F5;color:#1E4E86}
 .a-tx.ario,.a-tx .ario,.arb.a-tx[aria-current="true"] .ario{background:#D5EEEA;color:#0F5E57}
@@ -28035,7 +28035,7 @@ function chVerPayload(r0,P){try{if(!r0||!P||!P.dados)return P;const rev=(r0.dado
    nada esperando para salvar, fila do modo sem internet vazia, nenhuma janela aberta e ninguém digitando.
    Se não for seguro, mostra um aviso e tenta de novo em 30 s. Não entra em laço: para cada versão tenta recarregar
    no máximo uma vez a cada 3 minutos. A cada publicação, APP_VER e versao.json recebem o mesmo número. */
-const APP_VER='2026-12-29.8';
+const APP_VER='2026-12-30.1';
 const AU={t:null,aviso:false};
 function auSeguro(){try{if(typeof SYNC_PEND!=='undefined'&&SYNC_PEND)return false;if(window.OFF&&OFF.pend&&OFF.pend()>0)return false;
   const m=document.getElementById('modal');if(m&&m.classList.contains('open'))return false;const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&String(ae.value||'').length)return false;return true}catch(e){return false}}
@@ -29157,6 +29157,15 @@ document.head.insertAdjacentHTML('beforeend',`<style>.a-mlc.ario,.a-mlc .ario,.a
 .mlcmeta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.mlcmeta span,.mlcfi span{display:block;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}.mlcmeta b{font-size:14.5px}@media(max-width:640px){.mlcmeta{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .mlcf{display:grid;gap:12px}.mlcfi p{margin:2px 0 0;white-space:normal}.mlcev{display:grid;gap:8px}.mlcevi{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px}.mlcevi>div{flex:1;min-width:0}.mlcevi small{display:block}.mlcevt{font-size:11px;font-weight:700;border-radius:6px;padding:6px 8px;background:var(--line)}
 .back{background:none;border:0;color:var(--brand-ink,#3F6B12);font:inherit;cursor:pointer;padding:0;margin:0 0 12px}</style>`);
+
+/* 30/12: menu de áreas: se a palavra mais longa do nome não cabe na largura, a fonte diminui um pouco
+   (até 8 px), sem hífen e sem cortar. Nomes com mais de uma palavra quebram linha normalmente. */
+const ARN_CV=document.createElement('canvas').getContext('2d');
+function arnAjusta(){document.querySelectorAll('#arail .arn').forEach(n=>{n.style.fontSize='';const cs=getComputedStyle(n),w=(n.parentNode.clientWidth||70)-4;let f=parseFloat(cs.fontSize)||10.5;
+  const larg=px=>{ARN_CV.font=`${cs.fontWeight} ${px}px ${cs.fontFamily}`;return Math.max(...n.textContent.trim().split(/\s+/).map(p=>ARN_CV.measureText(p).width))};
+  while(larg(f)>w&&f>8)f-=.5;if(f<(parseFloat(cs.fontSize)||10.5))n.style.fontSize=f+'px'})}
+{const _r=render;render=function(){const o=_r.apply(this,arguments);try{arnAjusta()}catch(e){}return o}}
+document.fonts&&document.fonts.ready&&document.fonts.ready.then(()=>{try{arnAjusta()}catch(e){}});
 
 /* 28/12: Valor por cliente com três visões: Budget do mês (pelo fechamento, padrão), Executado no mês (pela data da LPU) e Todo o histórico.
    No Budget do mês, o cliente com LPU executada em outro mês ganha o selo "executada em …"; o detalhe mostra em que mês cada LPU consumiu. */
